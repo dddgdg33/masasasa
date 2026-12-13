@@ -94,7 +94,7 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
       border border-[#EAEFF4]
       shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]
       hover:shadow-md
-      transition-all duration-200 ease-out
+      transition-shadow duration-200 ease-out
       group
       h-full
       flex flex-col justify-between

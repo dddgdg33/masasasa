@@ -43,9 +43,13 @@ const components: any = (theme: Theme) => {
         '.hover-text-primary:hover .text-hover': {
           color: theme.palette.primary.main,
         },
-        '.hoverCard:hover': {
-          scale: '1.01',
-          transition: ' 0.1s ease-in',
+        '.hoverCard': {
+          transition: 'transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out)',
+        },
+        '@media (hover: hover) and (pointer: fine)': {
+          '.hoverCard:hover': {
+            transform: 'scale(1.01)',
+          },
         },
         '.signup-bg': {
           position: 'absolute',
@@ -101,6 +105,25 @@ const components: any = (theme: Theme) => {
         },
       },
     },
+    // Feedback tekan global untuk semua elemen klik (Button, IconButton, Tab, MenuItem, dsb).
+    MuiButtonBase: {
+      styleOverrides: {
+        root: {
+          transition:
+            'transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease, color var(--dur-fast) ease, box-shadow var(--dur-base) var(--ease-out)',
+          '&:active': {
+            transform: 'scale(0.97)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
+          // Kontrol kecil tidak ikut mengecil agar tidak terasa goyang.
+          '&.MuiCheckbox-root:active, &.MuiRadio-root:active, &.MuiSwitch-root:active': {
+            transform: 'none',
+          },
+        },
+      },
+    },
     MuiButtonGroup: {
       styleOverrides: {
         root: {
@@ -136,6 +159,8 @@ const components: any = (theme: Theme) => {
       styleOverrides: {
         root: {
           boxShadow: 'none',
+          transition:
+            'transform var(--dur-press) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) ease',
         },
         sizeSmall: {
           width: 30,
@@ -147,6 +172,14 @@ const components: any = (theme: Theme) => {
     MuiIconButton: {
       styleOverrides: {
         root: {
+          transition:
+            'transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease, color var(--dur-fast) ease',
+          '&&:active': {
+            transform: 'scale(0.9)',
+          },
+          '&.Mui-disabled': {
+            transform: 'none',
+          },
           '&:hover': {
             backgroundColor: theme.palette.primary.light,
             color: theme.palette.primary.main,
@@ -299,6 +332,7 @@ const components: any = (theme: Theme) => {
           width: '100%',
           padding: '15px',
           backgroundImage: 'none',
+          transition: 'box-shadow var(--dur-base) var(--ease-out)',
         },
       },
     },
@@ -321,6 +355,12 @@ const components: any = (theme: Theme) => {
         root: {
           '&:last-child td': {
             borderBottom: 0,
+          },
+          transition: 'background-color var(--dur-fast) ease',
+        },
+        hover: {
+          '&:hover': {
+            backgroundColor: theme.palette.action.hover,
           },
         },
       },
@@ -361,6 +401,8 @@ const components: any = (theme: Theme) => {
         root: {
           fontWeight: 600,
           fontSize: '0.75rem',
+          transition:
+            'background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease',
         },
       },
     },
@@ -439,6 +481,8 @@ const components: any = (theme: Theme) => {
         tooltip: {
           color: theme.palette.background.paper,
           background: theme.palette.text.primary,
+          transition: 'opacity var(--dur-fast) var(--ease-out)',
+          transitionDelay: '0ms',
         },
       },
     },

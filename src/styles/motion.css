@@ -1,0 +1,130 @@
+/**
+ * Motion Tokens - Standard timing and easing values
+ * Based on Emil Kowalski design-engineering principles and Apple Design guidelines
+ * 
+ * These tokens ensure consistent, predictable motion across the application.
+ * Always use these tokens instead of hardcoded values.
+ */
+
+:root {
+  /**
+   * Duration Tokens
+   * ---------------
+   */
+
+  /**
+   * --dur-press: 140ms
+   * Use for: Button feedback, instant press states, tap responses
+   * Example: active:scale-[0.97] on buttons
+   */
+  --dur-press: 140ms;
+
+  /**
+   * --dur-fast: 180ms
+   * Use for: Dropdown menus, tooltips, quick hover states, micro-interactions
+   * Example: Tooltip fade-in, dropdown slide-down
+   */
+  --dur-fast: 180ms;
+
+  /**
+   * --dur-base: 220ms
+   * Use for: Modal open/close, general transitions, card flips, most UI changes
+   * Example: Modal backdrop fade, panel slide-in
+   */
+  --dur-base: 220ms;
+
+  /**
+   * --dur-slow: 320ms
+   * Use for: Drawer/sheet, page transitions, complex multi-element choreography
+   * Example: Bottom sheet slide-up, side drawer entrance
+   */
+  --dur-slow: 320ms;
+
+  /**
+   * Easing Functions
+   * ----------------
+   */
+
+  /**
+   * --ease-out: cubic-bezier(0.23, 1, 0.32, 1)
+   * Use for: Entrances, feedback, most transitions (default choice)
+   * Character: Starts fast, ends gently — feels responsive and natural
+   * Example: Button press, modal open, element entering viewport
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /**
+   * --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)
+   * Use for: Drawers, sheets, iOS-style momentum interactions
+   * Character: Smooth momentum curve, feels physical and grounded
+   * Example: Bottom sheet gesture, side drawer slide
+   */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/**
+ * Usage Examples
+ * --------------
+ * 
+ * Button press feedback:
+ *   transition: transform var(--dur-press) var(--ease-out);
+ *   
+ * Dropdown menu:
+ *   transition: opacity var(--dur-fast) var(--ease-out),
+ *               transform var(--dur-fast) var(--ease-out);
+ *   
+ * Modal backdrop:
+ *   transition: opacity var(--dur-base) var(--ease-out);
+ *   
+ * Bottom sheet:
+ *   transition: transform var(--dur-slow) var(--ease-drawer);
+ * 
+ * FormField focus:
+ *   transition-duration: var(--dur-fast);
+ *   transition-timing-function: var(--ease-out);
+ */
+
+/**
+ * Design Principles
+ * -----------------
+ * 
+ * 1. Instant feedback: Use --dur-press (140ms) for user-initiated actions
+ * 2. Quick reveal: Use --dur-fast (180ms) for content that appears on hover
+ * 3. Standard transitions: Use --dur-base (220ms) for most UI state changes
+ * 4. Drawer momentum: Use --dur-slow (320ms) with --ease-drawer for sheets
+ * 5. Always use --ease-out unless building a drawer/sheet (then --ease-drawer)
+ * 6. Never use linear easing — it feels mechanical
+ * 7. Test on real devices: 220ms feels right on desktop, still smooth on mobile
+ */
+
+/**
+ * Testing Checklist
+ * -----------------
+ * [ ] Does the motion serve a purpose? (feedback, orientation, hierarchy)
+ * [ ] Does it feel instant on mobile? (< 300ms)
+ * [ ] Can it be interrupted mid-animation? (gestures, rapid clicks)
+ * [ ] Does it respect prefers-reduced-motion?
+ * [ ] Is the easing natural? (--ease-out for most, --ease-drawer for momentum)
+ */
+
+/**
+ * Reduced Motion Support
+ * ----------------------
+ * Always respect user motion preferences
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+  
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

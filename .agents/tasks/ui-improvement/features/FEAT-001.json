@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Foundation - Create standard Button component, enhance FormField, document motion tokens, gate hover states globally. All other features depend on these primitives.",
+  "status": "completed",
+  "steps": [
+    "Create src/shared/ui/Button.tsx with primary/secondary/danger variants, instant active feedback (scale 0.97 on :active), touchAction: manipulation, userSelect: none, hover gated by @media (hover: hover) and (pointer: fine), minimum 44x44px touch target, uses motion tokens (--dur-press, --ease-out)",
+    "Enhance src/shared/ui/FormField.tsx: add focus-visible ring, refine mobile styles for iOS (fontSize max(16px, 1rem) already present, verify minHeight 48px), add touchAction: manipulation, ensure WebkitAppearance: none",
+    "Create src/styles/motion.css with motion token documentation and examples: --dur-press: 140ms (button feedback), --dur-fast: 180ms (dropdown, tooltip), --dur-base: 220ms (modal, transitions), --dur-slow: 320ms (drawer, sheet), --ease-out: cubic-bezier(0.23, 1, 0.32, 1), --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)",
+    "Modify src/index.css: add @media (hover: hover) and (pointer: fine) wrapper around existing hover utility classes to prevent sticky hover on mobile",
+    "Modify tailwind.config.js: add mobile-touch-target utility class (min-width: 44px, min-height: 44px), add active:scale-97 utility if not present"
+  ],
+  "acceptance_criteria": [
+    "Button component renders all 3 variants (primary, secondary, danger) with correct colors from CSS variables",
+    "Button has instant active feedback: transform scale(0.97) on :active, duration 140ms",
+    "Button hover states only appear on devices with hover capability (@media query applied)",
+    "FormField inputs have fontSize >= 16px and minHeight >= 48px (iOS zoom prevention verified)",
+    "Motion tokens documented in src/styles/motion.css and importable",
+    "Global hover states in src/index.css gated by @media (hover: hover)"
+  ],
+  "verification": [
+    "npm run build - compiles without errors",
+    "npm run lint - shows 0 warnings",
+    "Manual: Create test page with Button (all variants) and FormField, test on iPhone Safari - no zoom on input focus, button scales on tap without hover flash"
+  ],
+  "blocked_reason": null,
+  "findings": "All components implemented successfully. Button component created with all three variants (primary, secondary, danger) and proper motion tokens. FormField enhanced with focus-visible ring, touchAction manipulation, and WebkitAppearance none. Motion tokens documented in motion.css with detailed examples and usage guidelines. Global hover states in index.css now gated by @media (hover: hover) and (pointer: fine). Tailwind config updated with mobile-touch-target utility and active:scale-97. Build compiles without errors, lint shows 0 warnings."
+}

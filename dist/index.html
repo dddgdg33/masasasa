@@ -6,8 +6,10 @@
   <link rel="icon" type="image/svg+xml" href="/vite.svg" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
-  <meta name="theme-color" content="#f1f5f9">
+    content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2a3547" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -74,6 +76,13 @@
       color-scheme: light;
     }
 
+    html {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+      scroll-behavior: smooth;
+    }
+
     html,
     body {
       margin: 0;
@@ -85,10 +94,8 @@
       color: var(--color-text-primary);
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      -webkit-touch-callout: none;
       /* Optimize scrolling for mobile */
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
       /* --- [UPDATED] Prevent horizontal scroll & hide vertical scrollbar --- */
       overflow-x: hidden;
       scrollbar-width: none;
@@ -1381,13 +1388,13 @@
       background: #d97706;
     }
   </style>
-  <script type="module" crossorigin src="/assets/index-C7jDSzTi.js"></script>
+  <script type="module" crossorigin src="/assets/index-R6qQsHKy.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/vendor-react-Dzj7JIuv.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-supabase-DG_ZPqu_.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-others-BmcEXLFO.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-react-dom-o5LBs8gA.js">
   <link rel="modulepreload" crossorigin href="/assets/vendor-react-query-Byd1Fun0.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-C5uG9KIm.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-CZYSqfk0.css">
 </head>
 
 <body class="bg-brand-bg text-brand-text-primary">

@@ -67,7 +67,7 @@ export const MoreMenuSheet: React.FC<{
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-[45] xl:hidden transition-all duration-300 ${
+        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-[45] xl:hidden transition-opacity duration-300 ${
           isOpen ? "opacity-100 visible pointer-events-auto" : "opacity-0 invisible pointer-events-none"
         }`}
         onClick={onClose}
@@ -82,7 +82,7 @@ export const MoreMenuSheet: React.FC<{
           rounded-t-3xl
           border-t border-[#EAEFF4]
           shadow-2xl
-          transition-all duration-300 ease-out
+          transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
           ${isOpen ? "translate-y-0 opacity-100 pointer-events-auto" : "translate-y-full opacity-0 pointer-events-none"}
         `}
         style={{
@@ -261,7 +261,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 w-full h-full
                 px-1 py-1.5
                 rounded-xl
-                transition-all duration-200
+                transition-[background-color,color,transform] duration-200
+                active:scale-[0.96]
                 min-w-[52px] sm:min-w-[64px] min-h-[44px]
                 relative group overflow-visible
                 ${activeView === item.view
@@ -272,7 +273,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               aria-label={customizeNavigationLabel(item.label, uiTextOverrides)}
             >
               <div className="relative mb-0.5">
-                <item.icon className={`w-5 h-5 transition-all duration-200 ${activeView === item.view ? "scale-110 text-white" : "group-active:scale-95"}`} />
+                <item.icon className={`w-5 h-5 transition-transform duration-200 ${activeView === item.view ? "scale-110 text-white" : "group-active:scale-95"}`} />
                 {activeView === item.view && (
                   <div className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-white rounded-full" />
                 )}
@@ -303,7 +304,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
             aria-expanded={isMoreOpen}
           >
             <div className="relative mb-0.5">
-              <MoreGridIcon className={`w-5 h-5 transition-all duration-200 ${isMoreActive ? "scale-110 text-white" : ""}`} />
+              <MoreGridIcon className={`w-5 h-5 transition-transform duration-200 ${isMoreActive ? "scale-110 text-white" : ""}`} />
               {isMoreActive && (
                 <div className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-white rounded-full" />
               )}

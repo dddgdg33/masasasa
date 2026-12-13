@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/motion.css";
 @config "../tailwind.config.js";
 
 /* Custom CSS variables and styles */
@@ -30,6 +31,15 @@
   --public-accent-hover: #4570ea;
   --public-accent-hsl: 224 100% 68%;
   
+  /* Motion & Interaction Tokens (standar emil-design-eng / apple-design) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* masuk / feedback: mulai cepat */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* pergerakan di layar */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* bottom sheet / drawer gaya iOS */
+  --dur-press: 140ms; /* feedback tekan tombol */
+  --dur-fast: 180ms; /* dropdown, tooltip, hover */
+  --dur-base: 220ms; /* transisi umum UI */
+  --dur-slow: 320ms; /* modal, sheet, drawer */
+
   /* iOS Safe Area Variables */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
@@ -73,24 +83,26 @@
   border-color: color-mix(in srgb, var(--color-accent) 40%, transparent) !important;
 }
 
-:root [class~="hover:text-[#5D87FF]"]:hover {
-  color: var(--color-accent) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  :root [class~="hover:text-[#5D87FF]"]:hover {
+    color: var(--color-accent) !important;
+  }
 
-:root [class~="hover:bg-[#5D87FF]"]:hover {
-  background-color: var(--color-accent-hover) !important;
-}
+  :root [class~="hover:bg-[#5D87FF]"]:hover {
+    background-color: var(--color-accent-hover) !important;
+  }
 
-:root [class~="hover:bg-[#4570EA]"]:hover,
-:root [class~="hover:bg-[#4871e3]"]:hover {
-  background-color: var(--color-accent-hover) !important;
-}
+  :root [class~="hover:bg-[#4570EA]"]:hover,
+  :root [class~="hover:bg-[#4871e3]"]:hover {
+    background-color: var(--color-accent-hover) !important;
+  }
 
-:root [class~="hover:bg-[#ECF2FF]"]:hover,
-:root [class~="hover:bg-[#d8e6ff]"]:hover,
-:root [class~="hover:bg-[#dbe6ff]"]:hover,
-:root [class~="hover:bg-[#DCE8FF]"]:hover {
-  background-color: var(--color-accent-light) !important;
+  :root [class~="hover:bg-[#ECF2FF]"]:hover,
+  :root [class~="hover:bg-[#d8e6ff]"]:hover,
+  :root [class~="hover:bg-[#dbe6ff]"]:hover,
+  :root [class~="hover:bg-[#DCE8FF]"]:hover {
+    background-color: var(--color-accent-light) !important;
+  }
 }
 
 :root [class~="focus:border-[#5D87FF]"]:focus {
@@ -101,16 +113,20 @@
   --tw-ring-color: var(--color-accent) !important;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: 'Plus Jakarta Sans', 'Manrope', 'sans-serif';
   background-color: var(--color-bg);
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-touch-callout: none;
   /* Optimize scrolling for mobile */
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
   /* Prevent horizontal scroll & hide vertical scrollbar */
   overflow-x: hidden;
   scrollbar-width: none; /* Firefox */
@@ -186,6 +202,30 @@ a,
 svg,
 img {
   max-width: 100%;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"],
+.tab,
+.chip,
+.drag-handle {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button:active,
+a:active,
+[role="button"]:active {
+  transform: scale(0.97);
+  transition: transform var(--dur-press, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 button svg,
@@ -423,7 +463,11 @@ select {
   padding: 0.5rem 0.75rem;
   background-color: var(--color-surface);
   color: inherit;
+  font-size: max(16px, 1rem); /* Prevent zoom on iOS */
   transition: all 0.2s;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
 }
 
 input:focus:not([type="checkbox"]):not([type="radio"]), 
@@ -515,17 +559,30 @@ summary {
   @apply text-sm font-semibold;
   @apply text-white;
   @apply rounded-xl;
-  @apply shadow-md hover:shadow-xl;
-  @apply transition-all duration-300;
-  @apply hover:scale-[1.02] active:scale-[0.98];
+  @apply shadow-md;
+  @apply transition-all;
   @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  @apply disabled:opacity-50 disabled:cursor-not-allowed;
   letter-spacing: 0.02em;
   background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
   border-color: var(--color-accent);
   white-space: nowrap;
   min-height: 40px;
   min-width: 0;
+  transition-duration: var(--dur-base, 220ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.button-primary:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-primary:hover:not(:disabled) {
+    transform: scale(1.02);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  }
 }
 
 .button-secondary {
@@ -536,16 +593,30 @@ summary {
   @apply text-slate-700 dark:text-slate-200;
   @apply border border-slate-300;
   @apply rounded-xl;
-  @apply shadow-sm hover:shadow-md;
-  @apply transition-all duration-300;
-  @apply hover:bg-white/20 hover:border-slate-400/50;
-  @apply hover:scale-[1.02] active:scale-[0.98];
+  @apply shadow-sm;
+  @apply transition-all;
   @apply focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  @apply disabled:opacity-50 disabled:cursor-not-allowed;
   letter-spacing: 0.02em;
   white-space: nowrap;
   min-height: 40px;
   min-width: 0;
+  transition-duration: var(--dur-base, 220ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.button-secondary:active {
+  transform: scale(0.97);
+  background-color: rgb(203 213 225);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-secondary:hover:not(:disabled) {
+    transform: scale(1.02);
+    background-color: rgb(226 232 240);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
 }
 
 .button-danger {
@@ -555,15 +626,28 @@ summary {
   @apply bg-gradient-to-r from-red-600 to-red-500;
   @apply text-white;
   @apply rounded-xl;
-  @apply shadow-md hover:shadow-xl;
-  @apply transition-all duration-300;
-  @apply hover:scale-[1.02] active:scale-[0.98];
+  @apply shadow-md;
+  @apply transition-all;
   @apply focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  @apply disabled:opacity-50 disabled:cursor-not-allowed;
   letter-spacing: 0.02em;
   white-space: nowrap;
   min-height: 40px;
   min-width: 0;
+  transition-duration: var(--dur-base, 220ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.button-danger:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-danger:hover:not(:disabled) {
+    transform: scale(1.02);
+    box-shadow: 0 8px 16px rgba(220, 38, 38, 0.3);
+  }
 }
 
 .button-success {
@@ -573,66 +657,149 @@ summary {
   @apply bg-gradient-to-r from-green-600 to-green-500;
   @apply text-white;
   @apply rounded-xl;
-  @apply shadow-md hover:shadow-xl;
-  @apply transition-all duration-300;
-  @apply hover:scale-[1.02] active:scale-[0.98];
+  @apply shadow-md;
+  @apply transition-all;
   @apply focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2;
-  @apply disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100;
+  @apply disabled:opacity-50 disabled:cursor-not-allowed;
   letter-spacing: 0.02em;
   white-space: nowrap;
   min-height: 40px;
   min-width: 0;
+  transition-duration: var(--dur-base, 220ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.button-success:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-success:hover:not(:disabled) {
+    transform: scale(1.02);
+    box-shadow: 0 8px 16px rgba(22, 163, 74, 0.3);
+  }
 }
 
 /* Distinct Action Box Buttons - Read/View, Edit/Update, Delete, WA */
 .btn-box-read {
   @apply inline-flex items-center justify-center gap-1.5;
-  @apply bg-blue-600 hover:bg-blue-700 text-white font-semibold;
-  @apply rounded-lg shadow-sm hover:shadow;
-  @apply transition-all duration-200 active:scale-95;
+  @apply bg-blue-600 text-white font-semibold;
+  @apply rounded-lg shadow-sm;
+  @apply transition-all;
   white-space: nowrap;
   min-height: 36px;
   min-width: 0;
+  transition-duration: var(--dur-fast, 180ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.btn-box-read:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-box-read:hover {
+    background-color: rgb(29 78 216);
+    box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+  }
 }
 
 .btn-box-edit {
   @apply inline-flex items-center justify-center gap-1.5;
-  @apply bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold;
-  @apply rounded-lg shadow-sm hover:shadow;
-  @apply transition-all duration-200 active:scale-95;
+  @apply bg-amber-500 text-slate-950 font-bold;
+  @apply rounded-lg shadow-sm;
+  @apply transition-all;
   white-space: nowrap;
   min-height: 36px;
   min-width: 0;
+  transition-duration: var(--dur-fast, 180ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.btn-box-edit:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-box-edit:hover {
+    background-color: rgb(217 119 6);
+    box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
+  }
 }
 
 .btn-box-delete {
   @apply inline-flex items-center justify-center gap-1.5;
-  @apply bg-red-600 hover:bg-red-700 text-white font-semibold;
-  @apply rounded-lg shadow-sm hover:shadow;
-  @apply transition-all duration-200 active:scale-95;
+  @apply bg-red-600 text-white font-semibold;
+  @apply rounded-lg shadow-sm;
+  @apply transition-all;
   white-space: nowrap;
   min-height: 36px;
   min-width: 0;
+  transition-duration: var(--dur-fast, 180ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.btn-box-delete:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-box-delete:hover {
+    background-color: rgb(185 28 28);
+    box-shadow: 0 4px 8px rgba(220, 38, 38, 0.3);
+  }
 }
 
 .btn-box-wa {
   @apply inline-flex items-center justify-center gap-1.5;
-  @apply bg-emerald-600 hover:bg-emerald-700 text-white font-semibold;
-  @apply rounded-lg shadow-sm hover:shadow;
-  @apply transition-all duration-200 active:scale-95;
+  @apply bg-emerald-600 text-white font-semibold;
+  @apply rounded-lg shadow-sm;
+  @apply transition-all;
   white-space: nowrap;
   min-height: 36px;
   min-width: 0;
+  transition-duration: var(--dur-fast, 180ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.btn-box-wa:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-box-wa:hover {
+    background-color: rgb(5 150 105);
+    box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+  }
 }
 
 .btn-box-add {
   @apply inline-flex items-center justify-center gap-1.5;
-  @apply bg-emerald-600 hover:bg-emerald-700 text-white font-semibold;
-  @apply rounded-lg shadow-sm hover:shadow;
-  @apply transition-all duration-200 active:scale-95;
+  @apply bg-emerald-600 text-white font-semibold;
+  @apply rounded-lg shadow-sm;
+  @apply transition-all;
   white-space: nowrap;
   min-height: 36px;
   min-width: 0;
+  transition-duration: var(--dur-fast, 180ms);
+  transition-timing-function: var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  touch-action: manipulation;
+}
+
+.btn-box-add:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-box-add:hover {
+    background-color: rgb(5 150 105);
+    box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+  }
 }
 
 /* ==========================================================================
@@ -744,9 +911,11 @@ summary {
 }
 
 /* Status Badge Hover Effects - More Dramatic */
-.status-badge:hover {
-  @apply scale-110 -translate-y-0.5;
-  filter: brightness(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .status-badge:hover {
+    transform: scale(1.1) translateY(-2px);
+    filter: brightness(1.1);
+  }
 }
 
 /* Pulsing Animation for Urgent Status */
@@ -963,12 +1132,14 @@ summary {
 }
 
 .glass-card-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
-.glass-card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+@media (hover: hover) and (pointer: fine) {
+  .glass-card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  }
 }
 
 /* Gradient Text */

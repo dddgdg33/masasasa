@@ -1,0 +1,7 @@
+{
+  "task_id": "task-ui-improvement",
+  "task_description": "Apply Emil Kowalski design-engineering standards across all 223 React components - instant button feedback, iOS-safe inputs, mobile-native interactions, consistent motion tokens",
+  "status": "pending",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"],
+  "blocked_reason": null
+}

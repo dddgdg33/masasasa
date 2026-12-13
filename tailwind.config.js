@@ -67,9 +67,22 @@ export default {
         'bounce-subtle': 'bounceSubtle 0.6s ease-out',
         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
         'scale-in': 'scaleIn 0.2s ease-out'
+      },
+      scale: {
+        '97': '0.97',
       }
     }
   },
-  plugins: [],
+  plugins: [
+    function({ addUtilities }) {
+      const newUtilities = {
+        '.mobile-touch-target': {
+          minWidth: '44px',
+          minHeight: '44px',
+        },
+      }
+      addUtilities(newUtilities)
+    }
+  ],
 }
 

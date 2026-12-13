@@ -1,0 +1,28 @@
+{
+  "id": "FEAT-003",
+  "type": "fix",
+  "description": "Tables - Fix mobile table rendering: enforce nowrap text, consistent 2px borders, smooth horizontal scroll, touch-friendly action buttons (44x44px). Independent of other features.",
+  "status": "pending",
+  "steps": [
+    "Modify src/index.css table section (lines ~160-280): unify border rules, ensure mobile @media (max-width: 1279px) enforces white-space: nowrap on th, td, th p, td p; ensure table wrapper has -webkit-overflow-scrolling: touch",
+    "Modify features/clients/components/ClientTableView.tsx: replace action button inline styles with Button component, ensure buttons are 44x44px minimum",
+    "Modify features/finance/components/InvoiceListTable.tsx: same - action buttons to Button component",
+    "Modify features/finance/components/TransactionTable.tsx: same",
+    "Modify features/packages/components/PackageTable.tsx: same",
+    "Modify shared/ui/TablePagination.tsx: pagination buttons must be 44x44px minimum, use Button component or ensure inline buttons meet standards"
+  ],
+  "acceptance_criteria": [
+    "All tables have consistent 2px borders with color var(--color-border)",
+    "On mobile (< 1280px), all table text stays on one line (white-space: nowrap)",
+    "Table wrappers have -webkit-overflow-scrolling: touch for smooth horizontal scroll",
+    "All action buttons in tables: minimum 44x44px touch target",
+    "Pagination buttons: 44x44px minimum, instant active feedback"
+  ],
+  "verification": [
+    "npm run build",
+    "Manual: Open each table page in browser DevTools mobile viewport (375px width)",
+    "Verify: horizontal scroll is smooth, text doesn't wrap, buttons are tappable (44x44px), borders are consistent 2px"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

@@ -1,0 +1,33 @@
+{
+  "id": "FEAT-005",
+  "type": "refactor",
+  "description": "Cards & Navigation - Gate hover states in all 15 card components (@media hover query), consolidate duplicate card base components (BlankCard, DashboardCard, BaseCard), ensure navigation touch targets are 44x44px. Independent of other features except benefits from Button component if nav uses it.",
+  "status": "pending",
+  "steps": [
+    "Gate hover states in all 15 card components: ClientCard.tsx, ProjectCard.tsx, PackageCard.tsx, StatCard.tsx, SwipeableCard.tsx, AnalyticsChartCard.tsx, BlankCard.tsx, DashboardCard.tsx, ModernStatCard.tsx, BaseCard.tsx, ClientStatsCards.tsx, CardWidget.tsx, PocketStatCard.tsx, StatCardModal.tsx - wrap hover styles in @media (hover: hover) and (pointer: fine)",
+    "Consolidate or clarify card base components: BlankCard, DashboardCard, BaseCard serve similar purposes. Either merge into one generic Card component or document their distinct roles clearly (e.g., BlankCard for empty state, BaseCard for layouts, DashboardCard for dashboards). Refactor duplicated code.",
+    "Refactor ModernStatCard.tsx to extend or use StatCard.tsx logic (they are very similar, reduce duplication)",
+    "Update layouts/Sidebar.tsx: ensure all navigation items are 44x44px minimum touch target, use flex items-center justify-center for consistent hit area",
+    "Update layouts/Header.tsx: ensure all header icons/buttons are 44x44px minimum",
+    "Consolidate components/navigation/ files: MenuItems.tsx, NavCollapse.tsx, NavGroup.tsx, NavItem.tsx - consider merging logic into fewer files (e.g., NavItem can handle collapse/group internally), or keep separated but ensure no duplication",
+    "Review layouts/BottomNavBar.tsx: already good per initial audit, verify touch targets are 44x44px and instant feedback is present",
+    "If SidebarItems.tsx is confirmed unused (duplicates menu logic), mark for deletion in FEAT-006"
+  ],
+  "acceptance_criteria": [
+    "All 15 card components: hover states gated by @media (hover: hover) and (pointer: fine)",
+    "Card base components: either consolidated into one or roles clearly documented",
+    "No duplicate card wrapper code across BlankCard, DashboardCard, BaseCard",
+    "Sidebar navigation items: 44x44px minimum touch target, instant active feedback",
+    "Header icons/buttons: 44x44px minimum, instant feedback",
+    "BottomNavBar: verified 44x44px touch targets",
+    "Navigation components: reduced duplication or clear separation of concerns"
+  ],
+  "verification": [
+    "npm run build",
+    "Manual: Test on mobile device (iPhone Safari, Android Chrome)",
+    "Tap cards - no hover flash occurs",
+    "Tap navigation items in Sidebar, Header, BottomNavBar - all are easily tappable (44x44px), instant feedback (scale or background change)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

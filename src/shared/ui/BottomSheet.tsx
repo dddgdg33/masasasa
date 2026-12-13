@@ -117,8 +117,6 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         }
     }, [isDragging, currentY, startY]);
 
-    if (!isOpen) return null;
-
     const height = snapPoints[currentSnap];
     const dragOffset = isDragging ? Math.max(0, currentY - startY) : 0;
 
@@ -126,18 +124,32 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         <>
             {/* Backdrop */}
             <div
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 transition-opacity duration-300"
+                className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
                 onClick={onClose}
-                style={{ opacity: isOpen ? 1 : 0 }}
+                aria-hidden={!isOpen}
+                style={{
+                    opacity: isOpen ? 1 : 0,
+                    pointerEvents: isOpen ? 'auto' : 'none',
+                    transition: 'opacity var(--dur-base) var(--ease-out)',
+                }}
             />
 
             {/* Bottom Sheet */}
             <div
                 ref={sheetRef}
-                className="fixed bottom-0 left-0 right-0 bg-brand-surface rounded-t-3xl shadow-2xl z-50 transition-all duration-300 ease-out"
+                className="fixed bottom-0 left-0 right-0 bg-brand-surface rounded-t-3xl shadow-2xl z-50"
+                aria-hidden={!isOpen}
                 style={{
                     height: `${height}vh`,
-                    transform: `translateY(${dragOffset}px)`,
+                    transform: isDragging
+                        ? `translateY(${dragOffset}px)`
+                        : isOpen
+                            ? 'translateY(0)'
+                            : 'translateY(100%)',
+                    // Saat drag, matikan transisi agar sheet mengikuti jari 1:1.
+                    transition: isDragging ? 'none' : 'transform var(--dur-slow) var(--ease-drawer)',
+                    willChange: 'transform',
+                    pointerEvents: isOpen ? 'auto' : 'none',
                 }}
             >
                 {/* Handle */}

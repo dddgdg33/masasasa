@@ -25,7 +25,8 @@
     "android:setup": "pwsh -File setup-android.ps1",
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
-    "ios:run": "npm run build && npx cap sync ios && npx cap open ios"
+    "ios:run": "npm run build && npx cap sync ios && npx cap open ios",
+    "test:e2e": "e2e run"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
@@ -60,6 +61,9 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@e2e-dev/core": "^0.24.0",
+    "@e2e-dev/mobile": "^0.12.8",
+    "@e2e-dev/web": "^0.16.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/react": "^16.0.0",
     "@types/lodash": "^4.17.25",
@@ -69,6 +73,7 @@
     "@types/react-helmet": "^6.1.11",
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.21",
+    "e2e": "^0.24.0",
     "eslint": "^9.15.0",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",

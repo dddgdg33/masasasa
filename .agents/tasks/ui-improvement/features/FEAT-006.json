@@ -1,0 +1,30 @@
+{
+  "id": "FEAT-006",
+  "type": "chore",
+  "description": "Dead Code Removal - Delete 3 confirmed unused files (Router.tsx, LegacyLayoutParts.tsx, SamplePage.tsx), run ESLint auto-fix to remove unused imports across all files, manually remove unused MUI imports if any remain. Independent of other features, can run last.",
+  "status": "pending",
+  "steps": [
+    "Delete src/routes/Router.tsx (confirmed unused, App.tsx uses internal routing)",
+    "Delete src/layouts/LegacyLayoutParts.tsx (deprecated, no imports found)",
+    "Delete src/pages/SamplePage.tsx (boilerplate example, never used)",
+    "Run npm run lint:fix to auto-remove unused imports across all src files",
+    "Search codebase for unused MUI imports: grep -r '@mui/material' src/ --include='*.tsx' --include='*.ts' | check if imported components are actually used in that file, manually remove if unused",
+    "Remove commented-out code blocks: manual review of key files (forms, modals, tables) for large commented blocks, delete if confirmed unused",
+    "Update any imports that referenced deleted files (Router.tsx, LegacyLayoutParts.tsx, SamplePage.tsx) - should be none based on initial audit, but verify with build"
+  ],
+  "acceptance_criteria": [
+    "Files deleted: src/routes/Router.tsx, src/layouts/LegacyLayoutParts.tsx, src/pages/SamplePage.tsx",
+    "ESLint shows 0 unused import warnings after npm run lint",
+    "No unused @mui/material imports remain (manual verification)",
+    "No large commented code blocks in forms, modals, tables (manual review)",
+    "Build passes after deletions (no broken imports)"
+  ],
+  "verification": [
+    "npm run lint - shows 0 warnings",
+    "npm run build - compiles without errors",
+    "npm test - all tests pass",
+    "Check dist/ bundle size before and after - should be smaller (a few KB reduction expected from unused code removal)"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

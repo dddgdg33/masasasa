@@ -1,0 +1,34 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Forms - Migrate all 10 form components to use standard Button and FormField components. Ensure iOS-safe inputs (no zoom), instant button feedback, consistent spacing. Depends on FEAT-001.",
+  "status": "pending",
+  "steps": [
+    "Migrate features/clients/components/ClientForm.tsx: replace inline inputs with FormField, replace inline buttons with Button component, verify existing test (ClientForm.test.tsx) passes",
+    "Migrate features/finance/components/FinanceFormModal.tsx: same pattern, replace inline form controls",
+    "Migrate features/finance/components/InvoiceFormModal.tsx: same pattern",
+    "Migrate features/projects/components/ProjectForm.tsx: same pattern",
+    "Migrate features/public/components/PublicBookingForm.tsx: extra attention - this is public-facing, needs polish",
+    "Migrate features/public/components/PublicFeedbackForm.tsx: same",
+    "Migrate features/public/components/PublicLeadForm.tsx: same",
+    "Migrate features/public/components/SuggestionForm.tsx: same",
+    "Migrate features/team/components/PerformanceTab.tsx: form controls embedded in tab component",
+    "Migrate features/team/components/TeamMemberFormModal.tsx: modal + form hybrid",
+    "Verify shared/form/RupiahInput.tsx follows standards (specialized input, should already be correct)"
+  ],
+  "acceptance_criteria": [
+    "All 10 form components use Button component (no inline className buttons)",
+    "All form inputs use FormField component (or specialized inputs like RupiahInput)",
+    "All inputs: fontSize >= 16px verified in browser DevTools on mobile viewport",
+    "All buttons: minimum 44x44px touch target, instant active feedback (scale 0.97)",
+    "Submit buttons show disabled state during submission (disabled prop + opacity)",
+    "ClientForm.test.tsx test passes with new components"
+  ],
+  "verification": [
+    "npm run build",
+    "npm test -- ClientForm.test.tsx",
+    "Manual: Open each form on iPhone Safari, tap each input - no zoom occurs, tap each button - instant scale feedback"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

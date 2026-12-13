@@ -29,71 +29,71 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
 }) => {
     const [offsetX, setOffsetX] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
-    const [startX, setStartX] = useState(0);
     const cardRef = useRef<HTMLDivElement>(null);
-    
-    const handleTouchStart = (e: React.TouchEvent) => {
+
+    const dragStartX = useRef(0);
+    const dragStartTime = useRef(0);
+    const MAX_OFFSET = 160;
+
+    // Nilai terbaru agar listener window (mouse) tidak memakai closure basi.
+    const latest = useRef({ offsetX: 0, onSwipeLeft, onSwipeRight, threshold });
+    latest.current = { offsetX, onSwipeLeft, onSwipeRight, threshold };
+
+    const beginDrag = (clientX: number) => {
         setIsDragging(true);
-        setStartX(e.touches[0].clientX);
+        dragStartX.current = clientX;
+        dragStartTime.current = Date.now();
     };
-    
-    const handleTouchMove = (e: React.TouchEvent) => {
+
+    const moveDrag = (clientX: number) => {
         if (!isDragging) return;
-        const currentX = e.touches[0].clientX;
-        const diff = currentX - startX;
-        setOffsetX(diff);
+        const diff = clientX - dragStartX.current;
+        // Clamp agar tarikan di luar batas tidak terasa "mentok" keras.
+        const clamped = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, diff));
+        setOffsetX(clamped);
     };
-    
-    const handleTouchEnd = () => {
+
+    const endDrag = () => {
+        const { offsetX: finalOffset, onSwipeLeft: onLeft, onSwipeRight: onRight, threshold: limit } = latest.current;
+        const elapsed = Math.max(1, Date.now() - dragStartTime.current);
+        const velocity = Math.abs(finalOffset) / elapsed; // px/ms
+        // Flick cepat tetap memicu aksi meski jarak belum melewati threshold.
+        const shouldTrigger = Math.abs(finalOffset) > limit || velocity > 0.11;
+
         setIsDragging(false);
-        
-        if (Math.abs(offsetX) > threshold) {
-            if (offsetX > 0 && onSwipeRight) {
-                onSwipeRight();
-            } else if (offsetX < 0 && onSwipeLeft) {
-                onSwipeLeft();
-            }
+
+        if (shouldTrigger) {
+            if (finalOffset > 0 && onRight) onRight();
+            else if (finalOffset < 0 && onLeft) onLeft();
         }
-        
-        // Reset position
-        setTimeout(() => setOffsetX(0), 300);
+
+        // Reset langsung — animasi snap dituntaskan oleh transisi CSS.
+        setOffsetX(0);
     };
-    
-    const handleMouseDown = (e: React.MouseEvent) => {
-        setIsDragging(true);
-        setStartX(e.clientX);
-    };
-    
-    const handleMouseMove = (e: MouseEvent) => {
-        if (!isDragging) return;
-        const diff = e.clientX - startX;
-        setOffsetX(diff);
-    };
-    
+
+    const handleTouchStart = (e: React.TouchEvent) => beginDrag(e.touches[0].clientX);
+
+    const handleTouchMove = (e: React.TouchEvent) => moveDrag(e.touches[0].clientX);
+
+    const handleTouchEnd = () => endDrag();
+
+    const handleMouseDown = (e: React.MouseEvent) => beginDrag(e.clientX);
+
+    const handleMouseMove = (e: MouseEvent) => moveDrag(e.clientX);
+
     const handleMouseUp = () => {
-        setIsDragging(false);
-        
-        if (Math.abs(offsetX) > threshold) {
-            if (offsetX > 0 && onSwipeRight) {
-                onSwipeRight();
-            } else if (offsetX < 0 && onSwipeLeft) {
-                onSwipeLeft();
-            }
-        }
-        
-        setTimeout(() => setOffsetX(0), 300);
+        if (isDragging) endDrag();
     };
-    
+
     useEffect(() => {
-        if (isDragging) {
-            window.addEventListener('mousemove', handleMouseMove);
-            window.addEventListener('mouseup', handleMouseUp);
-            return () => {
-                window.removeEventListener('mousemove', handleMouseMove);
-                window.removeEventListener('mouseup', handleMouseUp);
-            };
-        }
-    }, [isDragging, startX]);
+        if (!isDragging) return;
+        window.addEventListener('mousemove', handleMouseMove);
+        window.addEventListener('mouseup', handleMouseUp);
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isDragging, handleMouseMove, handleMouseUp]);
     
     const showLeftActions = offsetX > 20;
     const showRightActions = offsetX < -20;
@@ -118,7 +118,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
                                 action.onAction();
                                 setOffsetX(0);
                             }}
-                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all hover:scale-110"
+                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-150 ease-out active:scale-95"
                             style={{ 
                                 backgroundColor: action.bgColor,
                                 color: action.color
@@ -149,7 +149,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
                                 action.onAction();
                                 setOffsetX(0);
                             }}
-                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-all hover:scale-110"
+                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-150 ease-out active:scale-95"
                             style={{ 
                                 backgroundColor: action.bgColor,
                                 color: action.color
@@ -166,9 +166,11 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
             {/* Card Content */}
             <div
                 ref={cardRef}
-                className="relative transition-transform duration-300 ease-out cursor-grab active:cursor-grabbing"
+                className="relative cursor-grab active:cursor-grabbing"
                 style={{ 
                     transform: `translateX(${offsetX}px)`,
+                    transition: isDragging ? 'none' : 'transform var(--dur-slow) var(--ease-out)',
+                    willChange: 'transform',
                     touchAction: 'pan-y'
                 }}
                 onTouchStart={handleTouchStart}
