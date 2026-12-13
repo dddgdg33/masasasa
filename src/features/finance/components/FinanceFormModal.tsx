@@ -3,6 +3,8 @@ import { Card, CardType, FinancialPocket, PocketType, Profile, Project, Transact
 import Modal from '../../../shared/ui/Modal';
 import RupiahInput from '../../../shared/form/RupiahInput';
 import { formatCurrency } from '../../../utils/currency';
+import Button from '../../../shared/ui/Button';
+import FormField from '../../../shared/ui/FormField';
 
 interface FinanceFormModalProps {
     modalState: {
@@ -395,10 +397,10 @@ const FinanceFormModal: React.FC<FinanceFormModalProps> = ({
                 )}
 
                 <div className="flex justify-end gap-3 pt-6 border-t border-brand-border">
-                    <button type="button" onClick={onClose} className="button-secondary">Batal</button>
-                    <button type="submit" disabled={isSubmitting} className="button-primary">
+                    <Button type="button" onClick={onClose} variant="secondary">Batal</Button>
+                    <Button type="submit" disabled={isSubmitting} variant="primary">
                         {isSubmitting ? 'Menyimpan...' : (modalState.mode === 'add' ? 'Simpan' : 'Update')}
-                    </button>
+                    </Button>
                 </div>
             </form>
         </Modal>

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Star as StarIcon, Trash2 as Trash2Icon } from 'lucide-react';
 import { TeamMember, PerformanceNoteType } from '../../../types';
+import Button from '../../../shared/ui/Button';
+import FormField from '../../../shared/ui/FormField';
 
 // ─── Star rating ──────────────────────────────────────────────────────────────
 
@@ -92,33 +94,34 @@ export const PerformanceTab: React.FC<PerformanceTabProps> = ({
       <p className="text-[9px] sm:text-xs font-black uppercase tracking-widest text-brand-text-secondary">
         Catatan Baru
       </p>
-      <textarea
+      <FormField
+        as="textarea"
         id="newPerformanceNote"
         value={newNote}
         onChange={(e) => setNewNote(e.target.value)}
         rows={3}
         placeholder="Tulis catatan kinerja..."
-        className="w-full px-3 py-2 text-sm rounded-xl border border-brand-border bg-brand-surface text-brand-text-primary placeholder:text-brand-text-secondary focus:outline-none focus:ring-2 focus:ring-blue-600/40 focus:border-blue-600/60 transition-all resize-none"
       />
       <div className="flex items-center gap-2">
-        <select
+        <FormField
+          as="select"
           value={newNoteType}
           onChange={(e) => setNewNoteType(e.target.value as PerformanceNoteType)}
-          className="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-brand-border bg-brand-surface text-brand-text-primary focus:outline-none focus:ring-2 focus:ring-blue-600/40 transition-all"
+          className="flex-1"
         >
           {Object.values(PerformanceNoteType).map((type) => (
             <option key={type} value={type}>
               {type}
             </option>
           ))}
-        </select>
-        <button
+        </FormField>
+        <Button
           onClick={onAddNote}
           disabled={!newNote.trim()}
-          className="button-primary px-3 py-2 text-[10px] sm:text-sm disabled:opacity-40"
+          variant="primary"
         >
           Tambah
-        </button>
+        </Button>
       </div>
     </div>
 

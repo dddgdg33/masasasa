@@ -4,6 +4,8 @@ import { StarIcon } from '../../../constants';
 import { createClientFeedback, updateClientFeedback } from '../../../services/clientFeedback';
 import { supabase } from '../../../lib/supabaseClient';
 import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
+import Button from '../../../shared/ui/Button';
+import FormField from '../../../shared/ui/FormField';
 
 interface PublicFeedbackFormProps {
     setClientFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
@@ -98,20 +100,17 @@ const PublicFeedbackForm: React.FC<PublicFeedbackFormProps> = ({ setClientFeedba
                     </div>
 
                     <form className="space-y-5" onSubmit={handleSubmit}>
-                        <div className="space-y-2">
-                            <label htmlFor="clientName" className="block text-xs text-brand-text-secondary">Nama Anda</label>
-                            <input
-                                type="text"
-                                id="clientName"
-                                name="clientName"
-                                value={formState.clientName}
-                                onChange={handleFormChange}
-                                className="w-full px-4 py-3 rounded-xl border border-brand-border bg-white text-brand-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
-                                placeholder="Masukkan nama Anda"
-                                required
-                            />
-                            <p className="text-xs text-brand-text-secondary">Nama Anda untuk testimoni</p>
-                        </div>
+                        <FormField
+                            type="text"
+                            id="clientName"
+                            name="clientName"
+                            label="Nama Anda"
+                            hint="Nama Anda untuk testimoni"
+                            value={formState.clientName}
+                            onChange={handleFormChange}
+                            placeholder="Masukkan nama Anda"
+                            required
+                        />
 
                         <div className="space-y-2">
                             <label className="block text-xs font-semibold text-brand-accent">Peringkat Kepuasan Anda</label>
@@ -136,29 +135,28 @@ const PublicFeedbackForm: React.FC<PublicFeedbackFormProps> = ({ setClientFeedba
                             </div>
                         </div>
 
-                        <div className="space-y-2">
-                            <label htmlFor="feedback" className="block text-xs text-brand-text-secondary">Testimoni kamu</label>
-                            <textarea
-                                id="feedback"
-                                name="feedback"
-                                value={formState.feedback}
-                                onChange={handleFormChange}
-                                className="w-full px-4 py-3 rounded-xl border border-brand-border bg-white text-brand-text-primary focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all resize-none"
-                                placeholder="Bagikan pengalaman Anda dengan layanan kami..."
-                                required
-                                rows={5}
-                            ></textarea>
-                            <p className="text-xs text-brand-text-secondary">Ceritakan pengalaman Anda menggunakan layanan kami</p>
-                        </div>
+                        <FormField
+                            as="textarea"
+                            id="feedback"
+                            name="feedback"
+                            label="Testimoni kamu"
+                            hint="Ceritakan pengalaman Anda menggunakan layanan kami"
+                            value={formState.feedback}
+                            onChange={handleFormChange}
+                            placeholder="Bagikan pengalaman Anda dengan layanan kami..."
+                            required
+                            rows={5}
+                        />
 
                         <div className="pt-6">
-                            <button
+                            <Button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="w-full px-6 py-4 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl"
+                                variant="primary"
+                                fullWidth
                             >
                                 {isSubmitting ? 'Mengirim...' : text('submit', 'Kirim Testimoni')}
-                            </button>
+                            </Button>
                         </div>
                     </form>
                 </div>

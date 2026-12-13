@@ -3,6 +3,8 @@ import { Lead, LeadStatus, ContactChannel } from '../../../types';
 import { createSuggestion } from '../../../services/suggestions';
 import { generateUUID } from '../../../utils/uuid';
 import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
+import Button from '../../../shared/ui/Button';
+import FormField from '../../../shared/ui/FormField';
 
 interface SuggestionFormProps {
     setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
@@ -63,14 +65,14 @@ const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
                 <div className="w-full max-w-lg p-8 text-center bg-brand-surface rounded-2xl shadow-lg border border-gray-700/50">
                     <h1 className="text-2xl font-bold text-brand-text-light">Terima Kasih!</h1>
                     <p className="mt-4 text-brand-text-primary">Saran dan masukan Anda telah berhasil kami terima. Tim kami akan segera meninjaunya.</p>
-                     <button onClick={() => {
+                     <Button onClick={() => {
                         setIsSubmitted(false);
                         setName('');
                         setContact('');
                         setMessage('');
-                     }} className="mt-6 button-primary">
+                     }} variant="primary">
                         Kirim Masukan Lain
-                    </button>
+                    </Button>
                     <a href="#" className="mt-4 text-sm text-brand-text-secondary hover:underline block">Kembali ke Beranda</a>
                 </div>
             </div>
@@ -89,54 +91,44 @@ const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
                 </div>
 
                 <form className="space-y-4 form-compact form-compact--ios-scale" onSubmit={handleSubmit}>
-                    <div className="input-group">
-                        <input
-                            id="name"
-                            name="name"
-                            type="text"
-                            required
-                            className="input-field"
-                            placeholder=" "
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                        />
-                        <label htmlFor="name" className="input-label">Nama Anda</label>
-                    </div>
-                    <div className="input-group">
-                        <input
-                            id="contact"
-                            name="contact"
-                            type="text"
-                            required
-                            className="input-field"
-                            placeholder=" "
-                            value={contact}
-                            onChange={(e) => setContact(e.target.value)}
-                        />
-                        <label htmlFor="contact" className="input-label">Kontak (Email / No. WhatsApp)</label>
-                    </div>
-                    <div className="input-group">
-                        <textarea
-                            id="message"
-                            name="message"
-                            rows={5}
-                            required
-                            className="input-field"
-                            placeholder=" "
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                        />
-                         <label htmlFor="message" className="input-label">Pesan atau Saran Anda</label>
-                    </div>
+                    <FormField
+                        id="name"
+                        name="name"
+                        type="text"
+                        label="Nama Anda"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                    />
+                    <FormField
+                        id="contact"
+                        name="contact"
+                        type="text"
+                        label="Kontak (Email / No. WhatsApp)"
+                        value={contact}
+                        onChange={(e) => setContact(e.target.value)}
+                        required
+                    />
+                    <FormField
+                        as="textarea"
+                        id="message"
+                        name="message"
+                        label="Pesan atau Saran Anda"
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        rows={5}
+                        required
+                    />
 
                     <div className="pt-2">
-                        <button
+                        <Button
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full button-primary"
+                            variant="primary"
+                            fullWidth
                         >
                             {isSubmitting ? 'Mengirim...' : text('submit', 'Kirim Masukan')}
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </div>

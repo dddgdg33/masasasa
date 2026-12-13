@@ -4,6 +4,8 @@ import Modal from '../../../shared/ui/Modal';
 import RupiahInput from '../../../shared/form/RupiahInput';
 import { uploadTeamMemberAvatar } from '../../../services/teamMembers';
 import { TeamMember } from '../../../types';
+import Button from '../../../shared/ui/Button';
+import FormField from '../../../shared/ui/FormField';
 
 export interface TeamMemberFormData {
     name: string;
@@ -120,32 +122,51 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
                         </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="input-group">
-                            <input type="text" id="name" name="name" value={formData.name} onChange={handleFormChange} className="input-field" placeholder=" " required />
-                        <label htmlFor="name" className="input-label">Nama Karyawan / Tim / Vendor</label>
-                        <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Nama lengkap karyawan, anggota tim, atau vendor</p>
-                        </div>
-                        <div className="input-group">
-                            <input type="text" id="role" name="role" value={formData.role} onChange={handleFormChange} className="input-field" placeholder=" " required />
-                            <label htmlFor="role" className="input-label">Role/Posisi</label>
-                            <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Contoh: Make-Up Artist, Dekorator, Musisi</p>
-                        </div>
+                        <FormField
+                            type="text"
+                            id="name"
+                            name="name"
+                            label="Nama Karyawan / Tim / Vendor"
+                            hint="Nama lengkap karyawan, anggota tim, atau vendor"
+                            value={formData.name}
+                            onChange={handleFormChange}
+                            required
+                        />
+                        <FormField
+                            type="text"
+                            id="role"
+                            name="role"
+                            label="Role/Posisi"
+                            hint="Contoh: Make-Up Artist, Dekorator, Musisi"
+                            value={formData.role}
+                            onChange={handleFormChange}
+                            required
+                        />
                     </div>
                 </div>
 
                 <div>
                     <h5 className="text-sm font-semibold text-brand-text-light mb-3">Kontak</h5>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="input-group">
-                            <input type="email" id="email" name="email" value={formData.email} onChange={handleFormChange} className="input-field" placeholder=" " />
-                            <label htmlFor="email" className="input-label">Email (Opsional)</label>
-                            <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Email untuk komunikasi dan akses portal</p>
-                        </div>
-                        <div className="input-group">
-                            <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleFormChange} className="input-field" placeholder=" " required />
-                            <label htmlFor="phone" className="input-label">Nomor Telepon</label>
-                            <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Nomor WhatsApp/telepon aktif</p>
-                        </div>
+                        <FormField
+                            type="email"
+                            id="email"
+                            name="email"
+                            label="Email (Opsional)"
+                            hint="Email untuk komunikasi dan akses portal"
+                            value={formData.email}
+                            onChange={handleFormChange}
+                        />
+                        <FormField
+                            type="tel"
+                            id="phone"
+                            name="phone"
+                            label="Nomor Telepon"
+                            hint="Nomor WhatsApp/telepon aktif"
+                            value={formData.phone}
+                            onChange={handleFormChange}
+                            required
+                        />
                     </div>
                 </div>
 
@@ -157,36 +178,38 @@ export const TeamMemberFormModal: React.FC<TeamMemberFormModalProps> = ({
                             <label htmlFor="standardFee" className="input-label">{formData.category === 'Karyawan' ? 'Gaji Bulanan (IDR)' : 'Pembayaran Standar (IDR) (Opsional)'}</label>
                             <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">{formData.category === 'Karyawan' ? 'Nominal gaji bulanan. Pembayaran dan riwayatnya tersedia pada detail karyawan.' : 'Nominal default honor per acara dan dapat disesuaikan pada tab Pembayaran.'}</p>
                         </div>
-                        <div className="input-group">
-                            <input type="text" id="noRek" name="noRek" value={formData.noRek} onChange={handleFormChange} className="input-field" placeholder=" " />
-                            <label htmlFor="noRek" className="input-label">Nomor Rekening</label>
-                            <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Untuk transfer pembayaran (opsional)</p>
-                        </div>
+                        <FormField
+                            type="text"
+                            id="noRek"
+                            name="noRek"
+                            label="Nomor Rekening"
+                            hint="Untuk transfer pembayaran (opsional)"
+                            value={formData.noRek}
+                            onChange={handleFormChange}
+                        />
                     </div>
                 </div>
 
                 <div>
                     <h5 className="text-sm font-semibold text-brand-text-light mb-3">Kategori</h5>
-                    <div className="input-group">
-                        <select
-                            id="category"
-                            name="category"
-                            value={formData.category}
-                            onChange={handleFormChange}
-                            className="input-field"
-                        >
-                            <option value="Tim">Tim Internal</option>
-                            <option value="Karyawan">Karyawan</option>
-                            <option value="Vendor">Vendor Eksternal</option>
-                        </select>
-                        <label htmlFor="category" className="input-label">Pilih Kategori</label>
-                        <p className="hidden sm:block text-xs text-brand-text-secondary mt-1">Karyawan dan Tim Internal masuk ke pembayaran honor. Vendor untuk pihak ketiga.</p>
-                    </div>
+                    <FormField
+                        as="select"
+                        id="category"
+                        name="category"
+                        label="Pilih Kategori"
+                        hint="Karyawan dan Tim Internal masuk ke pembayaran honor. Vendor untuk pihak ketiga."
+                        value={formData.category}
+                        onChange={handleFormChange}
+                    >
+                        <option value="Tim">Tim Internal</option>
+                        <option value="Karyawan">Karyawan</option>
+                        <option value="Vendor">Vendor Eksternal</option>
+                    </FormField>
                 </div>
 
                 <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-brand-border">
-                    <button type="button" onClick={onClose} className="button-secondary w-full sm:w-auto">Batal</button>
-                    <button type="submit" disabled={isSubmitting} className="button-primary w-full sm:w-auto">{isSubmitting ? 'Menyimpan...' : (formMode === 'add' ? 'Simpan' : 'Update')}</button>
+                    <Button type="button" onClick={onClose} variant="secondary">Batal</Button>
+                    <Button type="submit" disabled={isSubmitting} variant="primary">{isSubmitting ? 'Menyimpan...' : (formMode === 'add' ? 'Simpan' : 'Update')}</Button>
                 </div>
             </form>
         </Modal>
