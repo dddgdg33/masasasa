@@ -281,6 +281,37 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
         });
     }, [userProfile.termsAndConditions]);
 
+    const packageTermsContent = useMemo(() => {
+        if (activePackageTerms && activePackageTerms.length > 0) {
+            return activePackageTerms.map((section, sIdx) => (
+                <div key={section.id || sIdx} className="border border-brand-border/80 bg-brand-bg/40 rounded-xl p-3.5 space-y-2.5">
+                    <h4 className="font-semibold text-brand-text-light text-sm flex items-center gap-2 workflow-label">
+                        <span className="w-5 h-5 rounded-md bg-brand-accent/20 text-brand-accent flex items-center justify-center text-xs font-bold">
+                            {sIdx + 1}
+                        </span>
+                        <span>{section.title}</span>
+                    </h4>
+                    <ul className="space-y-1.5 pl-7 text-sm text-brand-text-secondary workflow-copy">
+                        {section.items.map((item, itemIdx) => (
+                            <li key={itemIdx} className="flex items-start gap-2">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-brand-accent shrink-0 mt-0.5" />
+                                <span className="leading-snug">{item}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ));
+        }
+        if (formattedTerms) {
+            return <div>{formattedTerms}</div>;
+        }
+        return (
+            <p className="text-brand-text-secondary text-center py-8">
+                Syarat dan ketentuan paket belum diatur oleh vendor.
+            </p>
+        );
+    }, [activePackageTerms, formattedTerms]);
+
     const whatsappUrl = useMemo(() => {
         if (!bookingModal.pkg || !isSubmitted) return '';
         const message = `Halo, saya ${formData.clientName}, baru saja melakukan booking untuk Package "${bookingModal.pkg.name}". Mohon untuk diproses. Terima kasih.`;
@@ -1037,32 +1068,7 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
                             <div className={`transition-all duration-500 ease-in-out grid ${isTermsOpen ? 'grid-rows-[1fr] mt-4 opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                                 <div className="overflow-hidden">
                                     <div className="max-h-96 overflow-y-auto pr-1 space-y-3">
-                                        {activePackageTerms && activePackageTerms.length > 0 ? (
-                                            activePackageTerms.map((section, sIdx) => (
-                                                <div key={section.id || sIdx} className="border border-brand-border/80 bg-brand-bg/40 rounded-xl p-3.5 space-y-2.5">
-                                                    <h4 className="font-semibold text-brand-text-light text-sm flex items-center gap-2 workflow-label">
-                                                        <span className="w-5 h-5 rounded-md bg-brand-accent/20 text-brand-accent flex items-center justify-center text-xs font-bold">
-                                                            {sIdx + 1}
-                                                        </span>
-                                                        <span>{section.title}</span>
-                                                    </h4>
-                                                    <ul className="space-y-1.5 pl-7 text-sm text-brand-text-secondary workflow-copy">
-                                                        {section.items.map((item, itemIdx) => (
-                                                            <li key={itemIdx} className="flex items-start gap-2">
-                                                                <CheckCircle2 className="w-3.5 h-3.5 text-brand-accent shrink-0 mt-0.5" />
-                                                                <span className="leading-snug">{item}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                </div>
-                                            ))
-                                        ) : formattedTerms ? (
-                                            <div>{formattedTerms}</div>
-                                        ) : (
-                                            <p className="text-brand-text-secondary text-center py-8">
-                                                Syarat dan ketentuan paket belum diatur oleh vendor.
-                                            </p>
-                                        )}
+                                        {packageTermsContent}
                                     </div>
                                 </div>
                             </div>
@@ -1152,7 +1158,15 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
                                                             <div key={`p-${i}`} className="flex items-center gap-2"><CheckIcon className="w-4 h-4 text-brand-accent shrink-0" /><span>{item.name}</span></div>
                                                         ))}
                                                     </div>
-                                                    <div className="pt-4 border-t border-brand-border mt-auto">
+                                                    <div className="pt-4 border-t border-brand-border mt-auto space-y-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setIsTermsModalOpen(true)}
+                                                            className="package-terms-button w-full text-center"
+                                                        >
+                                                            <ShieldCheck className="w-4 h-4" />
+                                                            Lihat Syarat dan Ketentuan
+                                                        </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleOpenBookingModal(pkg)}
@@ -1764,13 +1778,9 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
                     </form>
                     )}
                 </Modal>
-                <Modal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} title="Syarat & Ketentuan Umum">
-                    <div className="max-h-[70vh] overflow-y-auto pr-4">
-                        {formattedTerms ? (
-                            <div>{formattedTerms}</div>
-                        ) : (
-                            <p className="text-brand-text-secondary text-center py-8">Syarat dan ketentuan belum diatur oleh vendor.</p>
-                        )}
+                <Modal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} title="Syarat & Ketentuan Paket">
+                    <div className="space-y-3">
+                        {packageTermsContent}
                     </div>
                 </Modal>
             </div>
