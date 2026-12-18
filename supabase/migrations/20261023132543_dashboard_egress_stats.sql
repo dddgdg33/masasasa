@@ -22,9 +22,6 @@ as $$
       count(*) filter (where status in ('Follow Up', 'Menunggu Follow Up')) as follow_up
     from public.leads
   ),
-  team_stats as (
-    select count(*) as total from public.team_members
-  ),
   transaction_stats as (
     select
       count(*) as total,
@@ -40,12 +37,11 @@ as $$
     'leads', lead_stats.total,
     'discussionLeads', lead_stats.discussion,
     'followUpLeads', lead_stats.follow_up,
-    'teamMembers', team_stats.total,
     'transactions', transaction_stats.total,
     'revenue', transaction_stats.revenue,
     'expense', transaction_stats.expense
   )
-  from project_stats, client_stats, lead_stats, team_stats, transaction_stats;
+  from project_stats, client_stats, lead_stats, transaction_stats;
 $$;
 
 revoke all on function public.get_dashboard_stats() from public;

@@ -93,16 +93,16 @@ class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="min-h-[400px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-sm border border-[#EAEFF4] p-6 sm:p-8 max-w-md w-full text-center">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-600 border border-transparent flex items-center justify-center text-white">
+          <div className="bg-white rounded-xl shadow-sm border border-brand-border p-6 sm:p-8 max-w-md w-full text-center">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-brand-danger border border-transparent flex items-center justify-center text-white">
               <AlertCircle className="w-7 h-7" />
             </div>
 
-            <h2 className="text-lg font-bold text-[#2A3547] mb-2">
+            <h2 className="text-lg font-bold text-brand-text-primary mb-2">
               {isChunkError ? 'Pembaruan Aplikasi Tersedia' : 'Kendala Memuat Halaman'}
             </h2>
 
-            <p className="text-xs sm:text-sm text-[#5A6A85] mb-6 leading-relaxed">
+            <p className="text-xs sm:text-sm text-brand-text-secondary mb-6 leading-relaxed">
               {isChunkError
                 ? 'Versi berkas aplikasi telah diperbarui. Silakan muat ulang atau pilih menu lain di navigasi.'
                 : 'Terjadi kendala saat memuat konten. Halaman lain tetap dapat diakses langsung lewat menu navigasi.'}
@@ -141,7 +141,7 @@ class ErrorBoundary extends Component<Props, State> {
               (typeof process !== 'undefined' && process.env?.NODE_ENV === 'development')) &&
               this.state.error && (
                 <details className="mt-4 text-left">
-                  <summary className="cursor-pointer text-xs text-[#5A6A85] hover:text-[#2A3547]">
+                  <summary className="cursor-pointer text-xs text-brand-text-secondary hover:text-brand-text-primary">
                     Detail Error (Mode Pengembangan)
                   </summary>
                   <pre className="mt-2 text-[11px] text-red-600 bg-red-50 p-2.5 rounded-lg overflow-auto max-h-40">

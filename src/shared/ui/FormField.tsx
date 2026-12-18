@@ -6,6 +6,7 @@ interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement | HT
   hint?: string;
   icon?: React.ReactNode;
   as?: 'input' | 'textarea' | 'select';
+  rows?: number;
   children?: React.ReactNode;
 }
 
@@ -25,7 +26,7 @@ export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTM
       rounded-xl
       border-2
       bg-white
-      transition-all
+      transition-[border-color,box-shadow]
       focus:outline-none
       focus-visible:ring-4
       disabled:opacity-50 disabled:cursor-not-allowed
@@ -94,7 +95,7 @@ export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTM
     };
 
     return (
-      <div className="form-field-wrapper">
+      <div className="form-field-wrapper mb-4 max-md:mb-3">
         {label && (
           <label
             htmlFor={props.id}
@@ -147,19 +148,6 @@ export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTM
             {error}
           </p>
         )}
-
-        <style jsx>{`
-          .form-field-wrapper {
-            margin-bottom: 1rem;
-          }
-
-          /* Mobile optimization */
-          @media (max-width: 768px) {
-            .form-field-wrapper {
-              margin-bottom: 0.75rem;
-            }
-          }
-        `}</style>
       </div>
     );
   }

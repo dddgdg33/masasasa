@@ -10,7 +10,6 @@ interface DashboardStats {
   leads: number;
   discussionLeads: number;
   followUpLeads: number;
-  teamMembers: number;
   transactions: number;
   revenue: number;
   expense: number;
@@ -58,7 +57,6 @@ export const useDashboardStats = (options: { enabled?: boolean } = {}) => {
         leads: Number(stats.leads || 0),
         discussionLeads: Number(stats.discussionLeads || 0),
         followUpLeads: Number(stats.followUpLeads || 0),
-        teamMembers: Number(stats.teamMembers || 0),
         transactions: Number(stats.transactions || 0),
         revenue: Number(stats.revenue || 0),
         expense: Number(stats.expense || 0),

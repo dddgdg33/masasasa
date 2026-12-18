@@ -2917,7 +2917,7 @@
 Portal-specific print styles */
   @media print {
 
-    /* Client Portal and Tim / Vendor Portal document styling */
+    /* Client Portal document styling */
     .print-portal-document {
       font-family: 'Manrope', sans-serif !important;
       line-height: 1.15 !important;

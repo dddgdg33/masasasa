@@ -6,7 +6,6 @@ import { formatCurrency } from '../../../utils/currency';
 import { DollarSignIcon, TrendingUpIcon, TrendingDownIcon } from '../../../constants';
 import { Calendar, Shield } from 'lucide-react';
 import CategoryBarChart from './CategoryBarChart';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 interface CashflowMetrics {
     runway: string;
@@ -36,8 +35,6 @@ const CashflowTab: React.FC<CashflowTabProps> = ({
     projectionMonths = 6,
     onProjectionMonthsChange
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const tableText = (key: string, fallback: string) => customizeUiText(`table.cashflow.${key}`, fallback, uiTextOverrides);
     return (
         <div className="space-y-6">
             {/* Top Stat Cards */}
@@ -130,13 +127,13 @@ const CashflowTab: React.FC<CashflowTabProps> = ({
                     <table className="w-full text-xs lg:text-sm">
                         <thead className="text-xs text-[#5A6A85] uppercase bg-[#F4F6F9]/80 border-b border-[#EAEFF4] sticky top-0 z-10">
                             <tr className="text-[#5A6A85]">
-                                <th className="p-3 font-bold text-center w-12">{tableText('number', 'No')}</th>
-                                <th className="p-3 font-bold text-left">{tableText('period', 'Periode')}</th>
-                                <th className="p-3 font-bold text-center">{tableText('type', 'Tipe')}</th>
-                                <th className="p-3 font-bold text-right">{tableText('income', 'Pemasukan')}</th>
-                                <th className="p-3 font-bold text-right">{tableText('expense', 'Pengeluaran')}</th>
-                                <th className="p-3 font-bold text-right">{tableText('net', 'Selisih Bulan Ini')}</th>
-                                <th className="p-3 font-bold text-right">{tableText('balance', 'Perkiraan Saldo Akhir')}</th>
+                                <th className="p-3 font-bold text-center w-12">{'No'}</th>
+                                <th className="p-3 font-bold text-left">{'Periode'}</th>
+                                <th className="p-3 font-bold text-center">{'Tipe'}</th>
+                                <th className="p-3 font-bold text-right">{'Pemasukan'}</th>
+                                <th className="p-3 font-bold text-right">{'Pengeluaran'}</th>
+                                <th className="p-3 font-bold text-right">{'Selisih Bulan Ini'}</th>
+                                <th className="p-3 font-bold text-right">{'Perkiraan Saldo Akhir'}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EAEFF4]">

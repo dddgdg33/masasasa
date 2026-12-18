@@ -6,7 +6,6 @@ const CACHE_TTL_MINUTES = 12 * 60;
 const PERSISTED_QUERY_KEYS = new Set([
   'clients',
   'projects',
-  'teamMembers',
   'transactions',
   'leads',
   'cards',
@@ -18,8 +17,6 @@ const PERSISTED_QUERY_KEYS = new Set([
   'dashboardStats',
   'promoCodes',
   'profile',
-  'teamProjectPayments',
-  'teamPaymentRecords',
   'notifications',
 ]);
 

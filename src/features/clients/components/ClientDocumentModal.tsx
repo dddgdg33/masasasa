@@ -4,9 +4,8 @@ import SignaturePad from '../../../shared/ui/SignaturePad';
 import InvoiceDocument from '../../finance/components/InvoiceDocument';
 import ClientReceiptDocument from './ClientReceiptDocument';
 import { PencilIcon, DownloadIcon, WhatsappIcon } from '../../../constants';
-import { Client, Project, Package, Profile, Transaction, TransactionType, TeamMember, TeamProjectPayment } from '../../../types';
+import { Client, Project, Package, Profile, Transaction, TransactionType } from '../../../types';
 import { DocumentToView } from '../hooks/useClientDocumentActions';
-import { PaymentSlipDocument } from '../../team/components/PaymentSlipDocument';
 
 interface ClientDocumentModalProps {
     documentToView: DocumentToView | null;
@@ -23,8 +22,6 @@ interface ClientDocumentModalProps {
     onEditDocument: () => void;
     onDownloadPDF: () => void;
     onShareDocumentWA: () => void;
-    teamMembers?: TeamMember[];
-    teamProjectPayments?: TeamProjectPayment[];
 }
 
 export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
@@ -42,8 +39,6 @@ export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
     onEditDocument,
     onDownloadPDF,
     onShareDocumentWA,
-    teamMembers,
-    teamProjectPayments,
 }) => {
 
     const renderDocumentBody = () => {
@@ -97,17 +92,6 @@ export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
                     client={effectiveClient}
                 />
             );
-        } else if (documentToView.type === 'slip-gaji') {
-            if (!teamMembers || !teamProjectPayments) return null;
-            return (
-                <PaymentSlipDocument
-                    record={documentToView.teamPaymentRecord}
-                    teamMembers={teamMembers}
-                    teamProjectPayments={teamProjectPayments}
-                    projects={projects}
-                    userProfile={userProfile}
-                />
-            );
         }
         return null;
     };
@@ -118,14 +102,14 @@ export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
             ? !!documentToView.project?.invoiceSignature
             : documentToView.type === 'receipt'
             ? !!documentToView.transaction?.vendorSignature
-            : !!documentToView.teamPaymentRecord?.vendorSignature);
+            : false);
 
     return (
         <>
             <Modal
                 isOpen={!!documentToView}
                 onClose={onClose}
-                title={documentToView ? (documentToView.type === 'invoice' ? 'Invoice' : documentToView.type === 'receipt' ? 'Tanda Terima' : 'Pembayaran tim') : ''}
+                title={documentToView ? (documentToView.type === 'invoice' ? 'Invoice' : 'Tanda Terima') : ''}
                 size="4xl"
             >
                 <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">

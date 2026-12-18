@@ -35,7 +35,6 @@ describe('calendar event database schema mapping', () => {
         date: '2026-10-05',
         start_time: '00:00:00',
         end_time: '23:59:00',
-        team: [{ memberId: 'member-1' }],
         location: 'Studio',
         notes: 'Persiapan',
         tasks: [],
@@ -77,7 +76,6 @@ describe('calendar event database schema mapping', () => {
       startAt: '2026-10-05T00:00:00',
       endAt: '2026-10-05T23:59:00',
       allDay: true,
-      teamMemberId: 'member-1',
       projectId: 'project-1',
       location: 'Studio',
       notes: 'Persiapan',
@@ -91,7 +89,6 @@ describe('calendar event database schema mapping', () => {
       date: '2026-10-05',
       start_time: '00:00:00',
       end_time: '23:59:00',
-      team: [{ memberId: 'member-1' }],
       location: 'Studio',
       notes: 'Persiapan',
       tasks: [],
@@ -103,7 +100,6 @@ describe('calendar event database schema mapping', () => {
       startAt: '2026-10-05T00:00:00',
       endAt: '2026-10-05T23:59:00',
       allDay: true,
-      teamMemberId: 'member-1',
     });
   });
 

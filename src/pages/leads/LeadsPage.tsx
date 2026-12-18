@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Kanban, Table, SlidersHorizontal, ChevronDown, ChevronUp, X, Copy, ExternalLink, Package as PackageIconLucide, MapPin } from 'lucide-react';
+import { Kanban, Table, SlidersHorizontal, ChevronDown, ChevronUp, X, Copy, ExternalLink, Package as PackageIconLucide, MapPin, BookOpen } from 'lucide-react';
 import { MobileCollapsibleSection } from '../../components/ui/MobileProgressiveDisclosure';
 import TablePagination from '../../shared/ui/TablePagination';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -25,7 +25,6 @@ import { upsertProfile } from '../../services/profile';
 import { listGalleries } from '../../services/galleries';
 import { buildPublicShareUrl, getGalleryPublicRouteId, toPublicNameSlug } from '../../utils/publicRouting';
 import { generateUUID } from '../../utils/uuid';
-import { customizeUiText, useUiTextOverrides } from '../../utils/uiTextCustomization';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
@@ -653,7 +652,6 @@ interface LeadsProps {
         leads: number;
         discussionLeads: number;
         followUpLeads: number;
-        teamMembers: number;
         transactions: number;
         revenue: number;
         expense: number;
@@ -665,8 +663,6 @@ interface LeadsProps {
 export const Leads: React.FC<LeadsProps> = ({
     leads, setLeads, clients, setClients, projects, setProjects, packages, addOns, transactions, setTransactions, userProfile, setProfile, showNotification, handleNavigation, cards, setCards, pockets, setPockets, promoCodes, setPromoCodes, totals, initialAction, setInitialAction
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const tableText = (key: string, fallback: string) => customizeUiText(`table.leads.${key}`, fallback, uiTextOverrides);
     const queryClient = useQueryClient();
     const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1756,15 +1752,15 @@ export const Leads: React.FC<LeadsProps> = ({
                                 <table className="w-full text-sm !border-0">
                                     <thead>
                                         <tr className="bg-brand-bg text-left">
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border w-10">{tableText('number', '#')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border">{tableText('name', 'Nama')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden sm:table-cell">{tableText('contact', 'WA / Kontak')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden md:table-cell">{tableText('location', 'Lokasi')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden lg:table-cell">{tableText('source', 'Sumber')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden lg:table-cell">{tableText('contactDate', 'Tgl Kontak')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden xl:table-cell">{tableText('eventDate', 'Tgl Acara')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border">{tableText('status', 'Status')}</th>
-                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border text-right">{tableText('actions', 'Aksi')}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border w-10">{'#'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border">{'Nama'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden sm:table-cell">{'WA / Kontak'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden md:table-cell">{'Lokasi'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden lg:table-cell">{'Sumber'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden lg:table-cell">{'Tgl Kontak'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border hidden xl:table-cell">{'Tgl Acara'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border">{'Status'}</th>
+                                            <th className="px-4 py-3 text-xs font-bold text-brand-text-secondary uppercase tracking-wider !border-0 border-b border-brand-border text-right">{'Aksi'}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -2271,7 +2267,7 @@ const ShareMessageModal: React.FC<ShareMessageModalProps> = ({ type, lead, userP
     const [message, setMessage] = useState('');
     const [galleries, setGalleries] = useState<Gallery[]>([]);
     const [selectedGalleryId, setSelectedGalleryId] = useState<string>('');
-    const [packageSource, setPackageSource] = useState<'public-packages' | 'gallery'>('public-packages');
+    const [packageSource, setPackageSource] = useState<'public-packages' | 'gallery' | 'catalog'>('public-packages');
     const initialBookingRegion = useMemo(() => {
         const loc = (lead.location || '').toLowerCase().trim();
         const found = regions.find(r => r.value.toLowerCase() === loc || r.label.toLowerCase() === loc || loc.includes(r.value.toLowerCase()));
@@ -2347,7 +2343,18 @@ const ShareMessageModal: React.FC<ShareMessageModalProps> = ({ type, lead, userP
         return buildPublicShareUrl('gallery', routeId, { query: { lid: shortId, leadName: slug } });
     }, [selectedGallery, galleries, lead.id, lead.name, publicPackagesUrl]);
 
-    const activePackageLink = packageSource === 'public-packages' ? selectedPublicPackageLink : selectedGalleryLink;
+    // Tautan Katalog Paket publik (/#/katalog-paket) dengan pelacakan lead.
+    const selectedCatalogLink = useMemo(() => {
+        const slug = toPublicNameSlug(lead.name);
+        const shortId = lead.id.slice(0, 8);
+        return buildPublicShareUrl('catalog', undefined, { query: { lid: shortId, leadName: slug } });
+    }, [lead.id, lead.name]);
+
+    const activePackageLink = packageSource === 'public-packages'
+        ? selectedPublicPackageLink
+        : packageSource === 'gallery'
+            ? selectedGalleryLink
+            : selectedCatalogLink;
 
     const buildBookingUrlForRegion = (region: string) => {
         const params = new URLSearchParams();
@@ -2397,9 +2404,13 @@ const ShareMessageModal: React.FC<ShareMessageModalProps> = ({ type, lead, userP
         }
     };
 
-    const handleSwitchSource = (newSource: 'public-packages' | 'gallery') => {
+    const handleSwitchSource = (newSource: 'public-packages' | 'gallery' | 'catalog') => {
         const oldLink = activePackageLink;
-        const newLink = newSource === 'public-packages' ? selectedPublicPackageLink : selectedGalleryLink;
+        const newLink = newSource === 'public-packages'
+            ? selectedPublicPackageLink
+            : newSource === 'gallery'
+                ? selectedGalleryLink
+                : selectedCatalogLink;
         setPackageSource(newSource);
         if (oldLink && newLink && oldLink !== newLink) {
             if (message.includes(oldLink)) {
@@ -2506,6 +2517,18 @@ const ShareMessageModal: React.FC<ShareMessageModalProps> = ({ type, lead, userP
                                 <LinkIcon className="w-3.5 h-3.5" />
                                 <span>Pricelist Upload</span>
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => handleSwitchSource('catalog')}
+                                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                                    packageSource === 'catalog'
+                                        ? 'bg-white text-[#5D87FF] shadow-xs'
+                                        : 'text-[#5A6A85] hover:text-[#2A3547]'
+                                }`}
+                            >
+                                <BookOpen className="w-3.5 h-3.5" />
+                                <span>Katalog Paket</span>
+                            </button>
                         </div>
 
                         {/* Mode 1: Katalog Paket Publik per Wilayah */}
@@ -2563,6 +2586,27 @@ const ShareMessageModal: React.FC<ShareMessageModalProps> = ({ type, lead, userP
                                         </p>
                                     </div>
                                 )}
+                            </div>
+                        )}
+
+                        {/* Mode 3: Katalog Paket publik */}
+                        {packageSource === 'catalog' && (
+                            <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200/80 space-y-2">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                    <span className="text-xs sm:text-sm font-bold text-[#1E3A8A] inline-flex items-center gap-1.5">
+                                        <BookOpen className="w-4 h-4 text-[#3563E9]" />
+                                        Katalog Paket
+                                    </span>
+                                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
+                                        Tersambung ke Lead ID
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-[#1E3A8A]/80">
+                                    Tautan menuju halaman katalog paket publik, lengkap dengan isi paket dan SOP kerja.
+                                </p>
+                                <p className="text-[11px] text-brand-text-secondary font-mono break-all bg-white/70 p-1.5 rounded-lg border border-slate-100">
+                                    {selectedCatalogLink}
+                                </p>
                             </div>
                         )}
                     </div>

@@ -192,13 +192,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                                     <span className="truncate">{project.location}</span>
                                 </div>
                             )}
-
-                            {project.team && project.team.length > 0 && (
-                                <div className="truncate">
-                                    <span className="font-semibold text-[#2A3547]">Tim: </span>
-                                    {project.team.map(t => t.name.split(' ')[0]).join(', ')}
-                                </div>
-                            )}
                         </div>
 
                         <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-[#EAEFF4]/60">

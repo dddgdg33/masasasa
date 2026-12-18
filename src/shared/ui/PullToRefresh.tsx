@@ -71,7 +71,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
         >
             {/* Pull Indicator */}
             <div
-                className="absolute top-0 left-0 right-0 flex items-center justify-center transition-all duration-200"
+                className="absolute top-0 left-0 right-0 flex items-center justify-center transition-[height,opacity,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)]"
                 style={{
                     height: `${Math.min(pullDistance, threshold)}px`,
                     opacity: opacity,

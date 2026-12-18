@@ -14,14 +14,9 @@ export function generateProjectBriefing(project: Project, profile: Profile): Pro
         year: 'numeric'
     });
 
-    const teamList = project.team && project.team.length > 0
-        ? project.team.map(t => `- ${t.name}`).join('\n')
-        : 'Tim belum ditugaskan.';
-
     const parts: string[] = [];
     parts.push(`${date}`);
     parts.push(`*${project.projectName}*`);
-    parts.push(`\n*Tim Bertugas:*\n${teamList}`);
 
     if (project.startTime || project.endTime || project.location) parts.push('');
 

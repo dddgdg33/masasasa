@@ -7,9 +7,6 @@ import {
   Package,
   NavigationAction,
   ViewType,
-  TeamPaymentRecord,
-  TeamMember,
-  TeamProjectPayment,
   Card,
   FinancialPocket,
   PaymentStatus,
@@ -30,7 +27,6 @@ import {
 } from '../../features/clients/hooks/useClientDocumentActions';
 import { updateProject as updateProjectInDb } from '../../services/projects';
 import { updateTransaction as updateTransactionInDb, listTransactionsByProjectIds } from '../../services/transactions';
-import { updateTeamPaymentRecord as updateTeamPaymentRecordInDb } from '../../services/teamPaymentRecords';
 import { useFinance } from '../../features/finance/hooks/useFinance';
 
 // ─── Props ────────────────────────────────────────────────────────────────
@@ -47,11 +43,6 @@ interface InvoicePageProps {
   pockets: FinancialPocket[];
   setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
   packages: Package[];
-  teamPaymentRecords: TeamPaymentRecord[];
-  setTeamPaymentRecords: React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>;
-  teamMembers: TeamMember[];
-  teamProjectPayments: TeamProjectPayment[];
-  setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
   userProfile: Profile;
   showNotification: (msg: string) => void;
   handleNavigation: (view: ViewType, action?: NavigationAction) => void;
@@ -120,11 +111,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
   pockets,
   setPockets,
   packages,
-  teamPaymentRecords,
-  setTeamPaymentRecords,
-  teamMembers,
-  teamProjectPayments,
-  setTeamProjectPayments,
   userProfile,
   showNotification,
   handleNavigation,
@@ -149,8 +135,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
     category: '',
     method: '',
   });
-  const [paymentRecordToEdit, setPaymentRecordToEdit] = useState<TeamPaymentRecord | null>(null);
-  const [paymentRecordForm, setPaymentRecordForm] = useState({ recordNumber: '', date: '' });
 
   const { handleUpdateTransaction: persistTransactionEdit } = useFinance(
     transactions,
@@ -160,10 +144,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
     cards,
     setCards,
     showNotification,
-    teamProjectPayments,
-    setTeamProjectPayments,
-    teamPaymentRecords,
-    setTeamPaymentRecords,
   );
 
   // Client for the currently viewed document
@@ -242,29 +222,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
     }
   };
 
-  const handleEditTeamPayment = (record: TeamPaymentRecord) => {
-    setPaymentRecordToEdit(record);
-    setPaymentRecordForm({ recordNumber: record.recordNumber, date: record.date.slice(0, 10) });
-  };
-
-  const handleSaveTeamPayment = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!paymentRecordToEdit) return;
-
-    try {
-      const savedRecord = await updateTeamPaymentRecordInDb(paymentRecordToEdit.id, {
-        recordNumber: paymentRecordForm.recordNumber.trim(),
-        date: paymentRecordForm.date,
-      });
-      setTeamPaymentRecords((prev) => prev.map((record) => record.id === savedRecord.id ? savedRecord : record));
-      setPaymentRecordToEdit(null);
-      showNotification('Rincian slip pembayaran berhasil diperbarui.');
-    } catch (error) {
-      console.error('[InvoicePage] Failed to update team payment record:', error);
-      showNotification('Gagal memperbarui slip pembayaran. Coba lagi.');
-    }
-  };
-
   React.useEffect(() => {
     if (initialAction?.type !== 'openInvoice' || !initialAction.id) return;
     const project = projects.find((item) => item.id === initialAction.id);
@@ -281,8 +238,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
             ? {
                 ...p,
                 ...savedProject,
-                // Defensive safeguard: preserve existing team if not populated in savedProject
-                team: (savedProject.team && savedProject.team.length > 0) ? savedProject.team : p.team,
               }
             : p,
         );
@@ -329,14 +284,11 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
     projects,
     transactions,
     clients,
-    teamPaymentRecords,
     showNotification,
     onDeleteProject: (projectId) =>
       setProjects((prev) => prev.filter((p) => p.id !== projectId)),
     onDeleteTransaction: (txId) =>
       setTransactions((prev) => prev.filter((t) => t.id !== txId)),
-    onDeleteTeamPaymentRecord: (id) =>
-      setTeamPaymentRecords((prev) => prev.filter((r) => r.id !== id)),
   });
 
   // ── Hook: document actions (PDF, WA, signature) ───────────────────────
@@ -354,8 +306,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
     projects,
     transactions,
     packages,
-    teamMembers,
-    teamProjectPayments,
     showNotification,
     onSignInvoice: async (projectId, signatureDataUrl) => {
       setProjects((prev) =>
@@ -409,8 +359,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
       setDocumentToView({ type: 'invoice', project: doc.project });
     } else if (doc.kind === 'receipt' && doc.transaction) {
       setDocumentToView({ type: 'receipt', transaction: doc.transaction });
-    } else if (doc.kind === 'slip-gaji' && doc.teamPaymentRecord) {
-      setDocumentToView({ type: 'slip-gaji', teamPaymentRecord: doc.teamPaymentRecord });
     }
   };
 
@@ -423,8 +371,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
       handleEditInvoice(currentDoc.project);
     } else if (currentDoc.type === 'receipt') {
       handleEditReceipt(currentDoc.transaction);
-    } else if (currentDoc.type === 'slip-gaji') {
-      handleEditTeamPayment(currentDoc.teamPaymentRecord);
     }
   };
 
@@ -489,8 +435,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
                 handleEditInvoice(doc.project);
               } else if (doc.kind === 'receipt' && doc.transaction) {
                 handleEditReceipt(doc.transaction);
-              } else if (doc.kind === 'slip-gaji' && doc.teamPaymentRecord) {
-                handleEditTeamPayment(doc.teamPaymentRecord);
               }
             }}
             onDelete={setDeleteConfirm}
@@ -508,8 +452,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
         packages={packages}
         projects={projects}
         transactions={transactions}
-        teamMembers={teamMembers}
-        teamProjectPayments={teamProjectPayments}
         isSignatureModalOpen={isSignatureModalOpen}
         setIsSignatureModalOpen={setIsSignatureModalOpen}
         onSaveSignature={handleSaveSignature}
@@ -573,28 +515,6 @@ const InvoicePage: React.FC<InvoicePageProps> = ({
           </div>
           <div className="flex justify-end gap-2 border-t border-brand-border pt-4">
             <button type="button" onClick={() => setTransactionToEdit(null)} className="button-secondary">Batal</button>
-            <button type="submit" className="button-primary">Simpan Perubahan</button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        isOpen={!!paymentRecordToEdit}
-        onClose={() => setPaymentRecordToEdit(null)}
-        title="Edit Pembayaran Tim"
-        size="sm"
-      >
-        <form onSubmit={handleSaveTeamPayment} className="space-y-4">
-          <label className="input-group">
-            <span className="input-label">Nomor slip</span>
-            <input type="text" value={paymentRecordForm.recordNumber} onChange={(event) => setPaymentRecordForm((prev) => ({ ...prev, recordNumber: event.target.value }))} className="input-field" required />
-          </label>
-          <label className="input-group">
-            <span className="input-label">Tanggal pembayaran</span>
-            <input type="date" value={paymentRecordForm.date} onChange={(event) => setPaymentRecordForm((prev) => ({ ...prev, date: event.target.value }))} className="input-field" required />
-          </label>
-          <div className="flex justify-end gap-2 border-t border-brand-border pt-4">
-            <button type="button" onClick={() => setPaymentRecordToEdit(null)} className="button-secondary">Batal</button>
             <button type="submit" className="button-primary">Simpan Perubahan</button>
           </div>
         </form>

@@ -20,7 +20,7 @@ export interface QrCodeDisplayProps {
 
 /**
  * Single place for QR code rendering. Uses qrcode.react (canvas) for compatibility with download-as-PNG.
- * Replaces legacy window.QRCode usage in Contracts, Clients, Tim / Vendors.
+ * Replaces legacy window.QRCode usage in Contracts, Clients.
  */
 export function QrCodeDisplay({
   value,

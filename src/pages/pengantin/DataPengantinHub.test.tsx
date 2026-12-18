@@ -44,10 +44,7 @@ describe('DataPengantinHub', () => {
         setClients={() => undefined}
         projects={[]}
         setProjects={() => undefined}
-        teamProjectPayments={[]}
-        setTeamProjectPayments={() => undefined}
         leads={[]}
-        teamMembers={[]}
         transactions={[]}
         setTransactions={() => undefined}
         packages={[]}

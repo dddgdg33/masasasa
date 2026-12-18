@@ -1,7 +1,6 @@
 import React from "react";
 import { LayoutGrid as MoreGridIcon, ChevronDown as ChevronDownIcon, Link as LinkIcon } from "lucide-react";
 import { ViewType } from "../types";
-import { customizeNavigationLabel, useUiTextOverrides } from "../utils/uiTextCustomization";
 import {
   HomeIcon,
   UsersIcon,
@@ -16,6 +15,7 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
+  BookOpenIcon,
 } from "../constants";
 
 export { MoreGridIcon, ChevronDownIcon };
@@ -27,20 +27,19 @@ export const MoreMenuSheet: React.FC<{
   activeView: ViewType;
   handleNavigation: (view: ViewType) => void;
 }> = ({ isOpen, onClose, activeView, handleNavigation }) => {
-  const uiTextOverrides = useUiTextOverrides();
   const menuGroups = [
     {
       label: "Manajemen",
       items: [
         { view: ViewType["Calon Pengantin"], label: "Calon Pengantin", icon: StarIcon },
         { view: ViewType.BOOKING, label: "Booking", icon: CalendarIcon },
-        { view: ViewType.TEAM, label: "Pembayaran", icon: BriefcaseIcon },
       ],
     },
     {
       label: "Produk & Layanan",
       items: [
         { view: ViewType.PACKAGES, label: "Package", icon: PackageIcon },
+        { view: ViewType.PACKAGE_CATALOG, label: "Katalog Paket", icon: BookOpenIcon },
         { view: ViewType.CLIENT_REPORTS, label: "Laporan Pengantin", icon: ChartPieIcon },
         { view: ViewType.INVOICES, label: "Daftar Invoice", icon: FileTextIcon },
         { view: ViewType.CALENDAR, label: "Kalender", icon: CalendarIcon },
@@ -67,7 +66,7 @@ export const MoreMenuSheet: React.FC<{
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-[45] xl:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-[45] xl:hidden transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)] ${
           isOpen ? "opacity-100 visible pointer-events-auto" : "opacity-0 invisible pointer-events-none"
         }`}
         onClick={onClose}
@@ -80,9 +79,9 @@ export const MoreMenuSheet: React.FC<{
           xl:hidden
           bg-white
           rounded-t-3xl
-          border-t border-[#EAEFF4]
+          border-t border-brand-border
           shadow-2xl
-          transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]
+          transition-[transform,opacity] duration-[var(--dur-slow)] ease-[var(--ease-drawer)]
           ${isOpen ? "translate-y-0 opacity-100 pointer-events-auto" : "translate-y-full opacity-0 pointer-events-none"}
         `}
         style={{
@@ -93,15 +92,15 @@ export const MoreMenuSheet: React.FC<{
       >
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1">
-          <div className="w-10 h-1 bg-[#EAEFF4] rounded-full" />
+          <div className="w-10 h-1 bg-brand-border rounded-full" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-[#EAEFF4]">
-          <h3 className="font-extrabold text-base text-[#2A3547]">Menu Lainnya</h3>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-brand-border">
+          <h3 className="font-extrabold text-base text-brand-text-primary">Menu Lainnya</h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F4F6F9] hover:bg-brand-accent/10 flex items-center justify-center text-[#5A6A85] hover:text-brand-accent transition-colors"
+            className="w-8 h-8 rounded-full bg-brand-bg hover:bg-brand-accent/10 flex items-center justify-center text-brand-text-secondary hover:text-brand-accent transition-colors"
             aria-label="Tutup"
           >
             <ChevronDownIcon className="w-4 h-4" />
@@ -112,8 +111,8 @@ export const MoreMenuSheet: React.FC<{
         <div className="px-4 pt-3 space-y-4">
           {menuGroups.map((group) => (
             <div key={group.label}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#5A6A85] px-1 mb-2">
-                        {customizeNavigationLabel(group.label, uiTextOverrides)}
+              <p className="text-[10px] font-bold uppercase tracking-widest text-brand-text-secondary px-1 mb-2">
+                        {group.label}
               </p>
               <div className="more-menu-grid grid grid-cols-3 gap-2">
                 {group.items.map((item) => {
@@ -125,17 +124,17 @@ export const MoreMenuSheet: React.FC<{
                       className={`more-menu-item
                         flex flex-col items-center justify-center gap-1.5
                         p-3 rounded-xl
-                        border transition-all duration-200
+                        border transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                         min-h-[72px]
                         ${isActive
                           ? "bg-brand-accent text-white border-brand-accent shadow-xs"
-                          : "bg-[#F4F6F9] border-[#EAEFF4] text-[#5A6A85] hover:border-brand-accent/30 hover:text-[#2A3547] hover:bg-brand-accent/10 active:scale-95"
+                          : "bg-brand-bg border-brand-border text-brand-text-secondary hover:border-brand-accent/30 hover:text-brand-text-primary hover:bg-brand-accent/10 active:scale-95"
                         }
                       `}
                     >
                       <item.icon className={`more-menu-item-icon w-5 h-5 ${isActive ? "text-white" : "text-brand-accent"}`} />
                       <span className={`more-menu-item-label text-[11px] font-semibold leading-tight text-center ${isActive ? "text-white" : ""}`}>
-                        {customizeNavigationLabel(item.label, uiTextOverrides)}
+                        {item.label}
                       </span>
                     </button>
                   );
@@ -158,7 +157,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   activeView,
   handleNavigation,
 }) => {
-  const uiTextOverrides = useUiTextOverrides();
   const [isMoreOpen, setIsMoreOpen] = React.useState(false);
 
   const prefetchView = (view: ViewType) => {
@@ -175,9 +173,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
       case ViewType.CLIENTS:
         import("../pages/clients/ClientsPage");
         break;
-      case ViewType.TEAM:
-        import("../pages/team/TeamPage");
-        break;
       case ViewType.FINANCE:
         import("../pages/finance/FinancePage");
         break;
@@ -186,6 +181,9 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         break;
       case ViewType.PACKAGES:
         import("../features/packages/Packages");
+        break;
+      case ViewType.PACKAGE_CATALOG:
+        import("../features/catalog/PackageCatalogManager");
         break;
       case ViewType.PROMO_CODES:
         import("../features/promo/PromoCodes");
@@ -218,8 +216,8 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   const moreViews = [
     ViewType["Calon Pengantin"],
     ViewType.BOOKING,
-    ViewType.TEAM,
     ViewType.PACKAGES,
+    ViewType.PACKAGE_CATALOG,
     ViewType.CLIENT_REPORTS,
     ViewType.CALENDAR,
     ViewType.SETTINGS,
@@ -242,7 +240,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
           xl:hidden
           bg-white/95
           backdrop-blur-xl
-          border-t border-[#EAEFF4]
+          border-t border-brand-border
           shadow-[0_-4px_20px_rgba(0,0,0,0.04)]
         "
       >
@@ -261,25 +259,25 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 w-full h-full
                 px-1 py-1.5
                 rounded-xl
-                transition-[background-color,color,transform] duration-200
+                transition-[background-color,color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)]
                 active:scale-[0.96]
                 min-w-[52px] sm:min-w-[64px] min-h-[44px]
                 relative group overflow-visible
                 ${activeView === item.view
                   ? "bg-brand-accent text-white shadow-xs"
-                  : "text-[#5A6A85] hover:text-[#2A3547] hover:bg-[#F4F6F9] active:bg-brand-accent/10"
+                  : "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg active:bg-brand-accent/10"
                 }
               `}
-              aria-label={customizeNavigationLabel(item.label, uiTextOverrides)}
+              aria-label={item.label}
             >
               <div className="relative mb-0.5">
-                <item.icon className={`w-5 h-5 transition-transform duration-200 ${activeView === item.view ? "scale-110 text-white" : "group-active:scale-95"}`} />
+                <item.icon className={`w-5 h-5 transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] ${activeView === item.view ? "scale-110 text-white" : "group-active:scale-95"}`} />
                 {activeView === item.view && (
                   <div className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-white rounded-full" />
                 )}
               </div>
               <span className={`text-[10px] sm:text-xs font-semibold leading-tight ${activeView === item.view ? "font-bold text-white" : ""}`}>
-                {customizeNavigationLabel(item.label, uiTextOverrides)}
+                {item.label}
               </span>
             </button>
           ))}
@@ -292,19 +290,19 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               w-full h-full
               px-1 py-1.5
               rounded-xl
-              transition-all duration-200
+              transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
               min-w-[52px] sm:min-w-[64px] min-h-[44px]
               relative group overflow-visible
               ${isMoreActive
                 ? "bg-brand-accent text-white shadow-xs"
-                : "text-[#5A6A85] hover:text-[#2A3547] hover:bg-[#F4F6F9] active:bg-brand-accent/10"
+                : "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg active:bg-brand-accent/10"
               }
             `}
             aria-label="Menu lainnya"
             aria-expanded={isMoreOpen}
           >
             <div className="relative mb-0.5">
-              <MoreGridIcon className={`w-5 h-5 transition-transform duration-200 ${isMoreActive ? "scale-110 text-white" : ""}`} />
+              <MoreGridIcon className={`w-5 h-5 transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] ${isMoreActive ? "scale-110 text-white" : ""}`} />
               {isMoreActive && (
                 <div className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-white rounded-full" />
               )}

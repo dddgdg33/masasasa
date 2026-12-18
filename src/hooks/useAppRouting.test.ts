@@ -7,9 +7,6 @@ import { resolveAuthenticatedViewFromHash, useAppRouting } from './useAppRouting
 const hookProps = {
   isAuthenticated: true,
   profile: {},
-  teamPaymentsLoaded: true,
-  setTeamProjectPayments: vi.fn(),
-  setTeamPaymentsLoaded: vi.fn(),
   onMarkNotificationRead: vi.fn(),
   appDataLoader: {
     loadTotals: vi.fn().mockResolvedValue(undefined),

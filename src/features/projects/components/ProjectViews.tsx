@@ -5,7 +5,6 @@ import { EyeIcon } from '../../../constants';
 import { CalendarDays, PencilIcon, Trash2Icon, ArrowDownIcon } from 'lucide-react';
 import { getStatusColor, getStatusClass, getSubStatusText, getDisplayProgress } from '../utils/projectHelpers';
 import ProjectClientAvatar from './ProjectClientAvatar';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 export interface ProjectListViewProps {
     projects: Project[];
@@ -22,8 +21,6 @@ export const ProjectListView: React.FC<ProjectListViewProps> = ({
     projects, handleOpenDetailModal, handleOpenForm, handleProjectDelete,
     config, clients, handleQuickStatusChange, handleSendMessage
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const tableText = (key: string, fallback: string) => customizeUiText(`table.projects.${key}`, fallback, uiTextOverrides);
     const ProgressBar: React.FC<{ progress: number, status: string, config: ProjectStatusConfig[] }> = ({ progress, status, config }) => (
         <div className="w-full bg-[#F4F6F9] rounded-full h-2 overflow-hidden">
             <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress}%`, backgroundColor: getStatusColor(status, config) }}></div>
@@ -56,13 +53,12 @@ export const ProjectListView: React.FC<ProjectListViewProps> = ({
                 <table className="w-full text-xs lg:text-sm text-left">
                     <thead className="text-xs text-[#5A6A85] uppercase bg-[#F4F6F9]/80 border-b border-[#EAEFF4]">
                         <tr>
-                            <th className="px-3 lg:px-4 py-2.5 font-bold tracking-wider text-center w-12">{tableText('number', 'No')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">{tableText('event', 'Nama Acara Pernikahan')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">{tableText('client', 'Pengantin')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">{tableText('date', 'Tanggal')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider min-w-[140px] lg:min-w-[200px]">{tableText('progress', 'Progress')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">{tableText('team', 'Tim')}</th>
-                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider text-center">{tableText('actions', 'Aksi')}</th>
+                            <th className="px-3 lg:px-4 py-2.5 font-bold tracking-wider text-center w-12">No</th>
+                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">Nama Acara Pernikahan</th>
+                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">Pengantin</th>
+                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider">Tanggal</th>
+                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider min-w-[140px] lg:min-w-[200px]">Progress</th>
+                            <th className="px-3 lg:px-6 py-2.5 font-bold tracking-wider text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EAEFF4]">
@@ -96,7 +92,6 @@ export const ProjectListView: React.FC<ProjectListViewProps> = ({
                                         <span className="text-xs font-bold text-[#5A6A85] min-w-[32px] text-right">{getDisplayProgress(p, config)}%</span>
                                     </div>
                                 </td>
-                                <td className="px-3 lg:px-6 py-2.5 text-[#5A6A85] font-medium max-w-[120px] lg:max-w-none truncate">{p.team.map(t => t.name.split(' ')[0]).join(', ') || '-'}</td>
                                 <td className="px-3 lg:px-6 py-2.5">
                                     <div className="flex items-center justify-center gap-1.5">
                                         <button onClick={() => handleOpenDetailModal(p)} className="w-7 h-7 rounded-lg bg-brand-accent/10 hover:bg-brand-accent text-brand-accent hover:text-white flex items-center justify-center transition-all" title="Detail Acara Pernikahan"><EyeIcon className="w-3.5 h-3.5 flex-shrink-0" /></button>

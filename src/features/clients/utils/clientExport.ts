@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { downloadCSV } from '../../../utils/export';
 import { PaymentStatus, TransactionType } from '../../../types';
-import type { TeamProjectPayment, Transaction } from '../../../types';
+import type { Transaction } from '../../../types';
 import type { ClientWithSummary } from '../hooks/useClients';
 
 type CellValue = string | number | boolean | Date | null | undefined;
@@ -452,11 +452,10 @@ const buildAddOnDescription = (project: ClientWithSummary['projects'][number] | 
 const buildClientExportPayload = (
     clients: ClientWithSummary[],
     transactions: Transaction[],
-    teamProjectPayments: TeamProjectPayment[],
     context: ExportContext = {},
 ): ClientExportPayload => {
     const generatedAt = new Date();
-    const companyName = context.companyName || 'Vena Pictures';
+    const companyName = context.companyName || 'Masa Poto';
 
     const projectEntries = clients.flatMap((client) => client.projects.map((project) => ({ client, project })));
     const projectIds = new Set(projectEntries.map(({ project }) => project.id));
@@ -586,98 +585,10 @@ const buildClientExportPayload = (
             };
         });
 
-    // ── Sheet: Tim & Honor (satu baris per anggota tim per proyek) ────────
-    const teamRowMap = new Map<string, ExportRow>();
-    const teamKey = (projectId: string, teamMemberId: string, teamMemberName: string) =>
-        `${projectId}|${teamMemberId || teamMemberName}`;
-
-    const ensureTeamRow = (
-        projectId: string,
-        teamMemberId: string,
-        teamMemberName: string,
-        seed: Partial<ExportRow>,
-    ) => {
-        const key = teamKey(projectId, teamMemberId, teamMemberName);
-        let row = teamRowMap.get(key);
-        if (!row) {
-            row = {
-                teamMemberName,
-                projectName: '',
-                role: '',
-                assignmentDate: null,
-                totalFee: 0,
-                paidFee: 0,
-                remainingFee: 0,
-                paymentStatus: '',
-                note: '',
-                ...seed,
-            };
-            teamRowMap.set(key, row);
-        }
-        return row;
-    };
-
-    projectEntries.forEach(({ client, project }) => {
-        (project.team || []).forEach((member) => {
-            ensureTeamRow(project.id, member.memberId, member.name, {
-                projectName: project.projectName,
-                role: member.role || '',
-                assignmentDate: parseDateValue(project.date),
-                totalFee: toNumber(member.fee),
-                note: [client.name, member.subJob || ''].filter(Boolean).join(' | '),
-            });
-        });
-    });
-
-    teamProjectPayments
-        .filter((payment) => projectIds.has(payment.projectId))
-        .forEach((payment) => {
-            const project = projectById.get(payment.projectId);
-            const client = project ? clientById.get(project.clientId) : undefined;
-            const row = ensureTeamRow(payment.projectId, payment.teamMemberId, payment.teamMemberName, {
-                projectName: project?.projectName || '',
-                role: payment.role || '',
-                assignmentDate: parseDateValue(payment.date || project?.date || null),
-                totalFee: toNumber(payment.fee),
-                note: client?.name || '',
-            });
-            const currentTotalFee = toNumber(row.totalFee);
-            const nextTotalFee = Math.max(currentTotalFee, toNumber(payment.fee));
-            row.totalFee = nextTotalFee;
-            if (!row.assignmentDate) {
-                row.assignmentDate = parseDateValue(payment.date || project?.date || null);
-            }
-            if (!row.role && payment.role) {
-                row.role = payment.role;
-            }
-            if (payment.status === 'Paid') {
-                row.paidFee = toNumber(row.paidFee) + toNumber(payment.fee);
-            }
-        });
-
-    const teamRows: ExportRow[] = [...teamRowMap.values()].map((row) => {
-        const totalFee = toNumber(row.totalFee);
-        const paidFee = toNumber(row.paidFee);
-        const remainingFee = Math.max(0, totalFee - paidFee);
-        let paymentStatus = 'Belum Dibayar';
-        if (paidFee > 0 && paidFee >= totalFee) paymentStatus = 'Lunas';
-        else if (paidFee > 0) paymentStatus = 'Sebagian';
-
-        return {
-            ...row,
-            totalFee,
-            paidFee,
-            remainingFee,
-            paymentStatus,
-        };
-    });
-
     // ── Ringkasan ─────────────────────────────────────────────────────────
     const totalContractValue = eventRows.reduce((sum, row) => sum + toNumber(row.totalContract), 0);
     const totalPaymentValue = [...projectPaymentMap.values()].reduce((sum, amount) => sum + amount, 0);
     const totalExpenseValue = expenseRows.reduce((sum, row) => sum + toNumber(row.amount), 0);
-    const totalTeamFee = teamRows.reduce((sum, row) => sum + toNumber(row.totalFee), 0);
-    const totalTeamPaid = teamRows.reduce((sum, row) => sum + toNumber(row.paidFee), 0);
     const totalRemainingBalance = totalContractValue - totalPaymentValue;
 
     const completedProjects = projectEntries.filter(({ project }) => project.status === COMPLETED_PROJECT_STATUS).length;
@@ -686,7 +597,7 @@ const buildClientExportPayload = (
         project.status !== COMPLETED_PROJECT_STATUS && project.status !== CANCELLED_PROJECT_STATUS).length;
     const unpaidProjects = projectEntries.filter(({ project }) => project.paymentStatus !== PaymentStatus.LUNAS).length;
 
-    // Selaras aturan halaman Keuangan: laba/rugi bersih = pemasukan - pengeluaran (honor tim tidak dicampur).
+    // Selaras aturan halaman Keuangan: laba/rugi bersih = pemasukan - pengeluaran.
     const netProjectBalance = totalPaymentValue - totalExpenseValue;
 
     const summary: SummaryRow[] = [
@@ -696,9 +607,7 @@ const buildClientExportPayload = (
         { section: 'Keuangan', item: 'Total pembayaran masuk', value: totalPaymentValue, note: 'Hanya transaksi pemasukan yang terhubung ke proyek; transaksi batal tidak dihitung, refund bernilai negatif mengurangi', format: 'currency' },
         { section: 'Keuangan', item: 'Total sisa tagihan', value: totalRemainingBalance, note: 'Total nilai kontrak dikurangi total pembayaran masuk', format: 'currency' },
         { section: 'Keuangan', item: 'Total pengeluaran proyek', value: totalExpenseValue, note: 'Transaksi pengeluaran yang terhubung ke proyek', format: 'currency' },
-        { section: 'Keuangan', item: 'Total honor tim', value: totalTeamFee, note: 'Total honor seluruh anggota tim pada proyek', format: 'currency' },
-        { section: 'Keuangan', item: 'Total honor tim dibayar', value: totalTeamPaid, note: 'Honor tim yang berstatus sudah dibayar', format: 'currency' },
-        { section: 'Keuangan', item: 'Saldo bersih (pembayaran masuk - pengeluaran proyek)', value: netProjectBalance, note: 'Dipisahkan dari honor tim; dibandingkan dengan "Laba / Rugi Bersih" halaman Keuangan', format: 'currency' },
+        { section: 'Keuangan', item: 'Saldo bersih (pembayaran masuk - pengeluaran proyek)', value: netProjectBalance, note: 'Dibandingkan dengan "Laba / Rugi Bersih" halaman Keuangan', format: 'currency' },
         { section: 'Status Proyek', item: 'Proyek selesai', value: completedProjects, note: `Status proyek = ${COMPLETED_PROJECT_STATUS}`, format: 'number' },
         { section: 'Status Proyek', item: 'Proyek berjalan', value: runningProjects, note: 'Status proyek selain selesai dan dibatalkan', format: 'number' },
         { section: 'Status Proyek', item: 'Proyek dibatalkan', value: cancelledProjects, note: `Status proyek = ${CANCELLED_PROJECT_STATUS}`, format: 'number' },
@@ -795,22 +704,6 @@ const buildClientExportPayload = (
             rows: expenseRows,
             emptyMessage: 'Belum terdapat transaksi pengeluaran proyek.',
         },
-        {
-            name: 'Tim & Honor',
-            columns: [
-                { header: 'Nama Anggota Tim', key: 'teamMemberName', type: 'text', minWidth: 20 },
-                { header: 'Nama Proyek/Acara', key: 'projectName', type: 'text', minWidth: 22 },
-                { header: 'Posisi atau Peran', key: 'role', type: 'text', minWidth: 18 },
-                { header: 'Tanggal Tugas', key: 'assignmentDate', type: 'date', minWidth: 16, align: 'center' },
-                { header: 'Total Honor', key: 'totalFee', type: 'currency', minWidth: 16 },
-                { header: 'Honor yang Sudah Dibayar', key: 'paidFee', type: 'currency', minWidth: 20 },
-                { header: 'Sisa Honor', key: 'remainingFee', type: 'currency', minWidth: 16 },
-                { header: 'Status Pembayaran Honor', key: 'paymentStatus', type: 'status', minWidth: 20 },
-                { header: 'Catatan', key: 'note', type: 'text', wrap: true, minWidth: 24, maxWidth: 42 },
-            ],
-            rows: teamRows,
-            emptyMessage: 'Belum terdapat data tim & honor yang terhubung ke proyek.',
-        },
     ];
 
     return {
@@ -865,10 +758,9 @@ const formatCsvValue = (value: CellValue, column: ColumnDefinition) => {
 export const buildClientExportWorkbook = (
     clients: ClientWithSummary[],
     transactions: Transaction[],
-    teamProjectPayments: TeamProjectPayment[],
     context: ExportContext = {},
 ): ExcelJS.Workbook => {
-    const payload = buildClientExportPayload(clients, transactions, teamProjectPayments, context);
+    const payload = buildClientExportPayload(clients, transactions, context);
     return buildWorkbookFromPayload(payload);
 };
 
@@ -882,10 +774,9 @@ export interface ClientExportCsvPayload {
 export const buildClientExportCsvPayloads = (
     clients: ClientWithSummary[],
     transactions: Transaction[],
-    teamProjectPayments: TeamProjectPayment[],
     context: ExportContext = {},
 ): ClientExportCsvPayload[] => {
-    const payload = buildClientExportPayload(clients, transactions, teamProjectPayments, context);
+    const payload = buildClientExportPayload(clients, transactions, context);
     const dateStamp = getExportDateStamp(payload.generatedAt);
 
     return payload.sheets.map((sheet) => ({
@@ -899,10 +790,9 @@ export const buildClientExportCsvPayloads = (
 export const exportClientsToExcel = async (
     clients: ClientWithSummary[],
     transactions: Transaction[],
-    teamProjectPayments: TeamProjectPayment[],
     context: ExportContext = {},
 ) => {
-    const workbook = buildClientExportWorkbook(clients, transactions, teamProjectPayments, context);
+    const workbook = buildClientExportWorkbook(clients, transactions, context);
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
@@ -916,10 +806,9 @@ export const exportClientsToExcel = async (
 export const exportClientsToCategoryCSVs = (
     clients: ClientWithSummary[],
     transactions: Transaction[],
-    teamProjectPayments: TeamProjectPayment[],
     context: ExportContext = {},
 ) => {
-    const csvPayloads = buildClientExportCsvPayloads(clients, transactions, teamProjectPayments, context);
+    const csvPayloads = buildClientExportCsvPayloads(clients, transactions, context);
     csvPayloads.forEach((csvPayload) => {
         downloadCSV(csvPayload.headers, csvPayload.rows, csvPayload.filename);
     });
@@ -929,5 +818,4 @@ export const CLIENT_EXPORT_CSV_CATEGORIES = [
     'Pengantin & Acara Pernikahan',
     'Riwayat Pembayaran',
     'Pengeluaran Proyek',
-    'Tim & Honor',
 ] as const;

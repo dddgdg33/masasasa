@@ -91,7 +91,6 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
     paymentStatus: formData.paymentStatus,
     dpProofUrl: formData.dpProofUrl || undefined,
     paymentProofs: formData.paymentProofs,
-    team: [],
     discountAmount: formData.discountAmount,
     transportCost: formData.transportCost,
     invoiceSignature: formData.invoiceSignature,

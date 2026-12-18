@@ -20,7 +20,6 @@ export const createEvent = async (event: Omit<CalendarEvent, 'id' | 'createdAt' 
     allDay: event.allDay,
     projectId: event.projectId,
     clientId: event.clientId,
-    teamMemberId: event.teamMemberId,
     vendorId: event.vendorId,
     location: event.location,
     notes: event.notes,

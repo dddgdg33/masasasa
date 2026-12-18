@@ -49,12 +49,12 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
     };
     
     return (
-        <div className="bg-brand-surface md:bg-transparent rounded-2xl md:rounded-none border md:border-0 border-brand-border overflow-hidden">
+        <div className="bg-brand-surface md:bg-transparent rounded-xl md:rounded-none border md:border-0 border-brand-border overflow-hidden">
             {/* Header */}
             <button
                 type="button"
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="w-full flex items-center justify-between p-4 md:p-0 md:pb-2 hover:bg-brand-input md:hover:bg-transparent transition-colors border-b border-brand-border"
+                className="w-full flex items-center justify-between p-4 md:p-0 md:pb-2 hover:bg-brand-input md:hover:bg-transparent transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] border-b border-brand-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/30"
             >
                 <div className="flex items-center gap-3">
                     {icon && (
@@ -63,7 +63,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
                         </div>
                     )}
                     <div className="text-left">
-                        <h4 className="text-sm md:text-base font-semibold text-gradient">
+                        <h4 className="text-sm md:text-base font-semibold text-brand-text-primary">
                             {title}
                         </h4>
                         {statusText && (
@@ -77,7 +77,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
                 <div className="flex items-center gap-2">
                     {status && getStatusIcon()}
                     <ChevronDownIcon 
-                        className={`w-5 h-5 text-brand-text-secondary transition-transform duration-200 ${
+                        className={`w-5 h-5 text-brand-text-secondary transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
                             isExpanded ? 'rotate-180' : ''
                         }`}
                     />
@@ -86,7 +86,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
             
             {/* Content */}
             <div 
-                className={`transition-all duration-300 ease-in-out overflow-hidden ${
+                className={`transition-[max-height,opacity] duration-[var(--dur-base)] ease-[var(--ease-out)] overflow-hidden ${
                     isExpanded ? 'max-h-[5000px] opacity-100' : 'max-h-0 opacity-0'
                 }`}
             >

@@ -30,8 +30,7 @@ const TARGET_FILES = [
   'features/clients/components/ClientPortal.tsx',
   'features/clients/components/ClientKPI.tsx',
   'pages/booking/BookingPage.tsx',
-  'features/projects/components/CalendarView.tsx',
-  'features/team/components/FreelancerPortal.tsx'
+  'features/projects/components/CalendarView.tsx'
 ];
 
 /**

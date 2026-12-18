@@ -89,12 +89,12 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
       className={`
       relative
       ${compactOnMobile ? 'p-2 sm:p-6' : 'p-5 sm:p-6'}
-      rounded-2xl
+      rounded-xl
       bg-white
-      border border-[#EAEFF4]
-      shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]
+      border border-brand-border
+      shadow-sm
       hover:shadow-md
-      transition-shadow duration-200 ease-out
+      transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)]
       group
       h-full
       flex flex-col justify-between
@@ -110,7 +110,7 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
             flex-shrink-0 
             ${colors.iconBg} ${colors.iconColor}
             group-hover:scale-105
-            transition-transform duration-200
+            transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)]
             overflow-hidden
           `}>
             {image ? (
@@ -147,7 +147,7 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
         <div className={iconBesideContentOnMobile ? 'min-w-0 flex-1 sm:flex-none' : ''}>
           <p className="
             text-xs
-            text-[#5A6A85]
+            text-brand-text-secondary
             font-semibold 
             uppercase
             tracking-wider
@@ -160,7 +160,7 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
           <p className={`
             text-xl sm:text-2xl
             font-extrabold 
-            text-[#2A3547] 
+            text-brand-text-primary 
             break-words
             tracking-tight
             leading-tight
@@ -173,7 +173,7 @@ const StatCard: React.FC<StatCardProps> = React.memo(({
             <p className="
               hidden sm:block
               text-xs 
-              text-[#5A6A85]
+              text-brand-text-secondary
               mt-1.5
               line-clamp-2
               leading-relaxed

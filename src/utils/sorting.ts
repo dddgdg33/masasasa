@@ -1,4 +1,4 @@
-import { Client, Project, Transaction, Lead, TeamMember, TeamProjectPayment, TeamPaymentRecord, PromoCode } from '../types';
+import { Client, Project, Transaction, Lead, PromoCode } from '../types';
 
 /**
  * Safely parse date string to timestamp number.
@@ -165,39 +165,6 @@ export function sortLeads(leads: Lead[]): Lead[] {
     const dateA = a.createdAt || a.date;
     const dateB = b.createdAt || b.date;
     return compareTimestampsDesc(dateA, dateB, a.id, b.id);
-  });
-}
-
-/**
- * TEAM MEMBER SORTING
- * Default: ORDER BY created_at DESC, id DESC
- */
-export function sortTeamMembers(members: TeamMember[]): TeamMember[] {
-  return [...members].sort((a, b) => {
-    if (a.createdAt || b.createdAt) {
-      return compareTimestampsDesc(a.createdAt, b.createdAt, a.id, b.id);
-    }
-    return (b.id || '').localeCompare(a.id || '');
-  });
-}
-
-/**
- * TEAM PAYMENT SORTING
- * Default: ORDER BY payment_date DESC, id DESC
- */
-export function sortTeamPayments(payments: TeamProjectPayment[]): TeamProjectPayment[] {
-  return [...payments].sort((a, b) => {
-    return compareTimestampsDesc(a.date, b.date, a.id, b.id);
-  });
-}
-
-/**
- * TEAM PAYMENT RECORD SORTING
- * Default: ORDER BY date DESC, id DESC
- */
-export function sortTeamPaymentRecords(records: TeamPaymentRecord[]): TeamPaymentRecord[] {
-  return [...records].sort((a, b) => {
-    return compareTimestampsDesc(a.date, b.date, a.id, b.id);
   });
 }
 

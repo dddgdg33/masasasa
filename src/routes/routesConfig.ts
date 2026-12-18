@@ -8,7 +8,6 @@ export const ROUTE_PATH_MAP: Partial<Record<ViewType, string>> = {
   [ViewType["Calon Pengantin"]]: "prospek",
   [ViewType.BOOKING]: "booking",
   [ViewType.CLIENTS]: "clients",
-  [ViewType.TEAM]: "team",
   [ViewType.FINANCE]: "finance",
   [ViewType.CALENDAR]: "calendar",
   [ViewType.PACKAGES]: "packages",
@@ -18,6 +17,16 @@ export const ROUTE_PATH_MAP: Partial<Record<ViewType, string>> = {
   [ViewType.VENDOR_PROFILE]: "vendor-profile",
   [ViewType.BIO_LINKS]: "bio-links",
   [ViewType.INVOICES]: "invoices",
+  [ViewType.PACKAGE_CATALOG]: "katalog-paket",
+};
+
+/**
+ * Path navigasi khusus untuk view yang URL-nya perlu berbeda dari nama
+ * ViewType. Dipakai halaman pengelola Katalog Paket agar URL-nya
+ * '/dashboard/katalog-paket' dan tidak menabrak rute publik '/katalog-paket'.
+ */
+export const VIEW_NAVIGATION_PATH_MAP: Partial<Record<ViewType, string>> = {
+  [ViewType.PACKAGE_CATALOG]: "dashboard/katalog-paket",
 };
 
 export const ROUTE_TO_VIEW_MAP: Record<string, ViewType> = {
@@ -32,7 +41,6 @@ export const ROUTE_TO_VIEW_MAP: Record<string, ViewType> = {
   proyek: ViewType.CLIENTS,
   acara: ViewType.CLIENTS,
   projects: ViewType.CLIENTS,
-  team: ViewType.TEAM,
   finance: ViewType.FINANCE,
   calendar: ViewType.CALENDAR,
   packages: ViewType.PACKAGES,
@@ -45,6 +53,8 @@ export const ROUTE_TO_VIEW_MAP: Record<string, ViewType> = {
   "vendor-profile": ViewType.VENDOR_PROFILE,
   "bio-links": ViewType.BIO_LINKS,
   invoices: ViewType.INVOICES,
+  "katalog-paket": ViewType.PACKAGE_CATALOG,
+  "katalog paket": ViewType.PACKAGE_CATALOG,
 };
 
 export const resolveViewFromPath = (path: string): ViewType => {
@@ -59,10 +69,6 @@ export const resolveViewFromPath = (path: string): ViewType => {
 
   if (matchedView) {
     return matchedView;
-  }
-
-  if (normalizedPath === "team") {
-    return ViewType.TEAM;
   }
 
   return ViewType.HOMEPAGE;

@@ -2,22 +2,19 @@ import React, { useState, useEffect } from 'react';
 import { getClientByPortalAccessId } from '../../../services/clients';
 import { getPublicGallery } from '../../../services/galleries';
 import { getTransaction } from '../../../services/transactions';
-import { getTeamMemberByPortalAccessId } from '../../../services/teamMembers';
 import { toPublicNameSlug } from '../../../utils/publicRouting';
 
 import ClientPortal from '../../clients/components/ClientPortal';
 import PublicGallery from './PublicGallery';
 import PublicReceipt from './PublicReceipt';
-import FreelancerPortal from '../../team/components/FreelancerPortal';
 
-import { Client, Project, TeamMember, Transaction, Profile, Package, ClientFeedback, Notification } from '../../../types';
+import { Client, Project, Transaction, Profile, Package, ClientFeedback, Notification } from '../../../types';
 
 interface PublicRouterProps {
   slug: string;
   clients?: Client[];
   projects?: Project[];
   transactions?: Transaction[];
-  teamMembers?: TeamMember[];
   userProfile: Profile;
   packages?: Package[];
   showNotification: (msg: string) => void;
@@ -30,7 +27,6 @@ type ResolvedTarget =
   | { type: 'client'; data: Client }
   | { type: 'gallery'; id: string }
   | { type: 'transaction'; id: string }
-  | { type: 'freelancer'; data: TeamMember }
   | null;
 
 export const PublicRouter: React.FC<PublicRouterProps> = ({
@@ -38,7 +34,6 @@ export const PublicRouter: React.FC<PublicRouterProps> = ({
   clients = [],
   projects = [],
   transactions = [],
-  teamMembers = [],
   userProfile,
   packages = [],
   showNotification,
@@ -108,24 +103,6 @@ export const PublicRouter: React.FC<PublicRouterProps> = ({
           return;
         }
 
-        // 4. Check if it's a freelancer / team portal
-        const matchingMembers = teamMembers.filter(m => m.portalAccessId === cleanSlug || m.id === cleanSlug || m.name === cleanSlug || toPublicNameSlug(m.name) === cleanSlug);
-        const cachedMember = matchingMembers.length === 1 ? matchingMembers[0] : undefined;
-        if (cachedMember) {
-          if (isMounted) {
-            setResolved({ type: 'freelancer', data: cachedMember });
-            setLoading(false);
-          }
-          return;
-        }
-
-        const member = await getTeamMemberByPortalAccessId(cleanSlug);
-        if (member && isMounted) {
-          setResolved({ type: 'freelancer', data: member });
-          setLoading(false);
-          return;
-        }
-
         // Not found in any public table
         if (isMounted) {
           setResolved(null);
@@ -172,7 +149,6 @@ export const PublicRouter: React.FC<PublicRouterProps> = ({
         transactions={transactions}
         userProfile={userProfile}
         packages={packages}
-        teamMembers={teamMembers}
         showNotification={showNotification}
         setClientFeedback={setClientFeedback}
         onClientSubStatusConfirmation={onClientSubStatusConfirmation}
@@ -186,21 +162,6 @@ export const PublicRouter: React.FC<PublicRouterProps> = ({
 
   if (resolved?.type === 'transaction') {
     return <PublicReceipt transactionId={resolved.id} />;
-  }
-
-  if (resolved?.type === 'freelancer') {
-    return (
-      <FreelancerPortal
-        accessId={resolved.data.portalAccessId || slug}
-        teamMembers={teamMembers.length > 0 ? teamMembers : [resolved.data]}
-        projects={projects}
-        teamProjectPayments={[]}
-        teamPaymentRecords={[]}
-        userProfile={userProfile}
-        showNotification={showNotification}
-        addNotification={addNotification}
-      />
-    );
   }
 
   return (

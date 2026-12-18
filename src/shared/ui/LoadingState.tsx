@@ -21,12 +21,12 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   return (
     <div className={`flex flex-col items-center justify-center py-12 gap-3 ${className}`}>
       <div className="relative flex justify-center items-center">
-        <div className={`border-[#E2E8F0] rounded-full ${sizeClasses[size]}`}></div>
+        <div className={`border-brand-border rounded-full ${sizeClasses[size]}`}></div>
         <div
           className={`absolute animate-spin border-transparent border-t-brand-accent rounded-full ${sizeClasses[size]}`}
         ></div>
       </div>
-      {message && <p className="text-xs font-medium text-[#5A6A85]">{message}</p>}
+      {message && <p className="text-xs font-medium text-brand-text-secondary">{message}</p>}
     </div>
   );
 };
@@ -51,11 +51,11 @@ export const DataLoadingWrapper: React.FC<DataLoadingWrapperProps> = ({
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-        <div className="w-12 h-12 rounded-2xl bg-red-600 border border-transparent flex items-center justify-center text-white mb-3">
+        <div className="w-12 h-12 rounded-xl bg-brand-danger border border-transparent flex items-center justify-center text-white mb-3">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <p className="text-sm font-bold text-[#2A3547] mb-1">Gagal Memuat Data</p>
-        <p className="text-xs text-[#5A6A85] mb-4 max-w-sm">{error}</p>
+        <p className="text-sm font-bold text-brand-text-primary mb-1">Gagal Memuat Data</p>
+        <p className="text-xs text-brand-text-secondary mb-4 max-w-sm">{error}</p>
         {onRetry && (
           <button
             type="button"

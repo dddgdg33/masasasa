@@ -366,7 +366,7 @@ export const WebPushNotificationPanel: React.FC<WebPushNotificationPanelProps> =
               <ol className="list-decimal list-inside text-xs sm:text-sm text-amber-900 space-y-1 pt-1 font-medium">
                 <li>Ketuk tombol <strong>Bagikan (Share)</strong> di bilah navigasi Safari bawah.</li>
                 <li>Gulir ke bawah lalu ketuk <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
-                <li>Buka aplikasi <strong>Vena Pictures</strong> dari Layar Utama Anda, lalu ketuk tombol <strong>Aktifkan Notifikasi</strong> di atas.</li>
+                <li>Buka aplikasi <strong>Masa Poto</strong> dari Layar Utama Anda, lalu ketuk tombol <strong>Aktifkan Notifikasi</strong> di atas.</li>
               </ol>
             </div>
           </div>
@@ -446,7 +446,7 @@ export const WebPushNotificationPanel: React.FC<WebPushNotificationPanelProps> =
             <div className="flex items-center justify-between py-1.5 border-b border-brand-border/60">
               <span className="text-brand-text-secondary">Nama Vendor:</span>
               <span className="font-semibold text-brand-text-light">
-                {profile.companyName || profile.fullName || 'Vena Pictures'}
+                {profile.companyName || profile.fullName || 'Masa Poto'}
               </span>
             </div>
 
@@ -510,14 +510,6 @@ export const WebPushNotificationPanel: React.FC<WebPushNotificationPanelProps> =
             <div>
               <p className="text-xs font-semibold text-brand-text-light">Tanda Tangan Kontrak</p>
               <p className="text-[11px] text-brand-text-secondary">Pengantin menandatangani kontrak digital.</p>
-            </div>
-          </div>
-
-          <div className="p-3 bg-brand-bg rounded-xl border border-brand-border/60 flex items-start gap-2.5">
-            <div className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 shrink-0" />
-            <div>
-              <p className="text-xs font-semibold text-brand-text-light">Aktivitas Tim &amp; Vendor</p>
-              <p className="text-[11px] text-brand-text-secondary">Penugasan job dan pembayaran tim.</p>
             </div>
           </div>
         </div>

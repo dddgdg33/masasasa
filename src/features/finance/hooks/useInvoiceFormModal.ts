@@ -503,7 +503,6 @@ export function useInvoiceFormModal({
           ...updated,
           amountPaid: actualPaid,
           paymentStatus: recalcStatus,
-          team: projectToEdit?.team || updated.team,
         };
 
         if (

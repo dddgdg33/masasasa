@@ -63,6 +63,15 @@ local.properties
 # Codemagic
 codemagic.yaml.enc
 
+# Unused folders (locked by AI tools)
+.aider-desk/
+.aistudio/
+.trae/
+agent/
+data/
+unused_files/
+src/features/team/
+
 # Database Backups
 backups/
 *.sql
@@ -79,6 +88,8 @@ backups/
 !supabase/migrations/20261014120000_ui_text_overrides.sql
 !supabase/migrations/20261014120000_enable_bio_link_pages_realtime.sql
 !supabase/migrations/20261015100000_google_calendar_feed_tokens.sql
+!supabase/migrations/20261218170000_create_package_catalog.sql
+!supabase/migrations/20261218171000_seed_package_catalog.sql
 node_modules/
 .e2e/results/
 .e2e/cache/

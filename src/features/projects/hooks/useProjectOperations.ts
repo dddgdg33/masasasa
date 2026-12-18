@@ -2,7 +2,6 @@ import { useState, useCallback } from 'react';
 import {
     Project,
     Profile,
-    TeamProjectPayment,
     Transaction,
     TransactionType,
     Card,
@@ -35,7 +34,6 @@ interface UseProjectOperationsParams {
     selectedProject: Project | null;
     formData: any;
     setFormData: React.Dispatch<React.SetStateAction<any>>;
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     cards: Card[];
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
@@ -51,7 +49,6 @@ export function useProjectOperations({
     selectedProject,
     formData,
     setFormData,
-    setTeamProjectPayments,
     setTransactions,
     cards,
     setCards,
@@ -73,7 +70,6 @@ export function useProjectOperations({
                 return;
             }
             setProjects(prev => prev.filter(p => p.id !== projectId));
-            setTeamProjectPayments(prev => prev.filter(fp => fp.projectId !== projectId));
             setTransactions(prev => prev.filter(t => t.projectId !== projectId));
         }
     };

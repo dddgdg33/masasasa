@@ -2,12 +2,9 @@ import { useState, useMemo, useCallback } from 'react';
 import {
     Project,
     Profile,
-    TeamMember,
-    TeamProjectPayment,
     Transaction,
     TransactionType,
     Card,
-    AssignedTeamMember,
     PrintingItem,
     SubStatusConfig,
     PaymentStatus,
@@ -16,8 +13,6 @@ import {
     updateProject as updateProjectInDb,
     UpdateProjectInput,
 } from '../../../services/projects';
-import { upsertAssignmentsForProject } from '../../../services/projectTeamAssignments';
-import { upsertTeamPaymentsForProject } from '../../../services/teamProjectPayments';
 import {
     createTransaction,
     updateCardBalance,
@@ -26,7 +21,6 @@ import {
 } from '../../../services/transactions';
 import { syncClientStatusFromProjects } from '../../../services/clients';
 import { getProgressForStatus } from '../utils/projectHelpers';
-import { generateUUID } from '../../../utils/uuid';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,7 +38,6 @@ export interface EditFormData {
     location: string;
     date: string;
     deadlineDate: string;
-    team: AssignedTeamMember[];
     notes: string;
     driveLink: string;
     clientDriveLink: string;
@@ -60,14 +53,11 @@ export interface EditFormData {
     unitPrice: number | undefined;
 }
 
-export type ProjectEditSection = 'info' | 'status' | 'notes' | 'files' | 'team';
+export type ProjectEditSection = 'info' | 'status' | 'notes' | 'files';
 
 export interface UseProjectEditModeParams {
     projects: Project[];
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-    teamMembers: TeamMember[];
-    teamProjectPayments: TeamProjectPayment[];
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
     transactions: Transaction[];
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     cards: Card[];
@@ -103,14 +93,6 @@ function buildEditFormData(project: Project, profile: Profile): EditFormData {
         location: project.location || '',
         date: (project.date || '').split('T')[0],
         deadlineDate: project.deadlineDate ? project.deadlineDate.split('T')[0] : '',
-        team: (project.team || []).map((t: AssignedTeamMember) => ({
-            id: t.id,
-            memberId: t.memberId,
-            name: t.name,
-            role: t.role,
-            fee: t.fee,
-            subJob: t.subJob,
-        })),
         notes: project.notes || '',
         driveLink: project.driveLink || '',
         clientDriveLink: project.clientDriveLink || '',
@@ -132,9 +114,6 @@ function buildEditFormData(project: Project, profile: Profile): EditFormData {
 export function useProjectEditMode({
     projects,
     setProjects,
-    teamMembers,
-    teamProjectPayments,
-    setTeamProjectPayments,
     transactions,
     setTransactions,
     cards,
@@ -146,20 +125,6 @@ export function useProjectEditMode({
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [editFormData, setEditFormData] = useState<EditFormData | null>(null);
-
-    // ── teamByCategory for edit form ──────────────────────────────────────────
-    const teamByCategory = useMemo(() => {
-        return teamMembers.reduce(
-            (acc, member) => {
-                const category = member.category || 'Tim';
-                if (!acc[category]) acc[category] = {};
-                if (!acc[category][member.role]) acc[category][member.role] = [];
-                acc[category][member.role].push(member);
-                return acc;
-            },
-            { Tim: {}, Vendor: {} } as Record<string, Record<string, TeamMember[]>>,
-        );
-    }, [teamMembers]);
 
     // ── Enter edit mode ───────────────────────────────────────────────────────
     const enterEditMode = useCallback(
@@ -205,59 +170,6 @@ export function useProjectEditMode({
         });
     }, []);
 
-    // ── Team change ───────────────────────────────────────────────────────────
-    const handleEditTeamChange = useCallback((member: TeamMember) => {
-        setEditFormData(prev => {
-            if (!prev) return prev;
-            const isSelected = prev.team.some(t => t.memberId === member.id);
-            if (isSelected) {
-                return { ...prev, team: prev.team.filter(t => t.memberId !== member.id) };
-            }
-            const newTeamMember: AssignedTeamMember = {
-                memberId: member.id,
-                name: member.name,
-                role: member.role,
-                fee: member.standardFee,
-            };
-            return { ...prev, team: [...prev.team, newTeamMember] };
-        });
-    }, []);
-
-    const handleEditTeamFeeChange = useCallback((memberId: string, fee: number) => {
-        setEditFormData(prev => {
-            if (!prev) return prev;
-            return { ...prev, team: prev.team.map(t => (t.memberId === memberId ? { ...t, fee } : t)) };
-        });
-    }, []);
-
-    const handleEditTeamSubJobChange = useCallback((memberId: string, subJob: string) => {
-        setEditFormData(prev => {
-            if (!prev) return prev;
-            return { ...prev, team: prev.team.map(t => (t.memberId === memberId ? { ...t, subJob } : t)) };
-        });
-    }, []);
-
-    const handleEditReplaceTeamMember = useCallback(
-        (oldMemberId: string, newMember: TeamMember) => {
-            if (editFormData?.team.some(t => t.memberId === newMember.id && t.memberId !== oldMemberId)) {
-                showNotification(`${newMember.name} sudah dipilih dalam project ini.`);
-                return;
-            }
-            setEditFormData(prev => {
-                if (!prev) return prev;
-                return {
-                    ...prev,
-                    team: prev.team.map(t =>
-                        t.memberId === oldMemberId
-                            ? { ...t, memberId: newMember.id, name: newMember.name, role: newMember.role || t.role, fee: newMember.standardFee || t.fee }
-                            : t,
-                    ),
-                };
-            });
-        },
-        [editFormData, showNotification],
-    );
-
     // ── Save ──────────────────────────────────────────────────────────────────
     const handleSaveEdit = useCallback(async (section?: ProjectEditSection) => {
         if (!editFormData) return;
@@ -281,14 +193,6 @@ export function useProjectEditMode({
             }
         }
 
-        if (
-            editFormData.team.length > 0 &&
-            (!editFormData.date || Number.isNaN(Date.parse(editFormData.date)))
-        ) {
-            showNotification('Tanggal acara harus valid agar fee tim dan vendor tersimpan.');
-            return;
-        }
-
         setIsSaving(true);
         const clientIdsToSync = new Set<string>();
 
@@ -302,7 +206,7 @@ export function useProjectEditMode({
 
             if (originalProject.clientId) clientIdsToSync.add(originalProject.clientId);
 
-            if (section && section !== 'team') {
+            if (section) {
                 const sectionUpdate = section === 'info'
                     ? {
                         projectName: editFormData.projectName,
@@ -337,7 +241,6 @@ export function useProjectEditMode({
                     ...originalProject,
                     ...savedProject,
                     ...sectionUpdate,
-                    team: originalProject.team,
                     addOns: originalProject.addOns,
                 } as Project;
                 setProjects(prev =>
@@ -389,7 +292,6 @@ export function useProjectEditMode({
                 shippingDetails: editFormData.shippingDetails || undefined,
                 activeSubStatuses: editFormData.activeSubStatuses,
                 customSubStatuses: editFormData.customSubStatuses,
-                team: editFormData.team,
                 printingDetails: editFormData.printingDetails,
                 customCosts: newCustomCosts,
                 printingCost: newPrintingCost,
@@ -433,36 +335,14 @@ export function useProjectEditMode({
                 clientSubStatusNotes: projectData.clientSubStatusNotes as any,
             } as any);
 
-            // The project row and team assignments are independent writes.
-            const assignmentsPromise = upsertAssignmentsForProject(
-                projectData.id,
-                (projectData.team || []).map(t => ({
-                    id: t.id,
-                    memberId: t.memberId,
-                    name: t.name,
-                    role: t.role,
-                    fee: t.fee,
-                    subJob: t.subJob,
-                })),
-            );
-            const [savedProjectResult, assignmentsResult] = await Promise.allSettled([
-                projectUpdatePromise,
-                assignmentsPromise,
-            ]);
-            if (savedProjectResult.status === 'rejected') throw savedProjectResult.reason;
+            const savedProjectResult = await projectUpdatePromise;
             projectData = {
                 ...projectData,
-                ...savedProjectResult.value,
-                team: projectData.team,
+                ...savedProjectResult,
                 addOns: originalProject.addOns,
             };
-            if (assignmentsResult.status === 'fulfilled' && assignmentsResult.value.length > 0) {
-                projectData = { ...projectData, team: assignmentsResult.value };
-            } else if (assignmentsResult.status === 'rejected') {
-                console.warn('[EditMode] Failed to persist team assignments:', assignmentsResult.reason);
-            }
 
-            // 3. Handle printing cost transaction (same logic as useProjectForm)
+            // 2. Handle printing cost transaction (same logic as useProjectForm)
             const costSyncPromise = (async () => {
                 const paymentCardId = cards.find(c => c.id !== 'CARD_CASH')?.id;
                 if (paymentCardId && originalProject.printingCost !== projectData.printingCost) {
@@ -513,68 +393,6 @@ export function useProjectEditMode({
                 }
             })();
 
-            // 4. Upsert team payments (same logic as useProjectForm)
-            const allTeamMembersOnProject = projectData.team || [];
-            const otherProjectPayments = teamProjectPayments.filter(p => p.projectId !== projectData.id);
-            const existingProjectPayments = teamProjectPayments.filter(p => p.projectId === projectData.id);
-            const existingPaymentsByMemberId = new Map(existingProjectPayments.map(p => [p.teamMemberId, p] as const));
-            const unusedExistingPayments = existingProjectPayments.filter(
-                p => p.status !== 'Paid' && !allTeamMembersOnProject.some(m => m.memberId === p.teamMemberId),
-            );
-
-            const newProjectPaymentEntries = allTeamMembersOnProject.map(teamMember => {
-                const prev = existingPaymentsByMemberId.get(teamMember.memberId);
-                if (prev) {
-                    const isPaid = prev.status === 'Paid';
-                    return {
-                        id: prev.id,
-                        projectId: projectData.id,
-                        teamMemberName: isPaid ? (prev.teamMemberName || teamMember.name) : teamMember.name,
-                        teamMemberId: teamMember.memberId,
-                        date: isPaid ? (prev.date || projectData.date) : projectData.date,
-                        status: isPaid ? 'Paid' : ('Unpaid' as 'Paid' | 'Unpaid'),
-                        fee: isPaid ? (prev.fee || teamMember.fee) : teamMember.fee,
-                        createdAt: prev.createdAt,
-                        updatedAt: prev.updatedAt,
-                    };
-                }
-                if (unusedExistingPayments.length > 0) {
-                    const reused = unusedExistingPayments.shift()!;
-                    const isPaid = reused.status === 'Paid';
-                    return {
-                        id: reused.id,
-                        projectId: projectData.id,
-                        teamMemberName: teamMember.name,
-                        teamMemberId: teamMember.memberId,
-                        date: reused.date || projectData.date,
-                        status: isPaid ? 'Paid' : ('Unpaid' as 'Paid' | 'Unpaid'),
-                        fee: isPaid ? reused.fee : teamMember.fee,
-                        createdAt: reused.createdAt,
-                        updatedAt: reused.updatedAt,
-                    };
-                }
-                return {
-                    id: generateUUID(),
-                    projectId: projectData.id,
-                    teamMemberName: teamMember.name,
-                    teamMemberId: teamMember.memberId,
-                    date: projectData.date,
-                    status: 'Unpaid' as 'Paid' | 'Unpaid',
-                    fee: teamMember.fee,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                };
-            });
-
-            let persistedPayments: TeamProjectPayment[] = existingProjectPayments;
-            try {
-                persistedPayments = await upsertTeamPaymentsForProject(projectData.id, newProjectPaymentEntries as TeamProjectPayment[]);
-            } catch (e) {
-                console.warn('[EditMode] Failed to persist team payments:', e);
-            }
-            await costSyncPromise;
-            setTeamProjectPayments([...otherProjectPayments, ...persistedPayments]);
-
             const finalProject = projectData;
 
             // Update the visible project immediately after its writes have completed.
@@ -606,14 +424,12 @@ export function useProjectEditMode({
     }, [
         editFormData,
         projects,
-        teamProjectPayments,
         transactions,
         cards,
         profile,
         showNotification,
         setProjects,
         setSelectedProject,
-        setTeamProjectPayments,
         setTransactions,
         setCards,
     ]);
@@ -623,15 +439,10 @@ export function useProjectEditMode({
         isSaving,
         editFormData,
         setEditFormData,
-        teamByCategory,
         enterEditMode,
         cancelEditMode,
         handleEditFormChange,
         handleEditSubStatusToggle,
-        handleEditTeamChange,
-        handleEditTeamFeeChange,
-        handleEditTeamSubJobChange,
-        handleEditReplaceTeamMember,
         handleSaveEdit,
     };
 }

@@ -1,14 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  TeamProjectPayment,
-  TeamPaymentRecord,
   Profile,
   Notification,
   PromoCode,
   ClientFeedback,
 } from "../types";
-import { createTeamPaymentRecord } from "../services/teamPaymentRecords";
 import {
   createNotification as createNotificationRow,
   updateNotification as updateNotificationRow,
@@ -18,8 +15,6 @@ import { createClient } from "../services/clients";
 import {
   usePromoCodesQuery,
   useProfileQuery,
-  useTeamProjectPaymentsQuery,
-  useTeamPaymentRecordsQuery,
   useNotificationsQuery,
 } from "./queries";
 import { generateUUID } from "../utils/uuid";
@@ -43,15 +38,9 @@ export interface UseAuxiliaryDataProps {
 }
 
 export interface UseAuxiliaryDataReturn {
-  teamProjectPayments: TeamProjectPayment[];
-  setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-  teamPaymentsLoaded: boolean;
-  setTeamPaymentsLoaded: React.Dispatch<React.SetStateAction<boolean>>;
-  teamPaymentRecords: TeamPaymentRecord[];
-  setTeamPaymentRecords: React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>;
   profile: Profile;
   setProfile: React.Dispatch<React.SetStateAction<Profile>>;
-  handleSetProfile: (value: React.SetStateAction<Profile>) => void;
+  handleSetProfile: React.Dispatch<React.SetStateAction<Profile>>;
   notifications: Notification[];
   setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
   promoCodes: PromoCode[];
@@ -95,26 +84,14 @@ export function useAuxiliaryData({
   const { data: promoCodesData } = usePromoCodesQuery({ enabled: !skipPublicSharedData });
   const profileKey = publicProfileData ? ['publicProfile'] : ['profile'];
   const { data: profileData } = useProfileQuery({ enabled: !skipProfileData, publicData: publicProfileData });
-  const { data: teamPaymentsData, isLoading: teamPaymentsLoading } = useTeamProjectPaymentsQuery(vendorOnly);
-  const { data: teamPaymentRecordsData } = useTeamPaymentRecordsQuery(vendorOnly);
   const { data: notificationsData } = useNotificationsQuery(vendorOnly);
 
   const promoCodes = promoCodesData ?? [];
   const profile = profileData ?? EMPTY_PROFILE;
-  const teamProjectPayments = teamPaymentsData ?? [];
-  const teamPaymentRecords = teamPaymentRecordsData ?? [];
   const notifications = notificationsData ?? [];
 
   // ─── UI-only local state ───────────────────────────────────────────────
   const [notification, setNotification] = useState<string>("");
-  const [teamPaymentsLoaded, setTeamPaymentsLoaded] = useState(false);
-
-  // Mirror teamPaymentsLoading → teamPaymentsLoaded for legacy consumers
-  useEffect(() => {
-    if (!teamPaymentsLoading && teamPaymentsData) {
-      setTeamPaymentsLoaded(true);
-    }
-  }, [teamPaymentsLoading, teamPaymentsData]);
 
   const showNotification = useCallback((message: string, duration: number = 3000) => {
     setNotification(message);
@@ -126,20 +103,6 @@ export function useAuxiliaryData({
     queryClient.setQueryData<PromoCode[]>(['promoCodes'], (old) => {
       const prev = old ?? [];
       return typeof action === 'function' ? (action as (p: PromoCode[]) => PromoCode[])(prev) : action;
-    });
-  }, [queryClient]);
-
-  const setTeamProjectPayments = useCallback<React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>>((action) => {
-    queryClient.setQueryData<TeamProjectPayment[]>(['teamProjectPayments'], (old) => {
-      const prev = old ?? [];
-      return typeof action === 'function' ? (action as (p: TeamProjectPayment[]) => TeamProjectPayment[])(prev) : action;
-    });
-  }, [queryClient]);
-
-  const setTeamPaymentRecords = useCallback<React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>>((action) => {
-    queryClient.setQueryData<TeamPaymentRecord[]>(['teamPaymentRecords'], (old) => {
-      const prev = old ?? [];
-      return typeof action === 'function' ? (action as (p: TeamPaymentRecord[]) => TeamPaymentRecord[])(prev) : action;
     });
   }, [queryClient]);
 
@@ -248,46 +211,10 @@ export function useAuxiliaryData({
     }
   }, [queryClient]);
 
-  useEffect(() => {
-    const KEY = "weddfin-teamPaymentRecords";
-    const FLAG = "weddfin-teamPaymentRecords-migrated";
-    if ((window as any)[FLAG] || window.localStorage.getItem(FLAG) === "yes") return;
-    try {
-      const raw = window.localStorage.getItem(KEY);
-      if (!raw) return;
-      const parsedData = JSON.parse(raw);
-      if (!Array.isArray(parsedData) || parsedData.length === 0) return;
-      (async () => {
-        try {
-          for (const rec of parsedData) {
-            try {
-              await createTeamPaymentRecord({
-                recordNumber: rec.recordNumber,
-                teamMemberId: rec.teamMemberId,
-                date: rec.date,
-                projectPaymentIds: rec.projectPaymentIds || [],
-                totalAmount: rec.totalAmount || 0,
-                vendorSignature: rec.vendorSignature || null,
-              } as any);
-            } catch {}
-          }
-          window.localStorage.setItem(FLAG, "yes");
-          window.localStorage.removeItem(KEY);
-          queryClient.invalidateQueries({ queryKey: ['teamPaymentRecords'] });
-          console.info("[Migration] teamPaymentRecords migrated to Supabase.");
-        } catch (err) {
-          console.warn("[Migration] teamPaymentRecords migration failed.", err);
-        }
-      })();
-    } catch {}
-  }, [queryClient]);
-
   // Clear legacy localStorage keys (data lives in Supabase now)
   useEffect(() => {
     try {
-      window.localStorage.removeItem("weddfin-teamPaymentRecords");
       window.localStorage.removeItem("weddfin-profile");
-      window.localStorage.removeItem("weddfin-teamProjectPayments");
       window.localStorage.removeItem("weddfin-projects");
     } catch {}
   }, []);
@@ -305,12 +232,6 @@ export function useAuxiliaryData({
   }, [appDataClientFeedback, appDataLoadedClientFeedback, setClientFeedback]);
 
   return {
-    teamProjectPayments,
-    setTeamProjectPayments,
-    teamPaymentsLoaded,
-    setTeamPaymentsLoaded,
-    teamPaymentRecords,
-    setTeamPaymentRecords,
     profile,
     setProfile,
     handleSetProfile,

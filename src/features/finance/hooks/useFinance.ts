@@ -1,10 +1,8 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Transaction, TransactionType, FinancialPocket, Card, CardType, Project, TeamPaymentRecord, TeamProjectPayment } from '../../../types';
+import { Transaction, TransactionType, FinancialPocket, Card, CardType, Project } from '../../../types';
 import { createTransaction as createTransactionRow, updateCardBalance, updateTransaction as updateTransactionRow, deleteTransaction as deleteTransactionApi } from '../../../services/transactions';
 import { updatePocket as updatePocketRow, deletePocket as deletePocketRow } from '../../../services/pockets';
 import { deleteCard as deleteCardRow, safeDeleteCard } from '../../../services/cards';
-import { updateTeamProjectPayments as updateTeamProjectPaymentsApi } from '../../../services/teamProjectPayments';
-import { updateTeamPaymentRecord as updateTeamPaymentRecordApi, deleteTeamPaymentRecord as deleteTeamPaymentRecordApi } from '../../../services/teamPaymentRecords';
 
 export const useFinance = (
     transactions: Transaction[],
@@ -14,10 +12,6 @@ export const useFinance = (
     cards: Card[],
     setCards: React.Dispatch<React.SetStateAction<Card[]>>,
     showNotification: (message: string) => void,
-    teamProjectPayments: TeamProjectPayment[],
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>,
-    teamPaymentRecords: TeamPaymentRecord[],
-    setTeamPaymentRecords: React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>,
 ) => {
     const handleAddTransaction = useCallback(async (data: any) => {
         try {
@@ -86,61 +80,13 @@ export const useFinance = (
 
             setTransactions(prev => prev.map(t => t.id === id ? updated : t).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
 
-            let teamPaymentSyncFailed = false;
-            if (
-                before.category === 'Gaji Tim / Vendor' &&
-                before.projectId &&
-                before.type === TransactionType.EXPENSE
-            ) {
-                const memberName = before.description.match(/^Gaji Freelance - (.+?) \(/)?.[1];
-                const oldPaymentDate = before.date.slice(0, 10);
-                const linkedPayment = teamProjectPayments.find(payment =>
-                    payment.projectId === before.projectId &&
-                    payment.teamMemberName === memberName &&
-                    payment.status === 'Paid' &&
-                    teamPaymentRecords.some(record =>
-                        record.teamMemberId === payment.teamMemberId &&
-                        record.date.slice(0, 10) === oldPaymentDate &&
-                        record.projectPaymentIds.includes(payment.id)
-                    )
-                );
-                const linkedRecord = linkedPayment && teamPaymentRecords.find(record =>
-                    record.teamMemberId === linkedPayment.teamMemberId &&
-                    record.date.slice(0, 10) === oldPaymentDate &&
-                    record.projectPaymentIds.includes(linkedPayment.id)
-                );
-
-                if (linkedPayment && linkedRecord) {
-                    try {
-                        const [savedPayment] = await updateTeamProjectPaymentsApi([{
-                            ...linkedPayment,
-                            fee: updated.amount,
-                        }]);
-                        const savedRecord = await updateTeamPaymentRecordApi(linkedRecord.id, {
-                            totalAmount: Math.max(0, linkedRecord.totalAmount + updated.amount - linkedPayment.fee),
-                        });
-                        setTeamProjectPayments(prev => prev.map(payment =>
-                            payment.id === savedPayment.id ? savedPayment : payment,
-                        ));
-                        setTeamPaymentRecords(prev => prev.map(record =>
-                            record.id === savedRecord.id ? savedRecord : record,
-                        ));
-                    } catch (syncError) {
-                        teamPaymentSyncFailed = true;
-                        console.error('[Finance] Gagal menyinkronkan perubahan pembayaran tim ke slip.', syncError);
-                    }
-                }
-            }
-
-            showNotification(teamPaymentSyncFailed
-                ? 'Transaksi berubah, tetapi rincian pembayaran tim gagal disinkronkan.'
-                : 'Transaksi berhasil diperbarui.');
+            showNotification('Transaksi berhasil diperbarui.');
             return updated;
         } catch (err) {
             showNotification('Gagal memperbarui transaksi.');
             throw err;
         }
-    }, [transactions, setTransactions, setCards, setPockets, pockets, showNotification, teamProjectPayments, setTeamProjectPayments, teamPaymentRecords, setTeamPaymentRecords]);
+    }, [transactions, setTransactions, setCards, setPockets, pockets, showNotification]);
 
     const handleDelete = useCallback(async (type: 'transaction' | 'pocket' | 'card', id: string) => {
         if (type === 'card') {
@@ -183,33 +129,6 @@ export const useFinance = (
                 await deleteTransactionApi(id);
                 setTransactions(p => p.filter(i => i.id !== id));
 
-                if (tx && tx.type === TransactionType.EXPENSE && tx.projectId && tx.category === 'Gaji Tim / Vendor') {
-                    const memberName = tx.description?.match(/^Gaji Freelance - (.+?) \(/)?.[1];
-                    const linkedPayment = memberName
-                        ? teamProjectPayments.find(payment =>
-                            payment.projectId === tx.projectId &&
-                            payment.teamMemberName === memberName &&
-                            payment.status === 'Paid')
-                        : undefined;
-                    if (linkedPayment) {
-                        try {
-                            const linkedRecord = teamPaymentRecords.find(record => record.projectPaymentIds.includes(linkedPayment.id));
-                            const [savedPayment] = await updateTeamProjectPaymentsApi([{ ...linkedPayment, status: 'Unpaid' }]);
-                            setTeamProjectPayments(prev => prev.map(payment =>
-                                payment.id === linkedPayment.id
-                                    ? (savedPayment ?? { ...payment, status: 'Unpaid' as const })
-                                    : payment,
-                            ));
-                            if (linkedRecord) {
-                                await deleteTeamPaymentRecordApi(linkedRecord.id);
-                                setTeamPaymentRecords(prev => prev.filter(record => record.id !== linkedRecord.id));
-                            }
-                        } catch (syncError) {
-                            console.error('[Finance] Gagal membatalkan pembayaran tim setelah transaksi dihapus.', syncError);
-                        }
-                    }
-                }
-
                 showNotification('Transaksi berhasil dihapus.');
             } catch (e) {
                 alert('Gagal menghapus transaksi di database. Coba lagi.');
@@ -226,7 +145,7 @@ export const useFinance = (
             }
             setPockets(p => p.filter(i => i.id !== id));
         }
-    }, [transactions, setTransactions, pockets, setPockets, cards, setCards, showNotification, teamProjectPayments, setTeamProjectPayments, teamPaymentRecords, setTeamPaymentRecords]);
+    }, [transactions, setTransactions, pockets, setPockets, cards, setCards, showNotification]);
 
     return {
         handleAddTransaction,

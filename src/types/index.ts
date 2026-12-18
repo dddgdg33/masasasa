@@ -78,7 +78,6 @@ export enum ViewType {
   BOOKING = 'Booking',
   CLIENTS = 'Manajemen Pengantin',
   PROJECTS = 'Proyek',
-  TEAM = 'Tim / Vendor',
   FINANCE = 'Keuangan',
   CALENDAR = 'Kalender',
   CLIENT_REPORTS = 'Laporan Pengantin',
@@ -92,6 +91,7 @@ export enum ViewType {
   VENDOR_PROFILE = 'Profil Vendor',
   BIO_LINKS = 'Link Publik',
   INVOICES = 'Daftar Invoice',
+  PACKAGE_CATALOG = 'Katalog Paket',
 }
 
 export interface SubStatusConfig {
@@ -318,6 +318,30 @@ export interface Package {
   durationOptions?: DurationOption[];
 }
 
+/**
+ * Satu entri pada halaman katalog paket publik (`/katalog-paket`).
+ * Menyimpan tampilan "kartu" paket: judul kartu, durasi, deskripsi,
+ * beberapa gambar kartu, daftar isi paket, dan SOP kerja.
+ */
+export interface PackageCatalogEntry {
+  id: string;
+  name: string;
+  cardTitle: string;
+  category: string;
+  duration: string;
+  price: number;
+  description: string;
+  cardImages: string[];
+  packageContents: string[];
+  workSop: string[];
+  region?: Region;
+  sortOrder: number;
+  isPublished: boolean;
+  sourcePackageId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 // Supported regions for packages and public booking links
 export type Region = string; // allow custom region values; REGIONS below are suggestions
 export const REGIONS: { value: Region; label: string }[] = [
@@ -332,38 +356,6 @@ export interface AddOn {
   price: number;
   region?: Region; // optional region scoping for add-ons
   durationSelection?: string; // selected duration when this item is an additional package
-}
-
-export interface TeamMember {
-  id: string;
-  name: string;
-  role: string; // Fotografer, Videografer, Editor etc.
-  email: string;
-  phone: string;
-  avatarUrl?: string;
-  standardFee: number;
-  noRek?: string;
-  bankName?: string;
-  specialization?: string;
-  location?: string;
-  emergencyContact?: string;
-
-  rating: number; // 1-5 star rating
-  performanceNotes: PerformanceNote[];
-  portalAccessId: string;
-  category: 'Tim' | 'Karyawan' | 'Vendor';
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface AssignedTeamMember {
-  id?: string;
-  memberId: string;
-  name: string;
-  role: string;
-  fee: number; // The fee for THIS project
-
-  subJob?: string;
 }
 
 export interface PrintingItem {
@@ -421,7 +413,6 @@ export interface Project {
   totalCost: number;
   amountPaid: number;
   paymentStatus: PaymentStatus;
-  team: AssignedTeamMember[];
   notes?: string;
   accommodation?: string;
   driveLink?: string;
@@ -518,7 +509,6 @@ export interface FinancialPocket {
   amount: number;
   goalAmount?: number; // for SAVING and EXPENSE type
   lockEndDate?: string; // for LOCKED type
-  members?: TeamMember[]; // for SHARED type
   sourceCardId?: string; // Links this pocket to a physical card
 }
 
@@ -651,31 +641,6 @@ export interface Profile {
   mobileUiScale?: number;
 }
 
-export interface TeamProjectPayment {
-  id: string;
-  projectId: string;
-  teamMemberName: string;
-  teamMemberId: string;
-  role?: string;
-  date: string;
-  status: 'Paid' | 'Unpaid';
-  fee: number;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface TeamPaymentRecord {
-  id: string;
-  recordNumber: string;
-  teamMemberId: string;
-  date: string;
-  projectPaymentIds: string[];
-  totalAmount: number;
-  vendorSignature?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
 export interface VendorProfileFaq {
   id: string;
   question: string;
@@ -742,14 +707,6 @@ export interface ClientFeedback {
   date: string; // ISO date string
 }
 
-export interface FreelancerFeedback {
-  id: string;
-  freelancerId: string;
-  teamMemberName: string;
-  date: string; // ISO date string
-  message: string;
-}
-
 export interface SocialMediaPost {
   id: string;
   projectId: string;
@@ -766,10 +723,7 @@ export interface SocialMediaPost {
 export interface VendorData {
   clients: Client[];
   projects: Project[];
-  teamMembers: TeamMember[];
   transactions: Transaction[];
-  teamProjectPayments: TeamProjectPayment[];
-  teamPaymentRecords: TeamPaymentRecord[];
   pockets: FinancialPocket[];
   profile: Profile;
   leads: Lead[];
@@ -819,21 +773,6 @@ export interface ClientPortalProps {
   userProfile: Profile;
   packages: Package[];
   onClientSubStatusConfirmation: (projectId: string, subStatusName: string, note: string) => void;
-  teamMembers: TeamMember[];
-}
-
-export interface FreelancerPortalProps {
-  accessId: string;
-  teamMembers: TeamMember[];
-  clients?: Client[];
-  projects: Project[];
-  teamProjectPayments: TeamProjectPayment[];
-  teamPaymentRecords: TeamPaymentRecord[];
-
-  showNotification: (message: string) => void;
-
-  userProfile: Profile;
-  addNotification: (notification: Omit<Notification, 'id' | 'timestamp' | 'isRead'>) => void;
 }
 
 export enum EventType {
@@ -868,7 +807,6 @@ export interface CalendarEvent {
   // Relasi (semua nullable)
   projectId?: string;
   clientId?: string;
-  teamMemberId?: string;
   vendorId?: string;
   
   location?: string;

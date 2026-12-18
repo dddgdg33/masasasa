@@ -22,7 +22,6 @@ type CalendarEventRow = {
   date: string;
   start_time?: string | null;
   end_time?: string | null;
-  team?: { memberId?: string }[] | null;
   location?: string | null;
   notes?: string | null;
   tasks?: { id: string; name: string; completed: boolean }[] | null;
@@ -55,7 +54,6 @@ function toCalendarEvent(row: CalendarEventRow): CalendarEvent {
     startAt: formatEventDateTime(row.date, startTime, '00:00'),
     endAt: formatEventDateTime(row.date, endTime, '23:59'),
     allDay,
-    teamMemberId: row.team?.[0]?.memberId,
     location: row.location || undefined,
     notes: row.notes || undefined,
     tasks: row.tasks || undefined,
@@ -102,7 +100,7 @@ export type ProjectMeeting = {
 export async function listProjectMeetings(projectId: string): Promise<ProjectMeeting[]> {
   const { data, error } = await supabase
     .from(TABLE)
-    .select('id,title,event_type,date,start_time,end_time,team,location,notes,tasks,created_at')
+    .select('id,title,event_type,date,start_time,end_time,location,notes,tasks,created_at')
     // The project id is the first JSON property written by encodeProjectMeetingNotes.
     // Filter at PostgREST so the portal doesn't download every calendar event per project.
     .ilike('notes', `${PROJECT_MEETING_NOTE_PREFIX}%${JSON.stringify({ projectId })}%`)
@@ -146,7 +144,6 @@ export type CreateCalendarEventInput = {
   allDay: boolean;
   projectId?: string;
   clientId?: string;
-  teamMemberId?: string;
   vendorId?: string;
   location?: string;
   notes?: string;
@@ -165,9 +162,6 @@ function toDatabasePayload(input: Partial<CreateCalendarEventInput>) {
   } else {
     if (input.startAt !== undefined) payload.start_time = getTimeValue(input.startAt);
     if (input.endAt !== undefined) payload.end_time = getTimeValue(input.endAt);
-  }
-  if (input.teamMemberId !== undefined) {
-    payload.team = input.teamMemberId ? [{ memberId: input.teamMemberId }] : [];
   }
   if (input.location !== undefined) payload.location = input.location;
   if (input.notes !== undefined) payload.notes = input.notes;

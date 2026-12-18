@@ -2,8 +2,7 @@ import React, { lazy, Suspense, useState, useMemo, Fragment } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Client, Project, PaymentStatus, Package, AddOn, TransactionType, CardType,
-  Transaction, Card, ViewType, NavigationAction, Profile, TeamMember,
-  TeamProjectPayment, TeamPaymentRecord, FinancialPocket,
+  Transaction, Card, ViewType, NavigationAction, Profile, FinancialPocket,
 } from '../../../types';
 import Modal from '../../../shared/ui/Modal';
 import RupiahInput from '../../../shared/form/RupiahInput';
@@ -17,15 +16,12 @@ import { updateProject as updateProjectRow } from '../../../services/projects';
 import { createTransaction as createTransactionRow } from '../../../services/transactions';
 import { useProjectTransactionsQuery } from '../../../hooks/queries';
 import { updatePocket as updatePocketRow } from '../../../services/pockets';
-import { updateTeamProjectPayments as updateTeamProjectPaymentsRow } from '../../../services/teamProjectPayments';
-import { createTeamPaymentRecord } from '../../../services/teamPaymentRecords';
 import { uploadDpProof } from '../../../services/storage';
 import { formatCurrency, normalizeTerminology } from '../utils/clientHelpers';
 import { useExtraChargeTemplates } from '../../../hooks/useExtraChargeTemplates';
 import { useExpenseTemplates } from '../../../hooks/useExpenseTemplates';
 import ManageTemplatesModal from './ManageTemplatesModal';
 import ManageExpenseTemplatesModal from './ManageExpenseTemplatesModal';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 const ProjectManagement = lazy(() =>
   import('../../../pages/projects/ProjectsPage').then(module => ({ default: module.Projects })),
@@ -52,10 +48,6 @@ interface ClientDetailModalProps {
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
-  teamMembers: TeamMember[];
-  teamProjectPayments: TeamProjectPayment[];
-  setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-  teamPaymentRecords?: TeamPaymentRecord[];
   pockets: FinancialPocket[];
   setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
 }
@@ -147,20 +139,13 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
   onViewReceipt, onViewInvoice, handleNavigation,
   onRecordPayment, cards, onSharePortal, onDeleteProject,
   showNotification, setProjects, setTransactions, setCards,
-  teamMembers, teamProjectPayments, setTeamProjectPayments, teamPaymentRecords = [], pockets, setPockets,
+  pockets, setPockets,
 }) => {
-  const uiTextOverrides = useUiTextOverrides();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'events' | 'payments' | 'invoice'>('events');
   const [newPayments, setNewPayments] = useState<{ [key: string]: { amount: string; destinationCardId: string } }>({});
   const [paymentProofFiles, setPaymentProofFiles] = useState<Record<string, File | null>>({});
   const [savingPaymentProjectId, setSavingPaymentProjectId] = useState<string | null>(null);
-  const [editingTeamPaymentId, setEditingTeamPaymentId] = useState<string | null>(null);
-  const [teamPaymentEditDraft, setTeamPaymentEditDraft] = useState({ role: '', fee: '' });
-  const [savingTeamPaymentId, setSavingTeamPaymentId] = useState<string | null>(null);
-  const [teamPaymentToPay, setTeamPaymentToPay] = useState<TeamProjectPayment | null>(null);
-  const [teamPaymentSourceId, setTeamPaymentSourceId] = useState('');
-  const [isPayingTeamPayment, setIsPayingTeamPayment] = useState(false);
   const [openCostDetails, setOpenCostDetails] = useState<Record<string, boolean>>({});
   const [newCharge, setNewCharge] = useState<{ [key: string]: { name: string; amount: string } }>({});
   const [transactionFormOpen, setTransactionFormOpen] = useState<Record<string, 'payment' | 'expense' | 'charges' | null>>({});
@@ -286,160 +271,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
       }
     } else {
       showNotification('Harap isi jumlah dan tujuan pembayaran dengan benar.');
-    }
-  };
-
-  const handleUpdateTeamPayment = async (payment: TeamProjectPayment) => {
-    const fee = Number(teamPaymentEditDraft.fee);
-    if (!Number.isFinite(fee) || fee < 0) {
-      showNotification('Nominal pembayaran harus berupa angka nol atau lebih.');
-      return;
-    }
-
-    setSavingTeamPaymentId(payment.id);
-    try {
-      const [savedPayment] = await updateTeamProjectPaymentsRow([{
-        ...payment,
-        fee,
-        role: teamPaymentEditDraft.role.trim() || undefined,
-      }]);
-      const updatedPayment = savedPayment || {
-        ...payment,
-        fee,
-        role: teamPaymentEditDraft.role.trim() || undefined,
-      };
-      setTeamProjectPayments(prev => prev.map(item => item.id === payment.id ? updatedPayment : item));
-      setEditingTeamPaymentId(null);
-      showNotification(`Pembayaran ${payment.teamMemberName} berhasil diperbarui.`);
-    } catch (error) {
-      console.error('[ClientDetailModal] Failed to update team assignment fee:', error);
-      showNotification('Pembayaran tim gagal diperbarui. Coba lagi.');
-    } finally {
-      setSavingTeamPaymentId(null);
-    }
-  };
-
-  const handlePayTeamPayment = async () => {
-    if (!teamPaymentToPay) return;
-    const currentPayment = teamProjectPayments.find(item => item.id === teamPaymentToPay.id);
-    const project = clientProjects.find(item => item.id === teamPaymentToPay.projectId);
-    if (!currentPayment || currentPayment.status !== 'Unpaid' || !project) {
-      showNotification('Pembayaran sudah berubah atau acara tidak ditemukan. Muat ulang detail acara.');
-      setTeamPaymentToPay(null);
-      return;
-    }
-
-    const pocket = teamPaymentSourceId.startsWith('pocket-')
-      ? pockets.find(item => item.id === teamPaymentSourceId.slice('pocket-'.length))
-      : undefined;
-    const cardId = pocket?.sourceCardId || (teamPaymentSourceId.startsWith('card-')
-      ? teamPaymentSourceId.slice('card-'.length)
-      : undefined);
-    const card = cards.find(item => item.id === cardId);
-    if (!pocket && !teamPaymentSourceId.startsWith('card-')) {
-      showNotification('Pilih sumber dana yang valid.');
-      return;
-    }
-    if (teamPaymentSourceId.startsWith('pocket-') && (!pocket || pocket.amount < currentPayment.fee)) {
-      showNotification('Saldo kantong tidak mencukupi untuk pembayaran ini.');
-      return;
-    }
-    if (teamPaymentSourceId.startsWith('card-') && !card) {
-      showNotification('Kartu sumber dana tidak ditemukan.');
-      return;
-    }
-    if (pocket?.sourceCardId && !card) {
-      showNotification('Kartu sumber untuk kantong ini tidak ditemukan.');
-      return;
-    }
-    if (card && card.balance < currentPayment.fee) {
-      showNotification(`Saldo kartu ${card.bankName} tidak mencukupi.`);
-      return;
-    }
-
-    const paymentDate = new Date().toISOString().slice(0, 10);
-    let pocketDeducted = false;
-    let paymentMarkedPaid = false;
-    setIsPayingTeamPayment(true);
-    try {
-      if (pocket) {
-        await updatePocketRow(pocket.id, { amount: pocket.amount - currentPayment.fee });
-        pocketDeducted = true;
-      }
-
-      const [savedPayment] = await updateTeamProjectPaymentsRow([{ ...currentPayment, status: 'Paid' }]);
-      paymentMarkedPaid = true;
-      const transaction = await createTransactionRow({
-        date: paymentDate,
-        description: `Gaji Freelance - ${currentPayment.teamMemberName} (${project.projectName})`,
-        amount: currentPayment.fee,
-        type: TransactionType.EXPENSE,
-        projectId: project.id,
-        category: 'Gaji Tim / Vendor',
-        method: card?.cardType === CardType.TUNAI ? 'Tunai' : pocket ? 'Sistem' : 'Kartu',
-        pocketId: pocket?.id,
-        cardId,
-      });
-
-      setTeamProjectPayments(prev => prev.map(item => item.id === currentPayment.id
-        ? (savedPayment || { ...currentPayment, status: 'Paid' })
-        : item));
-      setTransactions(prev => [transaction, ...prev.filter(item => item.id !== transaction.id)]
-        .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime()));
-      if (card) {
-        setCards(prev => prev.map(item => item.id === card.id
-          ? { ...item, balance: item.balance - currentPayment.fee }
-          : item));
-      }
-      if (pocket) {
-        setPockets(prev => prev.map(item => item.id === pocket.id
-          ? { ...item, amount: item.amount - currentPayment.fee }
-          : item));
-      }
-
-      let slipSaved = true;
-      try {
-        await createTeamPaymentRecord({
-          recordNumber: `PAY-FR-${currentPayment.teamMemberId.slice(-4)}-${Date.now()}`,
-          teamMemberId: currentPayment.teamMemberId,
-          date: paymentDate,
-          projectPaymentIds: [currentPayment.id],
-          totalAmount: currentPayment.fee,
-        });
-      } catch (error) {
-        slipSaved = false;
-        console.error('[ClientDetailModal] Failed to create team payment slip:', error);
-      }
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['teamProjectPayments'] }),
-        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
-        queryClient.invalidateQueries({ queryKey: ['teamPaymentRecords'] }),
-      ]);
-      setTeamPaymentToPay(null);
-      setTeamPaymentSourceId('');
-      showNotification(slipSaved
-        ? `Pembayaran ${currentPayment.teamMemberName} berhasil dicatat.`
-        : 'Pembayaran berhasil dicatat, tetapi slip gagal dibuat. Jangan ulangi pembayaran ini.');
-    } catch (error) {
-      console.error('[ClientDetailModal] Failed to pay team assignment:', error);
-      if (paymentMarkedPaid) {
-        try {
-          await updateTeamProjectPaymentsRow([currentPayment]);
-        } catch (rollbackError) {
-          console.error('[ClientDetailModal] Failed to restore unpaid team payment:', rollbackError);
-        }
-      }
-      if (pocketDeducted && pocket) {
-        try {
-          await updatePocketRow(pocket.id, { amount: pocket.amount });
-        } catch (rollbackError) {
-          console.error('[ClientDetailModal] Failed to restore pocket balance:', rollbackError);
-        }
-      }
-      showNotification('Pembayaran gagal dicatat. Periksa sumber dana lalu coba lagi.');
-    } finally {
-      setIsPayingTeamPayment(false);
     }
   };
 
@@ -746,8 +577,8 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
   // ── tab config ────────────────────────────────────────────────────────────
 
   const tabs: { key: 'events' | 'payments' | 'invoice'; label: string; icon: React.ReactNode }[] = [
-    { key: 'events', label: `${customizeUiText('client.detail.tab.events', 'Acara Pernikahan', uiTextOverrides)} (${totalProjects})`, icon: <FolderKanbanIcon className="w-4 h-4" /> },
-    { key: 'payments', label: customizeUiText('client.detail.tab.payments', 'Pembayaran & Transaksi', uiTextOverrides), icon: <HistoryIcon className="w-4 h-4" /> },
+    { key: 'events', label: `Acara Pernikahan (${totalProjects})`, icon: <FolderKanbanIcon className="w-4 h-4" /> },
+    { key: 'payments', label: 'Pembayaran & Transaksi', icon: <HistoryIcon className="w-4 h-4" /> },
     { key: 'invoice', label: `Invoice (${totalProjects})`, icon: <FileTextIcon className="w-4 h-4" /> },
   ];
 
@@ -783,7 +614,7 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
           {/* Name + meta */}
           <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-2 sm:gap-3 text-center sm:items-start sm:text-left">
             <div className="w-full">
-              <p className="text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/80 mb-0.5">{customizeUiText('client.detail.title', 'Detail Pengantin', uiTextOverrides)}</p>
+              <p className="text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/80 mb-0.5">Detail Pengantin</p>
               <h2 className="text-sm sm:text-2xl font-black text-white leading-tight break-words">{client.name}</h2>
               <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start sm:gap-2">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white/15 text-white text-[9px] sm:text-[10px] font-semibold border border-white/20">
@@ -801,18 +632,18 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
               <button
                 onClick={() => onEditClient(client)}
                 className="h-7 sm:h-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[9px] sm:text-xs font-semibold whitespace-nowrap transition-all active:scale-90"
-                title={customizeUiText('client.detail.action.edit', 'Edit Pengantin', uiTextOverrides)}
+                title="Edit Pengantin"
               >
                 <PencilIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>{customizeUiText('client.detail.action.edit', 'Edit Pengantin', uiTextOverrides)}</span>
+                <span>Edit Pengantin</span>
               </button>
               <button
                 onClick={() => onSharePortal(client)}
                 className="h-7 sm:h-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl solid-green border border-green-700 text-white text-[9px] sm:text-xs font-semibold whitespace-nowrap transition-all active:scale-90"
-                title={customizeUiText('client.detail.action.share', 'Bagikan Portal', uiTextOverrides)}
+                title="Bagikan Portal"
               >
                 <Share2Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>{customizeUiText('client.detail.action.share', 'Bagikan Portal', uiTextOverrides)}</span>
+                <span>Bagikan Portal</span>
               </button>
             </div>
           </div>
@@ -846,10 +677,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
               setProjects={setProjects}
               clients={[client]}
               packages={packages}
-              teamMembers={teamMembers}
-              teamProjectPayments={teamProjectPayments}
-              setTeamProjectPayments={setTeamProjectPayments}
-              teamPaymentRecords={teamPaymentRecords}
               paymentInvoiceProjects={projects}
               transactions={transactions}
               setTransactions={setTransactions}
@@ -869,7 +696,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                 leads: 0,
                 discussionLeads: 0,
                 followUpLeads: 0,
-                teamMembers: teamMembers.length,
                 transactions: clientTransactions.length,
                 revenue: 0,
                 expense: 0,
@@ -971,31 +797,12 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
             {clientProjects.map((p, projectIndex) => {
               const transactionsForProject = clientTransactions.filter(t => t.projectId === p.id);
               const clientPaymentTransactions = transactionsForProject.filter(t => t.type === TransactionType.INCOME);
-              const teamProjectPaymentsForEvent = teamProjectPayments
-                .filter(payment => payment.projectId === p.id)
-                .sort((left, right) => left.teamMemberName.localeCompare(right.teamMemberName));
-              const teamPaymentTransactions = transactionsForProject.filter(t =>
-                t.type === TransactionType.EXPENSE && t.category?.toLowerCase().includes('gaji tim / vendor'),
-              );
               const eventExpenseTransactions = transactionsForProject.filter(t =>
-                t.type === TransactionType.EXPENSE && !t.category?.toLowerCase().includes('gaji tim / vendor'),
+                t.type === TransactionType.EXPENSE,
               );
-              const teamPaymentHistoryRows = (() => {
-                const matchedTransactionIds = new Set<string>();
-                return teamProjectPaymentsForEvent.map(payment => {
-                  const paymentRecord = teamPaymentRecords.find(record => record.projectPaymentIds.includes(payment.id));
-                  const paymentTransaction = teamPaymentTransactions.find(transaction =>
-                    !matchedTransactionIds.has(transaction.id) &&
-                    transaction.description.toLowerCase().includes(payment.teamMemberName.toLowerCase()),
-                  );
-                  if (paymentTransaction) matchedTransactionIds.add(paymentTransaction.id);
-                  return { payment, paymentRecord, paymentTransaction };
-                });
-              })();
               const totalClientIncome = clientPaymentTransactions.reduce((sum, transaction) => sum + transaction.amount, 0);
-              const totalTeamFees = teamProjectPaymentsForEvent.reduce((sum, payment) => sum + (Number(payment.fee) || 0), 0);
               const totalEventExpenses = eventExpenseTransactions.reduce((sum, transaction) => sum + transaction.amount, 0);
-              const netProfit = (Number(p.totalCost) || 0) - totalTeamFees - totalEventExpenses;
+              const netProfit = (Number(p.totalCost) || 0) - totalEventExpenses;
               const projectLedgerRows = [
                 ...clientPaymentTransactions.map(transaction => ({
                   id: `income-${transaction.id}`,
@@ -1005,24 +812,8 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                   category: transaction.category || 'Pembayaran Klien',
                   amount: transaction.amount,
                   receiptTransaction: transaction,
-                  teamPayment: null as TeamProjectPayment | null,
-                  paymentRecord: null as TeamPaymentRecord | null,
                   settled: true,
                 })),
-                ...teamPaymentHistoryRows
-                  .filter(({ paymentTransaction }) => Boolean(paymentTransaction))
-                  .map(({ payment, paymentRecord, paymentTransaction }) => ({
-                    id: `team-${payment.id}`,
-                    date: payment.date,
-                    direction: 'Keluar' as const,
-                    title: payment.role ? `${payment.teamMemberName} (${payment.role})` : payment.teamMemberName,
-                    category: 'Pembayaran Tim / Vendor',
-                    amount: payment.fee,
-                    receiptTransaction: paymentTransaction ?? null,
-                    teamPayment: payment,
-                    paymentRecord: paymentRecord ?? null,
-                    settled: true,
-                  })),
                 ...eventExpenseTransactions.map(transaction => ({
                   id: `expense-${transaction.id}`,
                   date: transaction.date,
@@ -1031,8 +822,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                   category: transaction.category || 'Biaya Acara',
                   amount: transaction.amount,
                   receiptTransaction: transaction,
-                  teamPayment: null as TeamProjectPayment | null,
-                  paymentRecord: null as TeamPaymentRecord | null,
                   settled: true,
                 })),
               ];
@@ -1536,20 +1325,20 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
 
                   <div className="mt-4 space-y-3">
                     <SectionTitle sub="Rincian tagihan dan riwayat pembayaran untuk acara ini.">
-                      {customizeUiText('client.detail.section.transactions', 'Riwayat Pembayaran', uiTextOverrides)}
+                      Riwayat Pembayaran
                     </SectionTitle>
                   </div>
 
-                  {/* ── LEDGER: KLIEN + TIM + BIAYA (SATU TABEL) ─────── */}
+                  {/* ── LEDGER: KLIEN + BIAYA (SATU TABEL) ─────── */}
                   <div className="mt-3 overflow-hidden rounded-xl border border-brand-border bg-brand-surface">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border bg-brand-bg/60 px-3 py-2.5">
                       <div>
                         <h5 className="text-xs font-bold text-brand-text-primary sm:text-sm">Rincian Pemasukan &amp; Pengeluaran</h5>
-                        <p className="text-[10px] text-brand-text-secondary">{projectLedgerRows.length} transaksi · Klien, Tim &amp; Biaya</p>
+                        <p className="text-[10px] text-brand-text-secondary">{projectLedgerRows.length} transaksi · Klien &amp; Biaya</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
                         <span className="text-brand-text-secondary">Masuk <span className="font-bold text-emerald-700">{formatCurrency(totalClientIncome)}</span></span>
-                        <span className="text-brand-text-secondary">Keluar <span className="font-bold text-red-600">{formatCurrency(totalTeamFees + totalEventExpenses)}</span></span>
+                        <span className="text-brand-text-secondary">Keluar <span className="font-bold text-red-600">{formatCurrency(totalEventExpenses)}</span></span>
                       </div>
                     </div>
                     {projectLedgerRows.length === 0 ? (
@@ -1579,7 +1368,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                                     <td className="px-3 py-1.5" />
                                   </tr>
                                   {group.rows.map(row => {
-                                    const teamPayment = row.teamPayment;
                                     const receiptTransaction = row.receiptTransaction;
                                     return (
                                       <Fragment key={row.id}>
@@ -1595,37 +1383,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                                     </td>
                                     <td className="px-3 py-2">
                                       <div className="flex items-center justify-end gap-1.5">
-                                        {teamPayment && (
-                                          <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${row.settled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
-                                            {row.settled ? 'Lunas' : 'Belum lunas'}
-                                          </span>
-                                        )}
-                                        {teamPayment && !row.settled && (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setEditingTeamPaymentId(teamPayment.id);
-                                                setTeamPaymentEditDraft({ role: teamPayment.role || '', fee: String(teamPayment.fee) });
-                                              }}
-                                              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-[10px] font-bold text-blue-700 hover:bg-blue-100"
-                                              aria-label={`Edit fee ${teamPayment.teamMemberName}`}
-                                            >
-                                              <PencilIcon className="h-3 w-3" /> Edit
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                setTeamPaymentToPay(teamPayment);
-                                                setTeamPaymentSourceId('');
-                                              }}
-                                              className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-emerald-700 px-2 text-[10px] font-bold text-white hover:bg-emerald-800"
-                                              aria-label={`Bayar fee ${teamPayment.teamMemberName}`}
-                                            >
-                                              <CreditCardIcon className="h-3 w-3" /> Bayar
-                                            </button>
-                                          </>
-                                        )}
                                         {receiptTransaction && (
                                           <button
                                             type="button"
@@ -1640,55 +1397,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                                       </div>
                                     </td>
                                   </tr>
-                                  {teamPayment && editingTeamPaymentId === teamPayment.id && (
-                                    <tr className="bg-blue-50/40">
-                                      <td colSpan={6} className="px-3 py-2">
-                                        <form
-                                          onSubmit={event => {
-                                            event.preventDefault();
-                                            void handleUpdateTeamPayment(teamPayment);
-                                          }}
-                                          className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]"
-                                        >
-                                          <label className="space-y-1 text-[10px] font-semibold text-brand-text-secondary">
-                                            Anggota / Peran
-                                            <input
-                                              type="text"
-                                              value={teamPaymentEditDraft.role}
-                                              onChange={event => setTeamPaymentEditDraft(prev => ({ ...prev, role: event.target.value }))}
-                                              className="h-9 w-full rounded-lg border border-brand-border bg-white px-2 text-xs text-brand-text-primary"
-                                              placeholder="Tim / Vendor"
-                                            />
-                                          </label>
-                                          <label className="space-y-1 text-[10px] font-semibold text-brand-text-secondary">
-                                            Pembayaran (Rp)
-                                            <RupiahInput
-                                              value={teamPaymentEditDraft.fee}
-                                              onChange={value => setTeamPaymentEditDraft(prev => ({ ...prev, fee: value }))}
-                                              className="h-9 w-full rounded-lg border border-brand-border bg-white px-2 text-xs font-semibold text-brand-text-primary"
-                                              placeholder="0"
-                                            />
-                                          </label>
-                                          <div className="flex justify-end gap-1.5">
-                                            <button
-                                              type="button"
-                                              onClick={() => setEditingTeamPaymentId(null)}
-                                              className="min-h-9 rounded-lg border border-brand-border px-2.5 text-[10px] font-semibold text-brand-text-secondary hover:bg-brand-bg"
-                                            >
-                                              Batal
-                                            </button>
-                                            <button
-                                              type="submit"
-                                              disabled={savingTeamPaymentId === teamPayment.id}
-                                              className="min-h-9 rounded-lg bg-blue-600 px-2.5 text-[10px] font-bold text-white hover:bg-blue-700 disabled:opacity-60"
-                                            >
-                                              {savingTeamPaymentId === teamPayment.id ? 'Menyimpan...' : 'Update'}
-                                            </button>
-                                          </div>
-                                        </form>
-                                      </td>
-                                    </tr>
-                                  )}
                                       </Fragment>
                                     );
                                   })}
@@ -1703,8 +1411,8 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                               <td />
                             </tr>
                             <tr className="border-t border-brand-border bg-brand-bg/60">
-                              <td colSpan={4} className="px-3 py-1.5 text-right text-[10px] font-bold text-brand-text-secondary">Total pengeluaran (fee tim + biaya acara)</td>
-                              <td className="whitespace-nowrap px-3 py-1.5 text-right text-[11px] font-bold text-red-600">{formatCurrency(totalTeamFees + totalEventExpenses)}</td>
+                              <td colSpan={4} className="px-3 py-1.5 text-right text-[10px] font-bold text-brand-text-secondary">Total pengeluaran (biaya acara)</td>
+                              <td className="whitespace-nowrap px-3 py-1.5 text-right text-[11px] font-bold text-red-600">{formatCurrency(totalEventExpenses)}</td>
                               <td />
                             </tr>
                             <tr className="border-t-2 border-brand-border bg-brand-bg">
@@ -1722,7 +1430,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                               {group.direction === 'Masuk' ? 'Pembayaran Masuk' : 'Pengeluaran'} · {group.category}
                             </h6>
                             {group.rows.map(row => {
-                              const teamPayment = row.teamPayment;
                               const receiptTransaction = row.receiptTransaction;
                               return (
                                 <article key={`mobile-${row.id}`} className="min-w-0 rounded-lg border border-brand-border bg-white p-2.5">
@@ -1741,82 +1448,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                                       {row.direction === 'Masuk' ? '+' : '−'} {formatCurrency(row.amount)}
                                     </span>
                                   </div>
-                                  {teamPayment && (
-                                    <div className="mt-1.5 flex flex-wrap items-center justify-end gap-1 border-t border-brand-border pt-1.5">
-                                      {teamPayment && (
-                                        <span className={`mr-auto rounded-full px-2 py-0.5 text-[9px] font-bold ${row.settled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
-                                          {row.settled ? 'Lunas' : 'Belum lunas'}
-                                        </span>
-                                      )}
-                                      {teamPayment && !row.settled && (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setEditingTeamPaymentId(teamPayment.id);
-                                              setTeamPaymentEditDraft({ role: teamPayment.role || '', fee: String(teamPayment.fee) });
-                                            }}
-                                            className="inline-flex min-h-7 items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-1.5 text-[9px] font-bold text-blue-700 hover:bg-blue-100"
-                                            aria-label={`Edit fee ${teamPayment.teamMemberName}`}
-                                          >
-                                            <PencilIcon className="h-3 w-3" /> Edit
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setTeamPaymentToPay(teamPayment);
-                                              setTeamPaymentSourceId('');
-                                            }}
-                                            className="inline-flex min-h-7 items-center gap-1 rounded-md bg-emerald-700 px-1.5 text-[9px] font-bold text-white hover:bg-emerald-800"
-                                            aria-label={`Bayar fee ${teamPayment.teamMemberName}`}
-                                          >
-                                            <CreditCardIcon className="h-3 w-3" /> Bayar
-                                          </button>
-                                        </>
-                                      )}
-                                    </div>
-                                  )}
-                                  {teamPayment && editingTeamPaymentId === teamPayment.id && (
-                                    <form
-                                      onSubmit={event => {
-                                        event.preventDefault();
-                                        void handleUpdateTeamPayment(teamPayment);
-                                      }}
-                                      className="mt-2 grid grid-cols-1 gap-1.5 border-t border-brand-border pt-2"
-                                    >
-                                      <label className="space-y-1 text-[10px] font-semibold text-brand-text-secondary">
-                                        Anggota / Peran
-                                        <input
-                                          type="text"
-                                          value={teamPaymentEditDraft.role}
-                                          onChange={event => setTeamPaymentEditDraft(prev => ({ ...prev, role: event.target.value }))}
-                                          className="h-8 w-full rounded-md border border-brand-border bg-white px-2 text-[11px] text-brand-text-primary"
-                                          placeholder="Tim / Vendor"
-                                        />
-                                      </label>
-                                      <label className="space-y-1 text-[10px] font-semibold text-brand-text-secondary">
-                                        Pembayaran (Rp)
-                                        <RupiahInput
-                                          value={teamPaymentEditDraft.fee}
-                                          onChange={value => setTeamPaymentEditDraft(prev => ({ ...prev, fee: value }))}
-                                          className="h-8 w-full rounded-md border border-brand-border bg-white px-2 text-[11px] font-semibold text-brand-text-primary"
-                                          placeholder="0"
-                                        />
-                                      </label>
-                                      <div className="flex justify-end gap-1.5">
-                                        <button
-                                          type="button"
-                                          onClick={() => setEditingTeamPaymentId(null)}
-                                          className="min-h-8 rounded-md border border-brand-border px-2 text-[9px] font-semibold text-brand-text-secondary hover:bg-brand-bg"
-                                        >Batal</button>
-                                        <button
-                                          type="submit"
-                                          disabled={savingTeamPaymentId === teamPayment.id}
-                                          className="min-h-8 rounded-md bg-blue-600 px-2 text-[9px] font-bold text-white hover:bg-blue-700 disabled:opacity-60"
-                                        >{savingTeamPaymentId === teamPayment.id ? 'Menyimpan...' : 'Update'}</button>
-                                      </div>
-                                    </form>
-                                  )}
                                 </article>
                               );
                             })}
@@ -1824,7 +1455,7 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
                         ))}
                         <div className="space-y-1 rounded-lg border border-brand-border bg-brand-bg/60 p-2.5 text-[9px]">
                           <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Total pemasukan (pembayaran klien)</span><span className="shrink-0 font-bold text-emerald-700">{formatCurrency(totalClientIncome)}</span></div>
-                          <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Total pengeluaran (fee tim + biaya acara)</span><span className="shrink-0 font-bold text-red-600">{formatCurrency(totalTeamFees + totalEventExpenses)}</span></div>
+                          <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Total pengeluaran (biaya acara)</span><span className="shrink-0 font-bold text-red-600">{formatCurrency(totalEventExpenses)}</span></div>
                           <div className="flex justify-between gap-3 border-t border-brand-border pt-1.5 font-bold"><span className="text-brand-text-primary">Laba bersih</span><span className={`shrink-0 ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>{formatCurrency(netProfit)}</span></div>
                         </div>
                       </div>
@@ -1847,79 +1478,6 @@ const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
             categories={profile.expenseCategories}
           />
         )}
-        <Modal
-          isOpen={teamPaymentToPay !== null}
-          onClose={() => {
-            if (!isPayingTeamPayment) {
-              setTeamPaymentToPay(null);
-              setTeamPaymentSourceId('');
-            }
-          }}
-          title="Bayar Pembayaran Tim / Vendor"
-          size="md"
-        >
-          {teamPaymentToPay && (
-            <form
-              onSubmit={event => {
-                event.preventDefault();
-                void handlePayTeamPayment();
-              }}
-              className="space-y-4"
-            >
-              <div className="rounded-xl border border-brand-border bg-brand-bg p-3">
-                <p className="text-xs font-semibold text-brand-text-secondary">
-                  {teamPaymentToPay.teamMemberName} · {clientProjects.find(project => project.id === teamPaymentToPay.projectId)?.projectName}
-                </p>
-                <p className="mt-1 text-lg font-extrabold text-brand-text-primary">{formatCurrency(teamPaymentToPay.fee)}</p>
-              </div>
-              <label className="block space-y-1.5 text-xs font-bold text-brand-text-primary">
-                Sumber dana
-                <select
-                  required
-                  value={teamPaymentSourceId}
-                  onChange={event => setTeamPaymentSourceId(event.target.value)}
-                  className="h-11 w-full rounded-xl border border-brand-border bg-white px-3 text-sm font-medium text-brand-text-primary focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
-                >
-                  <option value="">Pilih sumber dana...</option>
-                  <optgroup label="Kartu / Kas">
-                    {cards.map(card => (
-                      <option key={card.id} value={`card-${card.id}`}>
-                        {card.cardHolderName} · {card.bankName} {card.cardType !== CardType.TUNAI ? `**** ${card.lastFourDigits}` : '(Tunai)'} · {formatCurrency(card.balance)}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Kantong">
-                    {pockets.map(pocket => (
-                      <option key={pocket.id} value={`pocket-${pocket.id}`}>
-                        {pocket.name} · {formatCurrency(pocket.amount)}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={isPayingTeamPayment}
-                  onClick={() => {
-                    setTeamPaymentToPay(null);
-                    setTeamPaymentSourceId('');
-                  }}
-                  className="min-h-10 rounded-xl border border-brand-border bg-white px-4 py-2 text-sm font-bold text-brand-text-primary hover:bg-brand-bg disabled:opacity-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={!teamPaymentSourceId || isPayingTeamPayment}
-                  className="min-h-10 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isPayingTeamPayment ? 'Memproses...' : 'Bayar Sekarang'}
-                </button>
-              </div>
-            </form>
-          )}
-        </Modal>
       </div>
     </div>
   );

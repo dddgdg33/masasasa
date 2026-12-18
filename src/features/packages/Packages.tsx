@@ -37,7 +37,6 @@ import { RegionPricelistModal } from './components/RegionPricelistModal';
 import PackageRegionTagsModal from './components/PackageRegionTagsModal';
 import { buildPublicShareUrl, getPackageShareIdentifier } from '../../utils/publicRouting';
 import { buildPackageRegionOptions, normalizePackageRegionTag } from '../../utils/packageRegions';
-import { customizeUiText, useUiTextOverrides } from '../../utils/uiTextCustomization';
 
 import {
     Package as PackageIcon,
@@ -327,9 +326,6 @@ export const Packages: React.FC<PackagesProps> = ({
     initialAction,
     setInitialAction,
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const tableText = (key: string, fallback: string) => customizeUiText(`packages.table.${key}`, fallback, uiTextOverrides);
-    const text = (key: string, fallback: string) => customizeUiText(`packages.catalog.${key}`, fallback, uiTextOverrides);
     // ── Main UI States ──
     const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
     const [searchTerm, setSearchTerm] = useState('');
@@ -1000,8 +996,8 @@ export const Packages: React.FC<PackagesProps> = ({
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: `${pkg.name} - ${profile?.companyName || 'Vena Pictures'}`,
-                    text: `Lihat paket ${pkg.name} dari ${profile?.companyName || 'Vena Pictures'}`,
+                    title: `${pkg.name} - ${profile?.companyName || 'Masa Poto'}`,
+                    text: `Lihat paket ${pkg.name} dari ${profile?.companyName || 'Masa Poto'}`,
                     url: shareUrl,
                 });
                 showNotification(`Paket "${pkg.name}" berhasil dibagikan!`);
@@ -1245,10 +1241,10 @@ export const Packages: React.FC<PackagesProps> = ({
                 <div>
                     <h2 className="text-lg sm:text-xl font-bold text-[#2A3547] tracking-tight flex items-center gap-2">
                         <PackageIcon className="w-5 h-5 text-brand-accent flex-shrink-0" />
-                        <span>{text('title', 'Katalog Paket & Layanan')}</span>
+                        <span>{'Katalog Paket & Layanan'}</span>
                     </h2>
                     <p className="text-[11px] sm:text-xs text-[#5A6A85] mt-0.5 line-clamp-2 sm:line-clamp-none">
-                        {text('subtitle', 'Kelola paket dokumentasi, opsi durasi dinamis, add-on, dan portofolio penawaran harga pengantin')}
+                        {'Kelola paket dokumentasi, opsi durasi dinamis, add-on, dan portofolio penawaran harga pengantin'}
                     </p>
                 </div>
 
@@ -1311,7 +1307,7 @@ export const Packages: React.FC<PackagesProps> = ({
                         <PackageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{text('activeCount', 'Paket Aktif')}</p>
+                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{'Paket Aktif'}</p>
                         <p className="text-base sm:text-2xl font-bold text-[#2A3547] mt-0.5 leading-none">
                             {stats.totalPackages}
                         </p>
@@ -1324,7 +1320,7 @@ export const Packages: React.FC<PackagesProps> = ({
                         <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{text('addOnsCount', 'Layanan Add-On')}</p>
+                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{'Layanan Add-On'}</p>
                         <p className="text-base sm:text-2xl font-bold text-[#2A3547] mt-0.5 leading-none">
                             {stats.totalAddOns}
                         </p>
@@ -1337,7 +1333,7 @@ export const Packages: React.FC<PackagesProps> = ({
                         <Tag className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
                     <div className="min-w-0">
-                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{text('categoryCount', 'Kategori Layanan')}</p>
+                        <p className="text-[10px] sm:text-xs font-semibold text-[#5A6A85] truncate">{'Kategori Layanan'}</p>
                         <p className="text-base sm:text-2xl font-bold text-[#2A3547] mt-0.5 leading-none">
                             {stats.totalCategories}
                         </p>
@@ -1369,7 +1365,7 @@ export const Packages: React.FC<PackagesProps> = ({
                             type="search"
                             value={searchTerm}
                             onChange={event => setSearchTerm(event.target.value)}
-                            placeholder={text('search', 'Cari paket atau Add-On...')}
+                            placeholder={'Cari paket atau Add-On...'}
                             className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-[#EAEFF4] bg-[#F4F6F9] focus:bg-white focus:border-brand-accent text-xs sm:text-sm text-[#2A3547] placeholder-[#5A6A85] outline-none transition-all"
                         />
                     </div>
@@ -1533,13 +1529,13 @@ export const Packages: React.FC<PackagesProps> = ({
                     <table className="w-full min-w-[760px] text-left text-xs">
                         <thead className="bg-[#F4F6F9] text-[10px] uppercase tracking-wider text-[#5A6A85]">
                             <tr>
-                                <th className="px-3 py-3 w-28 text-center">{tableText('order', 'Urutan')}</th>
-                                <th className="px-4 py-3">{tableText('name', 'Nama')}</th>
-                                <th className="px-4 py-3">{tableText('type', 'Jenis')}</th>
-                                <th className="px-4 py-3">{tableText('category', 'Kategori')}</th>
-                                <th className="px-4 py-3">{tableText('region', 'Wilayah')}</th>
-                                <th className="px-4 py-3 text-right">{tableText('price', 'Harga')}</th>
-                                <th className="px-4 py-3 text-right">{tableText('actions', 'Aksi')}</th>
+                                <th className="px-3 py-3 w-28 text-center">{'Urutan'}</th>
+                                <th className="px-4 py-3">{'Nama'}</th>
+                                <th className="px-4 py-3">{'Jenis'}</th>
+                                <th className="px-4 py-3">{'Kategori'}</th>
+                                <th className="px-4 py-3">{'Wilayah'}</th>
+                                <th className="px-4 py-3 text-right">{'Harga'}</th>
+                                <th className="px-4 py-3 text-right">{'Aksi'}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#EAEFF4]">

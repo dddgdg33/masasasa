@@ -3,7 +3,6 @@ import { lazyWithRetry as lazy } from "./lazyWithRetry";
 import {
   Client,
   Project,
-  TeamMember,
   Transaction,
   Profile,
   Lead,
@@ -13,8 +12,6 @@ import {
   PromoCode,
   Package,
   AddOn,
-  TeamProjectPayment,
-  TeamPaymentRecord,
   User,
   ViewType,
 } from "../types";
@@ -30,6 +27,7 @@ const VendorPublicProfile = lazy(() => import("../pages/public/VendorPublicProfi
 const BioLinkPage = lazy(() => import("../pages/public/BioLinkPage"));
 const PortfolioDetailPage = lazy(() => import("../pages/public/PortfolioDetailPage"));
 const PublicPackages = lazy(() => import("../features/public/components/PublicPackages"));
+const PublicPackageCatalog = lazy(() => import("../features/catalog/PublicPackageCatalog"));
 const PublicBookingForm = lazy(() => import("../features/public/components/PublicBookingForm"));
 const PublicLeadForm = lazy(() => import("../features/public/components/PublicLeadForm"));
 const PublicFeedbackForm = lazy(() => import("../features/public/components/PublicFeedbackForm"));
@@ -39,7 +37,6 @@ const PublicRouter = lazy(() => import("../features/public/components/PublicRout
 const PublicInvoice = lazy(() => import("../features/public/components/PublicInvoice"));
 const PublicReceipt = lazy(() => import("../features/public/components/PublicReceipt"));
 const ClientPortal = lazy(() => import("../features/clients/components/ClientPortal"));
-const FreelancerPortal = lazy(() => import("../features/team/components/FreelancerPortal"));
 
 /**
  * Route yang sudah dipakai halaman lain sehingga tidak boleh diperlakukan
@@ -62,7 +59,6 @@ const RESERVED_ROOT_SLUGS = new Set<string>([
   "public-booking",
   "public-packages",
   "public-lead-form",
-  "freelancer-portal",
   "form-prospek",
 ]);
 
@@ -96,6 +92,7 @@ export function isPublicRoutePath(route: string): boolean {
     r.startsWith("/link/") ||
     r.startsWith("/portfolio/") ||
     r.startsWith("/public-packages") ||
+    r.startsWith("/katalog-paket") ||
     r.startsWith("/public-booking") ||
     r.startsWith("/public-lead-form") ||
     r.startsWith("/feedback") ||
@@ -106,8 +103,7 @@ export function isPublicRoutePath(route: string): boolean {
     r.startsWith("/invoice/") ||
     r.startsWith("/portal/receipt/") ||
     r.startsWith("/receipt/") ||
-    r.startsWith("/portal/") ||
-    r.startsWith("/freelancer-portal/")
+    r.startsWith("/portal/")
   );
 }
 
@@ -123,7 +119,6 @@ export interface PublicRoutesProps {
   ) => Promise<void>;
   clients: Client[];
   projects: Project[];
-  teamMembers: TeamMember[];
   transactions: Transaction[];
   cards: Card[];
   leads: Lead[];
@@ -133,8 +128,6 @@ export interface PublicRoutesProps {
   addOns: AddOn[];
   clientFeedback: ClientFeedback[];
   notifications: Notification[];
-  teamProjectPayments: TeamProjectPayment[];
-  teamPaymentRecords: TeamPaymentRecord[];
   // Setters untuk halaman publik
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
@@ -156,7 +149,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
   addNotification,
   clients,
   projects,
-  teamMembers,
   transactions,
   cards,
   leads,
@@ -166,8 +158,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
   addOns,
   clientFeedback,
   notifications,
-  teamProjectPayments,
-  teamPaymentRecords,
   setClients,
   setProjects,
   setTransactions,
@@ -305,14 +295,31 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
     );
   }
 
+  if (r.startsWith("/katalog-paket")) {
+    const raw = r.slice("/katalog-paket".length);
+    const identifier = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/").filter(Boolean)[0] || "").trim();
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4 text-center">
+            <div className="relative flex justify-center items-center mb-6">
+              <div className="absolute border-4 border-slate-200 rounded-full w-16 h-16"></div>
+              <div className="animate-spin border-4 border-transparent border-t-brand-accent rounded-full w-16 h-16"></div>
+            </div>
+            <p className="text-sm font-medium text-slate-600">Memuat katalog paket...</p>
+          </div>
+        }
+      >
+        <PublicPackageCatalog entryIdentifier={identifier || undefined} />
+      </Suspense>
+    );
+  }
+
   if (r.startsWith("/public-booking")) {
     const allDataForForm = {
       clients,
       projects,
-      teamMembers,
       transactions,
-      teamProjectPayments,
-      teamPaymentRecords,
       pockets,
       profile,
       leads,
@@ -385,7 +392,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
           clients={clients}
           projects={projects}
           transactions={transactions}
-          teamMembers={teamMembers}
           userProfile={profile}
           packages={packages}
           showNotification={showNotification}
@@ -475,7 +481,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
         transactions={transactions}
         userProfile={profile}
         packages={packages}
-        teamMembers={teamMembers}
         onClientSubStatusConfirmation={async (pId, sub, note) => {
           setProjects((prev) =>
             prev.map((p) =>
@@ -497,25 +502,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
             console.warn("[Portal] Failed to persist sub-status confirmation:", e);
           }
         }}
-      />
-    );
-  }
-
-  if (r.startsWith("/freelancer-portal/")) {
-    const raw = r.split("/freelancer-portal/")[1] || "";
-    const accessId = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/")[0] || "").trim();
-    return (
-      <FreelancerPortal
-        key={accessId}
-        accessId={accessId}
-        teamMembers={teamMembers}
-        clients={clients}
-        projects={projects}
-        teamProjectPayments={teamProjectPayments}
-        teamPaymentRecords={teamPaymentRecords}
-        showNotification={showNotification}
-        userProfile={profile}
-        addNotification={addNotification}
       />
     );
   }

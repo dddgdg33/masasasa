@@ -1,6 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { ViewType, User, Profile } from '../types';
-import { customizeNavigationLabel, customizeNavigationSection, useUiTextOverrides } from '../utils/uiTextCustomization';
 import { Link as LinkIcon } from 'lucide-react';
 import {
   HomeIcon,
@@ -18,6 +17,7 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
+  BookOpenIcon,
 } from '../constants';
 
 interface SidebarProps {
@@ -48,7 +48,7 @@ interface NavMenuItem {
  * 4 Core Business Pillars Navigation
  * 1. IKHTISAR & AGENDA: Dashboard, Kalender
  * 2. BISNIS & KLIEN: Pengantin (Data, Calon, Booking, Kontrak, Testimoni)
- * 3. PRODUKSI & TIM: Acara Pernikahan (Direct Project Access!), Tim & Vendor
+ * 3. PRODUKSI: Acara Pernikahan (Direct Project Access!)
  * 4. KEUANGAN & PENGATURAN: Keuangan, Produk & Layanan, Pengaturan
  */
 const NAV_MENUS: NavMenuItem[] = [
@@ -85,13 +85,6 @@ const NAV_MENUS: NavMenuItem[] = [
     view: ViewType.CLIENTS,
   },
 
-  {
-    id: 'tim',
-    label: 'Tim & Vendor',
-    icon: BriefcaseIcon,
-    view: ViewType.TEAM,
-  },
-
   // KEUANGAN
   {
     id: 'keuangan',
@@ -112,6 +105,7 @@ const NAV_MENUS: NavMenuItem[] = [
     section: 'Produk & Katalog',
     items: [
       { view: ViewType.PACKAGES, label: 'Paket & Layanan', icon: PackageIcon },
+      { view: ViewType.PACKAGE_CATALOG, label: 'Katalog Paket', icon: BookOpenIcon },
       { view: ViewType.PROMO_CODES, label: 'Promo & Katalog', icon: LightbulbIcon },
       { view: ViewType.GALLERY, label: 'Pricelist Publik', icon: ImageIcon },
     ],
@@ -139,7 +133,6 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
   currentUser,
   profile,
 }) => {
-  const uiTextOverrides = useUiTextOverrides();
   // Find which group currently contains the activeView
   const activeGroupId = useMemo(() => {
     for (const menu of NAV_MENUS) {
@@ -238,7 +231,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
           backdrop-blur-sm
           z-[45]
           xl:hidden 
-          transition-all duration-300 ease-out
+          transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]
           ${isOpen ? 'opacity-100 visible' : 'opacity-0 invisible'}
         `}
         onClick={() => setIsOpen(false)}
@@ -255,10 +248,10 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
           bg-brand-surface 
           flex-col flex-shrink-0 flex 
           z-[50]
-          transform transition-all duration-300 ease-out
+          transform transition-transform duration-[var(--dur-slow)] ease-[var(--ease-drawer)]
           xl:translate-x-0
           border-r border-brand-border/50
-          shadow-2xl xl:shadow-none
+          shadow-xl xl:shadow-none
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
         style={{
@@ -291,16 +284,14 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                   alt={profile.companyName || "Company Logo"}
                   width="40"
                   height="40"
-                  loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover" />
               ) : (
                 <img
                   src="/assets/images/logos/logoIcon.svg"
-                  alt="Vena Pictures Logo"
+                  alt="Masa Poto Logo"
                   width="32"
                   height="32"
-                  loading="lazy"
                   decoding="async"
                   className="w-8 h-8 object-contain" />
               )}
@@ -316,7 +307,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                 truncate
                 block
               ">
-                {profile?.companyName || 'Vena Pictures'}
+                {profile?.companyName || 'Masa Poto'}
               </span>
             </div>
           </div>
@@ -339,12 +330,12 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
               const sectionHeader = menu.section ? (
                 <li key={`section-${menu.id}`} className={`${idx === 0 ? 'pt-0' : 'pt-4'} pb-1 px-3`}>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary/60 select-none">
-                    {customizeNavigationSection(menu.section, uiTextOverrides)}
+                    {menu.section}
                   </p>
                 </li>
               ) : null;
 
-              // CASE 1: Standalone Single-view Menu (Dashboard, Kalender, Keuangan, Tim & Vendor, Acara Pernikahan)
+              // CASE 1: Standalone Single-view Menu (Dashboard, Kalender, Keuangan, Acara Pernikahan)
               if (menu.view) {
                 const isActive = activeView === menu.view;
 
@@ -361,7 +352,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                           py-2.5 sm:py-3 
                           text-sm font-semibold 
                           rounded-xl 
-                          transition-all duration-200
+                          transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                           group
                           relative
                           overflow-hidden
@@ -369,8 +360,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                           cursor-pointer
                           text-left
                           ${isActive
-                            ? 'bg-brand-accent text-white shadow-md shadow-brand-accent/25 font-bold'
-                            : 'text-[#2A3547] hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent'
+                            ? 'bg-brand-accent text-white shadow-xs font-bold'
+                            : 'text-brand-text-primary hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent'
                           }
                         `}
                       >
@@ -378,14 +369,14 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                         <div className="w-5 sm:w-6 mr-3 flex-shrink-0 flex items-center justify-center">
                           <Icon className={`
                             w-5 h-5
-                            transition-all duration-200
-                            ${isActive ? 'text-white' : 'text-[#5A6A85] group-hover:text-brand-accent'}
+                            transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
+                            ${isActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
                           `} />
                         </div>
 
                         {/* Label */}
                         <span className="flex-1 truncate leading-tight">
-                          {customizeNavigationLabel(menu.label, uiTextOverrides)}
+                          {menu.label}
                         </span>
 
                         {/* Active Indicator */}
@@ -418,14 +409,14 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                       py-2.5 sm:py-3 
                       text-sm font-semibold 
                       rounded-xl 
-                      transition-all duration-200
+                      transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                       group
                       min-h-[44px]
                       cursor-pointer
                       text-left
                       ${isParentActive
                           ? 'bg-brand-accent text-white border border-transparent font-bold shadow-xs'
-                          : 'text-[#2A3547] hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent border border-transparent'
+                          : 'text-brand-text-primary hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent border border-transparent'
                         }
                     `}
                     >
@@ -433,14 +424,14 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                       <div className="w-5 sm:w-6 mr-3 flex-shrink-0 flex items-center justify-center">
                         <Icon className={`
                         w-5 h-5
-                        transition-all duration-200
-                        ${isParentActive ? 'text-white' : 'text-[#5A6A85] group-hover:text-brand-accent'}
+                        transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
+                        ${isParentActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
                       `} />
                       </div>
 
                       {/* Label */}
                       <span className="flex-1 truncate leading-tight">
-                        {customizeNavigationLabel(menu.label, uiTextOverrides)}
+                        {menu.label}
                       </span>
 
                       {/* Active Parent Indicator Dot */}
@@ -453,8 +444,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                         <ChevronDownIcon
                           className={`
                           w-4 h-4 
-                          transition-transform duration-200
-                          ${isExpanded ? 'rotate-180 text-[#2A3547]' : 'text-[#5A6A85]'}
+                          transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)]
+                          ${isExpanded ? 'rotate-180 text-brand-text-primary' : 'text-brand-text-secondary'}
                         `}
                         />
                       </div>
@@ -465,8 +456,8 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                       <ul
                         id={`submenu-${menu.id}`}
                         role="region"
-                        aria-label={`Submenu ${customizeNavigationLabel(menu.label, uiTextOverrides)}`}
-                        className="mt-1.5 mb-2 ml-4 pl-3.5 border-l-2 border-[#EAEFF4] space-y-1"
+                        aria-label={`Submenu ${menu.label}`}
+                        className="mt-1.5 mb-2 ml-4 pl-3.5 border-l-2 border-brand-border space-y-1"
                       >
                         {menu.items.map((subItem) => {
                           const isSubActive = activeView === subItem.view;
@@ -482,23 +473,23 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                                 px-3 py-2 
                                 rounded-xl
                                 text-xs sm:text-sm font-medium
-                                transition-all duration-150
+                                transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                                 min-h-[44px]
                                 group
                                 cursor-pointer
                                 text-left
                                 ${isSubActive
                                     ? 'bg-brand-accent text-white shadow-xs font-semibold'
-                                    : 'text-[#5A6A85] hover:text-brand-accent hover:bg-brand-accent/10'
+                                    : 'text-brand-text-secondary hover:text-brand-accent hover:bg-brand-accent/10'
                                   }
                               `}
                               >
                                 <SubIcon className={`
                                 w-4 h-4 flex-shrink-0 transition-colors
-                                ${isSubActive ? 'text-white' : 'text-[#5A6A85] group-hover:text-brand-accent'}
+                                ${isSubActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
                               `} />
                                 <span className="truncate flex-1">
-                                  {customizeNavigationLabel(subItem.label, uiTextOverrides)}
+                                  {subItem.label}
                                 </span>
                                 {isSubActive && (
                                   <span className="w-1.5 h-1.5 rounded-full bg-white flex-shrink-0" />

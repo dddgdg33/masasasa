@@ -109,7 +109,7 @@ const Header: React.FC<HeaderProps> = ({
                     relative
                     h-16 sm:h-20 
                     px-3 sm:px-4 md:px-6 lg:px-8 
-                    border-b border-[#EAEFF4]
+                    border-b border-brand-border
                     sticky top-0 z-50
                     shadow-xs
                 "
@@ -124,7 +124,7 @@ const Header: React.FC<HeaderProps> = ({
                     <button
                         onClick={toggleSidebar}
                         className="
-                            text-[#5A6A85] 
+                            text-brand-text-secondary 
                             hover:text-brand-accent 
                             active:text-brand-accent
                             p-2 sm:p-2.5 
@@ -135,7 +135,7 @@ const Header: React.FC<HeaderProps> = ({
                             xl:hidden
                             min-w-[44px] min-h-[44px]
                             flex items-center justify-center
-                            transition-all duration-200
+                            transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                             focus:outline-none
                             focus:ring-2 focus:ring-brand-accent/20
                         "
@@ -153,7 +153,7 @@ const Header: React.FC<HeaderProps> = ({
                         page-title-mobile
                         text-base sm:text-lg xl:text-xl 
                         font-extrabold 
-                        text-[#2A3547] 
+                        text-brand-text-primary 
                         ml-2 lg:ml-0
                         truncate
                         select-none
@@ -172,21 +172,19 @@ const Header: React.FC<HeaderProps> = ({
                             alt={profile.companyName || 'Logo'}
                             width="28"
                             height="28"
-                            loading="lazy"
                             decoding="async"
-                            className="w-7 h-7 rounded-lg object-cover shadow-xs border border-[#EAEFF4]" />
+                            className="w-7 h-7 rounded-lg object-cover shadow-xs border border-brand-border" />
                     ) : (
                         <img
                             src="/assets/images/logos/logoIcon.svg"
                             alt="Logo"
                             width="28"
                             height="28"
-                            loading="lazy"
                             decoding="async"
                             className="w-7 h-7 object-contain" />
                     )}
-                    <span className="text-sm font-extrabold text-[#2A3547] tracking-tight truncate">
-                        {profile?.companyName || 'Vena Pictures'}
+                    <span className="text-sm font-extrabold text-brand-text-primary tracking-tight truncate">
+                        {profile?.companyName || 'Masa Poto'}
                     </span>
                 </div>
 
@@ -197,7 +195,7 @@ const Header: React.FC<HeaderProps> = ({
                         onClick={() => setIsSearchOpen(true)}
                         className="
                             p-2 sm:p-2.5
-                            text-[#5A6A85] 
+                            text-brand-text-secondary 
                             hover:text-brand-accent 
                             active:text-brand-accent
                             rounded-xl 
@@ -205,7 +203,7 @@ const Header: React.FC<HeaderProps> = ({
                             active:bg-brand-accent/10
                             min-w-[44px] min-h-[44px]
                             flex items-center justify-center
-                            transition-all duration-200
+                            transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                             focus:outline-none
                             focus:ring-2 focus:ring-brand-accent/20
                         "
@@ -221,7 +219,7 @@ const Header: React.FC<HeaderProps> = ({
                             className="
                                 relative 
                                 p-2 sm:p-2.5
-                                text-[#5A6A85] 
+                                text-brand-text-secondary 
                                 hover:text-brand-accent 
                                 active:text-brand-accent
                                 rounded-xl 
@@ -229,7 +227,7 @@ const Header: React.FC<HeaderProps> = ({
                                 active:bg-brand-accent/10
                                 min-w-[44px] min-h-[44px]
                                 flex items-center justify-center
-                                transition-all duration-200
+                                transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                                 focus:outline-none
                                 focus:ring-2 focus:ring-brand-accent/20
                             "
@@ -273,38 +271,38 @@ const Header: React.FC<HeaderProps> = ({
                     <div className="relative" ref={profileRef}>
                         <button 
                             onClick={() => setIsProfileOpen(prev => !prev)}
-                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full grad-brand border border-transparent flex items-center justify-center overflow-hidden shadow-xs hover:ring-2 hover:ring-brand-accent/30 transition-all cursor-pointer"
+                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full bg-brand-accent border border-transparent flex items-center justify-center overflow-hidden shadow-xs hover:ring-2 hover:ring-brand-accent/30 transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
                             aria-haspopup="true"
                             aria-expanded={isProfileOpen}
                         >
                             {profile?.logoBase64 ? (
-                                <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+                                <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover" decoding="async" />
                             ) : (
                                 <span className="font-extrabold text-xs sm:text-sm text-white">{getInitials(profile?.fullName || currentUser?.fullName || '')}</span>
                             )}
                         </button>
 
                         {isProfileOpen && (
-                            <div className="absolute top-full right-0 mt-3 w-72 bg-white rounded-2xl shadow-xl border border-[#EAEFF4] z-[60] animate-slide-down overflow-hidden">
-                                <div className="p-4 bg-gradient-to-r from-[#F8FAFC] to-[#EEF2F7] border-b border-[#EAEFF4] flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full grad-brand overflow-hidden flex items-center justify-center text-white font-bold text-sm shadow-xs flex-shrink-0">
+                            <div className="absolute top-full right-0 mt-3 w-72 bg-white rounded-xl shadow-xl border border-brand-border z-[60] animate-slide-down overflow-hidden">
+                                <div className="p-4 bg-brand-bg border-b border-brand-border flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full bg-brand-accent overflow-hidden flex items-center justify-center text-white font-bold text-sm shadow-xs flex-shrink-0">
                                         {profile?.logoBase64 ? (
-                                            <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover"  loading="lazy" decoding="async" />
+                                            <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover" decoding="async" />
                                         ) : (
                                             getInitials(profile?.fullName || currentUser?.fullName || '')
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="font-bold text-sm text-[#2A3547] truncate">{profile?.fullName || currentUser?.fullName}</p>
-                                        <p className="text-xs text-[#5A6A85] truncate mt-0.5">{profile?.email || currentUser?.email}</p>
+                                        <p className="font-bold text-sm text-brand-text-primary truncate">{profile?.fullName || currentUser?.fullName}</p>
+                                        <p className="text-xs text-brand-text-secondary truncate mt-0.5">{profile?.email || currentUser?.email}</p>
                                     </div>
                                 </div>
                                 <div className="p-2">
                                     <button
                                         onClick={handleLogout}
-                                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-600/5 transition-colors cursor-pointer"
+                                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-brand-danger hover:bg-brand-danger/5 transition-colors cursor-pointer"
                                     >
-                                        <LogOutIcon className="w-4 h-4 text-red-600" />
+                                        <LogOutIcon className="w-4 h-4 text-brand-danger" />
                                         <span>Keluar Akun</span>
                                     </button>
                                 </div>
@@ -326,7 +324,7 @@ const Header: React.FC<HeaderProps> = ({
                     }
                     
                     .animate-slide-down { 
-                        animation: slideDown 0.2s ease-out forwards; 
+                        animation: slideDown var(--dur-fast, 180ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) forwards; 
                     }
                     
                     /* Text truncation utility */

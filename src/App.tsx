@@ -89,9 +89,6 @@ function App() {
   const routing = useAppRouting({
     isAuthenticated: auth.isAuthenticated,
     profile: auxData.profile,
-    teamPaymentsLoaded: auxData.teamPaymentsLoaded,
-    setTeamProjectPayments: auxData.setTeamProjectPayments,
-    setTeamPaymentsLoaded: auxData.setTeamPaymentsLoaded,
     onMarkNotificationRead: auxData.handleMarkAsRead,
     appDataLoader: {
       loadTotals: data.refetchDashboardStats,
@@ -123,7 +120,6 @@ function App() {
             addNotification={auxData.addNotification}
             clients={data.clients}
             projects={data.projects}
-            teamMembers={data.teamMembers}
             transactions={data.transactions}
             cards={data.cards}
             leads={data.leads}
@@ -133,8 +129,6 @@ function App() {
             addOns={data.addOns}
             clientFeedback={data.clientFeedback}
             notifications={auxData.notifications}
-            teamProjectPayments={auxData.teamProjectPayments}
-            teamPaymentRecords={auxData.teamPaymentRecords}
             setClients={data.setClients}
             setProjects={data.setProjects}
             setTransactions={data.setTransactions}
@@ -253,7 +247,6 @@ function App() {
                   setUsers={auth.setUsers}
                   clients={data.clients || []}
                   projects={data.projects || []}
-                  teamMembers={data.teamMembers || []}
                   transactions={data.transactions || []}
                   leads={data.leads || []}
                   cards={data.cards || []}
@@ -263,7 +256,6 @@ function App() {
                   clientFeedback={data.clientFeedback || []}
                   setClients={data.setClients}
                   setProjects={data.setProjects}
-                  setTeamMembers={data.setTeamMembers}
                   setTransactions={data.setTransactions}
                   setLeads={data.setLeads}
                   setCards={data.setCards}
@@ -279,7 +271,6 @@ function App() {
                     leads: 0,
                     discussionLeads: 0,
                     followUpLeads: 0,
-                    teamMembers: 0,
                     transactions: 0,
                     revenue: 0,
                     expense: 0,
@@ -293,7 +284,6 @@ function App() {
                       leads: 0,
                       discussionLeads: 0,
                       followUpLeads: 0,
-                      teamMembers: 0,
                       transactions: 0,
                       revenue: 0,
                       expense: 0,
@@ -301,13 +291,11 @@ function App() {
                     loading: {
                       clients: data.loading.clients,
                       projects: data.loading.projects,
-                      teamMembers: data.loading.teamMembers,
                       transactions: data.loading.transactions,
                     },
                     loaded: {
                       clients: !data.loading.clients,
                       projects: !data.loading.projects,
-                      teamMembers: !data.loading.teamMembers,
                       transactions: !data.loading.transactions,
                       leads: data.leads !== undefined,
                     },
@@ -315,7 +303,6 @@ function App() {
                     loadClientFeedback: data.refetchClientFeedback,
                     loadClients: data.refetchClients,
                     loadProjects: data.refetchProjects,
-                    loadTeamMembers: data.refetchTeamMembers,
                     loadTransactions: data.refetchTransactions,
                   }}
                   profile={auxData.profile}
@@ -324,10 +311,6 @@ function App() {
                   notifications={auxData.notifications}
                   promoCodes={auxData.promoCodes}
                   setPromoCodes={auxData.setPromoCodes}
-                  teamProjectPayments={auxData.teamProjectPayments}
-                  setTeamProjectPayments={auxData.setTeamProjectPayments}
-                  teamPaymentRecords={auxData.teamPaymentRecords}
-                  setTeamPaymentRecords={auxData.setTeamPaymentRecords}
                   initialAction={routing.initialAction}
                   setInitialAction={routing.setInitialAction}
                   showNotification={auxData.showNotification}
@@ -377,7 +360,6 @@ function App() {
         onClose={() => routing.setIsSearchOpen(false)}
         clients={data.clients}
         projects={data.projects}
-        teamMembers={data.teamMembers}
         handleNavigation={routing.handleNavigation}
       />
 

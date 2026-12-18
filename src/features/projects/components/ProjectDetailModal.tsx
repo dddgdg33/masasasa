@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Project, TeamMember, Client, Profile,
-  Package, Transaction, TeamProjectPayment, TeamPaymentRecord, Card, AssignedTeamMember,
+  Project, Client, Profile,
+  Package, Transaction, Card,
   FinancialPocket,
 } from '../../../types';
 import {
   FileTextIcon, SendIcon,
-  PencilIcon, Share2Icon, ArrowDownIcon,
+  PencilIcon, Share2Icon,
   X as XIcon, Save as SaveIcon, CalendarClock, ExternalLink, Video, Trash2,
   ChevronDown, ChevronUp, MessageCircle,
 } from 'lucide-react';
@@ -20,18 +20,15 @@ import {
   ProjectMeeting,
   ProjectMeetingKind,
 } from '../../../services/calendarEvents';
-import { formatCurrency, getStatusClass, getProgressForStatus } from '../utils/projectHelpers';
+import { getStatusClass, getProgressForStatus } from '../utils/projectHelpers';
 import { EditFormData, ProjectEditSection } from '../hooks/useProjectEditMode';
 import { getPackageTerms } from '../../packages/packageTerms';
 import PackageTermsDisplay from '../../packages/components/PackageTermsDisplay';
 import WorkflowDisplay from '../../packages/components/WorkflowDisplay';
 import { getWorkflows } from '../../packages/workflows';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 import { useChatTemplates } from '../../../hooks/useChatTemplates';
 import Modal from '../../../shared/ui/Modal';
 import { generateWhatsAppLink } from '../../../utils/whatsapp';
-import PaymentSlipDocument from '../../team/components/PaymentSlipDocument';
-import { buildPaymentSlipFileName, buildPaymentSlipPdf, downloadPaymentSlipPdf } from '../../team/utils/paymentSlipPdf';
 
 const DOCUMENTATION_REMINDER_TITLE = 'Pengingat Persiapan Dokumentasi';
 const DOCUMENTATION_REMINDER_TEMPLATE = `Kak, Aku izin mengingatkan persiapan dokumentasi yang perlu disiapkan untuk hari H 😊🙏🏻
@@ -48,7 +45,6 @@ Jika seluruh poin di atas sudah aman, kakak tinggal fokus mempersiapkan diri dan
 export interface ProjectDetailModalProps {
   selectedProject: Project | null;
   setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
-  teamMembers: TeamMember[];
   clients: Client[];
   profile: Profile;
   showNotification: (message: string) => void;
@@ -61,27 +57,19 @@ export interface ProjectDetailModalProps {
   handleOpenBriefingModal: () => void;
   packages: Package[];
   transactions: Transaction[];
-  teamProjectPayments: TeamProjectPayment[];
-  teamPaymentRecords?: TeamPaymentRecord[];
   paymentInvoiceProjects?: Project[];
   cards: Card[];
   pockets: FinancialPocket[];
-  onPayTeamAssignment?: (payment: TeamProjectPayment, sourceId: string) => Promise<void>;
   onOpenSharePreview: (data: { title: string; message: string; phone?: string | null }) => void;
   onNavigateToClient?: (clientId: string) => void;
   // ── Edit mode props (injected from ProjectsPage via useProjectEditMode) ──
   isEditing: boolean;
   isSaving: boolean;
   editFormData: EditFormData | null;
-  editTeamByCategory: Record<string, Record<string, TeamMember[]>>;
   onEnterEditMode: (project: Project) => void;
   onCancelEditMode: () => void;
   onEditFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
   onEditSubStatusToggle: (name: string, checked: boolean) => void;
-  onEditTeamChange: (member: TeamMember) => void;
-  onEditTeamFeeChange: (memberId: string, fee: number) => void;
-  onEditTeamSubJobChange: (memberId: string, subJob: string) => void;
-  onEditReplaceTeamMember: (oldMemberId: string, newMember: TeamMember) => void;
   onSaveEdit: (section?: ProjectEditSection) => void;
   sectionEditingEnabled?: boolean;
 }
@@ -121,20 +109,18 @@ const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-bran
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
-  selectedProject, setSelectedProject, teamMembers, clients, profile,
+  selectedProject, setSelectedProject, clients, profile,
   showNotification, setProjects, onClose,
   handleProjectDelete, handleOpenBriefingModal, packages, transactions,
-  teamProjectPayments, teamPaymentRecords = [], paymentInvoiceProjects = [], cards, pockets, onPayTeamAssignment,
+  paymentInvoiceProjects = [], cards, pockets,
   onOpenSharePreview, onNavigateToClient,
   // edit mode
-  isEditing, isSaving, editFormData, editTeamByCategory,
+  isEditing, isSaving, editFormData,
   onEnterEditMode, onCancelEditMode,
-  onEditFormChange, onEditTeamChange, onEditTeamFeeChange,
-  onEditTeamSubJobChange, onEditReplaceTeamMember, onSaveEdit,
+  onEditFormChange, onSaveEdit,
   onEditSubStatusToggle,
   sectionEditingEnabled = false,
 }) => {
-  const uiTextOverrides = useUiTextOverrides();
   const chatTemplates = useChatTemplates(profile);
   // ── state ───────────────────────────────────────────────────────────────
   const [isDocumentationReminderOpen, setIsDocumentationReminderOpen] = useState(false);
@@ -142,12 +128,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [isEditingFinalLink, setIsEditingFinalLink] = useState(false);
   const [editingSection, setEditingSection] = useState<ProjectEditSection | null>(null);
   const [tempFinalLink, setTempFinalLink] = useState('');
-  const [paymentToProcess, setPaymentToProcess] = useState<TeamProjectPayment | null>(null);
-  const [paymentSourceId, setPaymentSourceId] = useState('');
-  const [isProcessingTeamPayment, setIsProcessingTeamPayment] = useState(false);
-  const [paymentProofToView, setPaymentProofToView] = useState<TeamPaymentRecord | null>(null);
-  const [isPreparingPaymentProof, setIsPreparingPaymentProof] = useState(false);
-  const [mobileSectionTab, setMobileSectionTab] = useState<'info' | 'meetings' | 'team' | 'terms' | 'workflow' | 'files'>('info');
+  const [mobileSectionTab, setMobileSectionTab] = useState<'info' | 'meetings' | 'terms' | 'workflow' | 'files'>('info');
 
   const startSectionEdit = (section: ProjectEditSection) => {
     setEditingSection(section);
@@ -159,7 +140,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       type="button"
       onClick={() => startSectionEdit(section)}
       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5D6B82] transition-colors hover:border-brand-accent/40 hover:text-brand-accent"
-      aria-label={`Edit ${section === 'info' ? 'informasi utama' : section === 'status' ? 'status acara' : section === 'notes' ? 'catatan khusus' : section === 'team' ? 'tugas tim dan vendor' : 'file dan tautan'}`}
+      aria-label={`Edit ${section === 'info' ? 'informasi utama' : section === 'status' ? 'status acara' : section === 'notes' ? 'catatan khusus' : 'file dan tautan'}`}
     >
       <PencilIcon className="h-3.5 w-3.5" />
       Edit
@@ -176,31 +157,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     regular: { scheduledAt: '', zoomUrl: '', location: '', resultNotes: '' },
     zoom: { scheduledAt: '', zoomUrl: '', location: '', resultNotes: '' },
   });
-
-  // ── paidMemberIds — for edit form fee lock ────────────────────────────────
-  const paidMemberIdsForProject = useMemo(() => {
-    const projectId = selectedProject?.id;
-    if (!projectId) return new Set<string>();
-    return new Set(
-      teamProjectPayments.filter(p => p.projectId === projectId && p.status === 'Paid').map(p => p.teamMemberId),
-    );
-  }, [teamProjectPayments, selectedProject?.id]);
-
-  // ── team by category — for VIEW mode ─────────────────────────────────────
-  const teamByCategory = useMemo(() => {
-    if (!selectedProject?.team) return { Tim: {}, Vendor: {} };
-    return selectedProject.team.reduce(
-      (acc, member) => {
-        const orig = teamMembers.find(m => m.id === member.memberId);
-        const cat = orig?.category || 'Tim';
-        if (!acc[cat]) acc[cat] = {};
-        if (!acc[cat][member.role]) acc[cat][member.role] = [];
-        acc[cat][member.role].push(member);
-        return acc;
-      },
-      { Tim: {}, Vendor: {} } as Record<string, Record<string, AssignedTeamMember[]>>,
-    );
-  }, [selectedProject?.team, teamMembers]);
 
   useEffect(() => {
     const projectId = selectedProject?.id;
@@ -605,196 +561,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         />
       </Modal>
 
-      <Modal
-        isOpen={paymentToProcess !== null}
-        onClose={() => {
-          if (!isProcessingTeamPayment) {
-            setPaymentToProcess(null);
-            setPaymentSourceId('');
-          }
-        }}
-        title="Bayar Pembayaran Tim / Vendor"
-        size="md"
-        footer={(
-          <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              disabled={isProcessingTeamPayment}
-              onClick={() => {
-                setPaymentToProcess(null);
-                setPaymentSourceId('');
-              }}
-              className="min-h-11 rounded-xl border border-brand-border bg-brand-surface px-4 py-2 text-sm font-bold text-brand-text-primary hover:bg-brand-input disabled:opacity-50"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              disabled={!paymentSourceId || isProcessingTeamPayment || !paymentToProcess || !onPayTeamAssignment}
-              onClick={async () => {
-                if (!paymentToProcess || !onPayTeamAssignment || !paymentSourceId) return;
-                setIsProcessingTeamPayment(true);
-                try {
-                  await onPayTeamAssignment(paymentToProcess, paymentSourceId);
-                  setPaymentToProcess(null);
-                  setPaymentSourceId('');
-                } finally {
-                  setIsProcessingTeamPayment(false);
-                }
-              }}
-              className="min-h-11 rounded-xl bg-brand-accent px-4 py-2 text-sm font-bold text-white hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isProcessingTeamPayment ? 'Memproses...' : 'Bayar Sekarang'}
-            </button>
-          </div>
-        )}
-      >
-        {paymentToProcess && (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-brand-border bg-brand-bg p-3">
-              <p className="text-xs font-semibold text-brand-text-secondary">
-                {paymentToProcess.teamMemberName} · {selectedProject.projectName}
-              </p>
-              <p className="mt-1 text-lg font-extrabold text-brand-text-primary">
-                {formatCurrency(paymentToProcess.fee)}
-              </p>
-            </div>
-            <label className="block text-xs font-bold text-brand-text-primary" htmlFor="team-payment-source">
-              Sumber dana
-              <select
-                id="team-payment-source"
-                value={paymentSourceId}
-                onChange={event => setPaymentSourceId(event.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-sm font-medium text-brand-text-primary focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/30"
-              >
-                <option value="">Pilih kartu atau kantong</option>
-                {cards.map(card => (
-                  <option key={card.id} value={`card-${card.id}`}>
-                    {card.bankName} ···{card.lastFourDigits} — {formatCurrency(card.balance)}
-                  </option>
-                ))}
-                {pockets.map(pocket => (
-                  <option key={pocket.id} value={`pocket-${pocket.id}`}>
-                    {pocket.name} — {formatCurrency(pocket.amount)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {cards.length === 0 && pockets.length === 0 && (
-              <p className="text-xs text-amber-700">Tambahkan sumber dana di Keuangan sebelum memproses pembayaran.</p>
-            )}
-          </div>
-        )}
-      </Modal>
-
-      <Modal
-        isOpen={paymentProofToView !== null}
-        onClose={() => setPaymentProofToView(null)}
-        title="Bukti & Invoice Pembayaran"
-        size="4xl"
-      >
-        {paymentProofToView && selectedProject && (
-          <>
-            <div className="max-h-[65vh] overflow-y-auto rounded-xl border border-brand-border bg-white p-2 sm:p-4">
-              <PaymentSlipDocument
-                record={paymentProofToView}
-                teamMembers={teamMembers}
-                teamProjectPayments={teamProjectPayments}
-                projects={paymentInvoiceProjects.length > 0 ? paymentInvoiceProjects : [selectedProject]}
-                userProfile={profile}
-              />
-            </div>
-            <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-brand-border pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  const member = teamMembers.find(item => item.id === paymentProofToView.teamMemberId);
-                  const text = [
-                    `Halo ${member?.name || 'Tim / Vendor'}, berikut bukti pembayaran honor untuk ${selectedProject.projectName}.`,
-                    `Nomor invoice: ${paymentProofToView.recordNumber}`,
-                    `Total: ${formatCurrency(paymentProofToView.totalAmount)}`,
-                    'Silakan lihat lampiran bukti pembayaran.',
-                  ].join('\n');
-                  onOpenSharePreview({
-                    title: 'Bukti & Invoice Pembayaran Tim',
-                    message: text,
-                    phone: member?.phone,
-                  });
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-100"
-              >
-                <MessageCircle className="h-4 w-4" /> Template WhatsApp
-              </button>
-              <button
-                type="button"
-                disabled={isPreparingPaymentProof}
-                onClick={async () => {
-                  if (!paymentProofToView) return;
-                  setIsPreparingPaymentProof(true);
-                  try {
-                    const fileName = buildPaymentSlipFileName(paymentProofToView);
-                    const pdf = await buildPaymentSlipPdf({
-                      record: paymentProofToView,
-                      teamMembers,
-                      teamProjectPayments,
-                      projects: paymentInvoiceProjects.length > 0 ? paymentInvoiceProjects : [selectedProject],
-                      profile,
-                    });
-                    const file = new File([pdf.output('blob')], fileName, { type: 'application/pdf' });
-                    if (navigator.canShare?.({ files: [file] }) && navigator.share) {
-                      await navigator.share({
-                        files: [file],
-                        title: 'Bukti & Invoice Pembayaran Tim',
-                        text: `Bukti pembayaran ${paymentProofToView.recordNumber}`,
-                      });
-                    } else {
-                      pdf.save(fileName);
-                      showNotification('PDF berhasil diunduh. Lampirkan file tersebut pada template WhatsApp.');
-                    }
-                  } catch (error) {
-                    if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                      console.error('[Projects] Failed to share team payment PDF:', error);
-                      showNotification('Gagal menyiapkan PDF bukti pembayaran. Coba lagi.');
-                    }
-                  } finally {
-                    setIsPreparingPaymentProof(false);
-                  }
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-accent px-4 py-2 text-sm font-bold text-white hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Share2Icon className="h-4 w-4" />
-                {isPreparingPaymentProof ? 'Menyiapkan PDF...' : 'Bagikan PDF'}
-              </button>
-              <button
-                type="button"
-                disabled={isPreparingPaymentProof}
-                onClick={async () => {
-                  if (!paymentProofToView) return;
-                  setIsPreparingPaymentProof(true);
-                  try {
-                    await downloadPaymentSlipPdf({
-                      record: paymentProofToView,
-                      teamMembers,
-                      teamProjectPayments,
-                      projects: paymentInvoiceProjects.length > 0 ? paymentInvoiceProjects : [selectedProject],
-                      profile,
-                    });
-                  } catch (error) {
-                    console.error('[Projects] Failed to download team payment PDF:', error);
-                    showNotification('Gagal mengunduh PDF bukti pembayaran. Coba lagi.');
-                  } finally {
-                    setIsPreparingPaymentProof(false);
-                  }
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-border bg-white px-4 py-2 text-sm font-bold text-brand-text-primary hover:bg-brand-bg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ArrowDownIcon className="h-4 w-4" /> Unduh PDF
-              </button>
-            </div>
-          </>
-        )}
-      </Modal>
-
       {/* ══════════════════════════════════════════════════════════════════
           EDIT MODE
       ══════════════════════════════════════════════════════════════════ */}
@@ -803,16 +569,9 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           editFormData={editFormData}
           section={editingSection}
           profile={profile}
-          teamMembers={teamMembers}
-          teamByCategory={editTeamByCategory}
-          paidMemberIds={paidMemberIdsForProject}
           isSaving={isSaving}
           onFormChange={onEditFormChange}
           onSubStatusToggle={onEditSubStatusToggle}
-          onTeamChange={onEditTeamChange}
-          onTeamFeeChange={onEditTeamFeeChange}
-          onTeamSubJobChange={onEditTeamSubJobChange}
-          onReplaceTeamMember={onEditReplaceTeamMember}
           onSave={() => onSaveEdit(editingSection || undefined)}
           onCancel={onCancelEditMode}
         />
@@ -827,12 +586,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 bg-white/95 backdrop-blur-md border-b border-slate-200">
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
               {([
-                { id: 'info', label: customizeUiText('project.detail.tab.info', 'Info & Status', uiTextOverrides) },
-                { id: 'meetings', label: customizeUiText('project.detail.tab.meetings', 'Meeting', uiTextOverrides) },
-                { id: 'team', label: `${customizeUiText('project.detail.tab.team', 'Tim & Paket', uiTextOverrides)} (${selectedProject.team?.length || 0})` },
-                { id: 'terms', label: customizeUiText('project.detail.tab.terms', 'Syarat & Ketentuan', uiTextOverrides) },
-                { id: 'workflow', label: customizeUiText('project.detail.tab.workflow', 'Workflow', uiTextOverrides) },
-                { id: 'files', label: customizeUiText('project.detail.tab.files', 'File & Link', uiTextOverrides) },
+                { id: 'info', label: 'Info & Status' },
+                { id: 'meetings', label: 'Meeting' },
+                { id: 'terms', label: 'Syarat & Ketentuan' },
+                { id: 'workflow', label: 'Workflow' },
+                { id: 'files', label: 'File & Link' },
               ] as const).map(tab => {
                 const active = mobileSectionTab === tab.id;
                 return (
@@ -874,12 +632,12 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 </div>
               )}
               <section>
-                <SectionHeading title={customizeUiText('project.detail.section.main', 'Informasi Utama', uiTextOverrides)} action={sectionEditButton('info')} />
+                <SectionHeading title="Informasi Utama" action={sectionEditButton('info')} />
                 <SectionCard>
                   <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                    <InfoField label={customizeUiText('project.detail.field.client', 'Pengantin', uiTextOverrides)}>{selectedProject.clientName}</InfoField>
-                    <InfoField label={customizeUiText('project.detail.field.location', 'Lokasi / Kota', uiTextOverrides)}>{selectedProject.location || '—'}</InfoField>
-                    <InfoField label={customizeUiText('project.detail.field.date', 'Tanggal Acara', uiTextOverrides)} className="col-span-2 sm:col-span-1">
+                    <InfoField label="Pengantin">{selectedProject.clientName}</InfoField>
+                    <InfoField label="Lokasi / Kota">{selectedProject.location || '—'}</InfoField>
+                    <InfoField label="Tanggal Acara" className="col-span-2 sm:col-span-1">
                       {formatDateFull(selectedProject.date)}
                     </InfoField>
                     <InfoField label="Alamat Lengkap / Gedung" className="col-span-2 sm:col-span-1">
@@ -900,7 +658,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </section>
 
               <section>
-                <SectionHeading title={customizeUiText('project.detail.section.status', 'Status & Progres Pengerjaan', uiTextOverrides)} action={sectionEditButton('status')} />
+                <SectionHeading title="Status & Progres Pengerjaan" action={sectionEditButton('status')} />
                 <SectionCard>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mb-4">
                     <p className="text-[11px] sm:text-xs font-bold text-[#5A6A85] uppercase tracking-wider shrink-0">
@@ -973,7 +731,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </section>
 
               <section>
-                  <SectionHeading title={customizeUiText('project.detail.section.notes', 'Catatan Khusus', uiTextOverrides)} action={sectionEditButton('notes')} />
+                  <SectionHeading title="Catatan Khusus" action={sectionEditButton('notes')} />
                   <SectionCard>
                     <p className="text-xs sm:text-sm text-[#2A3547] leading-relaxed whitespace-pre-line">
                       {selectedProject.notes || <span className="italic text-[#5A6A85]">Belum ada catatan.</span>}
@@ -985,11 +743,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
               {mobileSectionTab === 'meetings' && (
               <section>
-                <SectionHeading title={customizeUiText('project.detail.section.meetings', 'Jadwal Meeting & Hasil', uiTextOverrides)} />
+                <SectionHeading title="Jadwal Meeting & Hasil" />
                 <div className="grid grid-cols-1 gap-3">
                   {([
-                    { kind: 'regular', title: customizeUiText('project.detail.meeting.offline', 'Meeting Offline', uiTextOverrides), description: 'Atur pertemuan langsung dengan pengantin.', icon: CalendarClock },
-                    { kind: 'zoom', title: customizeUiText('project.detail.meeting.online', 'Meeting Online', uiTextOverrides), description: 'Atur meeting online dan simpan tautan Zoom.', icon: Video },
+                    { kind: 'regular', title: 'Meeting Offline', description: 'Atur pertemuan langsung dengan pengantin.', icon: CalendarClock },
+                    { kind: 'zoom', title: 'Meeting Online', description: 'Atur meeting online dan simpan tautan Zoom.', icon: Video },
                   ] as const).map(({ kind, title, description, icon: MeetingIcon }) => {
                     const draft = meetingDrafts[kind];
                     const meeting = projectMeetings.find(item => item.metadata.kind === kind);
@@ -1152,120 +910,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             </>
           )}
 
-          {/* ──────────── SEKSI TIM & BIAYA PAKET ──────────── */}
-          {mobileSectionTab === 'team' && (
-            <>
-              <section>
-                <SectionHeading title="Tugas Tim dan Vendor" action={sectionEditButton('team')} />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
-                  {(['Tim', 'Vendor'] as const).map(category => {
-                    const roleGroups = Object.entries(teamByCategory[category] || {});
-                    const assignmentCount = roleGroups.reduce((count, [, members]) => count + members.length, 0);
-
-                    return (
-                      <div key={category} className="bg-white p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.03)]">
-                        <div className="flex items-center justify-between gap-3 pb-2.5 mb-3 border-b border-slate-200">
-                          <h4 className="text-xs sm:text-sm font-bold text-[#2A3547]">
-                            {category === 'Tim' ? 'Tim Internal' : 'Vendor / Mitra'}
-                          </h4>
-                          <span className="text-[10px] font-bold text-white bg-brand-accent border border-brand-accent px-2.5 py-0.5 rounded-full">
-                            {assignmentCount} orang
-                          </span>
-                        </div>
-                        {assignmentCount === 0 ? (
-                          <p className="text-xs text-[#5A6A85] italic py-3 text-center bg-[#F8FAFC] rounded-xl border border-dashed border-slate-200">
-                            Belum ada penugasan {category === 'Tim' ? 'tim' : 'vendor'}.
-                          </p>
-                        ) : (
-                          <div className="space-y-3">
-                            {roleGroups.map(([role, members]) => (
-                              <div key={role}>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6A85] mb-1.5">{role}</p>
-                                <div className="space-y-2">
-                                  {members.map(assignment => {
-                                    const teamMember = teamMembers.find(member => member.id === assignment.memberId);
-                                    const matchingPayments = teamProjectPayments.filter(item =>
-                                      item.projectId === selectedProject.id && item.teamMemberId === assignment.memberId,
-                                    );
-                                    const payment = matchingPayments.find(item => item.status === 'Unpaid') ?? matchingPayments[0];
-                                    const isPaid = payment?.status === 'Paid';
-                                    const paymentRecord = isPaid
-                                      ? teamPaymentRecords.find(record => record.projectPaymentIds.includes(payment.id))
-                                      : undefined;
-                                    return (
-                                      <div
-                                        key={assignment.id || assignment.memberId}
-                                        className="flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl bg-[#F8FAFC] border border-slate-200"
-                                      >
-                                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                                          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden shrink-0 bg-brand-accent/10 border border-brand-accent/20 flex items-center justify-center text-sm font-bold text-brand-accent">
-                                            {teamMember?.avatarUrl ? (
-                                              <img src={teamMember.avatarUrl} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" />
-                                            ) : (
-                                              assignment.name?.charAt(0).toUpperCase() || '?'
-                                            )}
-                                          </div>
-                                          <div className="min-w-0 flex-1">
-                                            <p className="team-assignment-name truncate text-[13px] font-bold text-[#2A3547] sm:text-[15px]">{assignment.name}</p>
-                                            {assignment.subJob && (
-                                              <p className="text-[11px] text-[#5A6A85] truncate">{assignment.subJob}</p>
-                                            )}
-                                          </div>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                          <p className="text-xs font-extrabold text-[#2A3547] tabular-nums">
-                                            {formatCurrency(payment?.fee ?? assignment.fee)}
-                                          </p>
-                                          <div className="mt-1 flex items-center justify-end gap-1.5">
-                                            <span
-                                              className={`inline-block text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${
-                                                isPaid
-                                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                  : 'bg-amber-50 text-amber-700 border-amber-200'
-                                              }`}
-                                            >
-                                              {isPaid ? 'Lunas' : 'Belum dibayar'}
-                                            </span>
-                                            {!isPaid && payment && onPayTeamAssignment && teamMember && (
-                                              <button
-                                                type="button"
-                                                onClick={() => {
-                                                  setPaymentToProcess(payment);
-                                                  setPaymentSourceId('');
-                                                }}
-                                                className="rounded-md bg-brand-accent px-2 py-0.5 text-[9px] font-bold text-white transition-colors hover:bg-brand-accent-hover"
-                                              >
-                                                Bayar
-                                              </button>
-                                            )}
-                                            {isPaid && paymentRecord && (
-                                              <button
-                                                type="button"
-                                                onClick={() => setPaymentProofToView(paymentRecord)}
-                                                aria-label={`Lihat bukti pembayaran ${assignment.name}`}
-                                                className="inline-flex items-center gap-1 rounded-md border border-brand-accent/25 bg-brand-accent/5 px-1.5 py-0.5 text-[9px] font-bold text-brand-accent transition-colors hover:bg-brand-accent/10"
-                                              >
-                                                <FileTextIcon className="h-3 w-3" /> Bukti
-                                              </button>
-                                            )}
-                                          </div>
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </>
-          )}
-
           {mobileSectionTab === 'terms' && (
             <section className="pt-3 border-t border-slate-200">
               <PackageTermsDisplay terms={packageTerms} packageName={pkg?.name || selectedProject.packageName} showHeader={false} />
@@ -1370,24 +1014,16 @@ interface EditModeContentProps {
   editFormData: EditFormData;
   section: ProjectEditSection | null;
   profile: Profile;
-  teamMembers: TeamMember[];
-  teamByCategory: Record<string, Record<string, TeamMember[]>>;
-  paidMemberIds: Set<string>;
   isSaving: boolean;
   onFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
   onSubStatusToggle: (name: string, checked: boolean) => void;
-  onTeamChange: (member: TeamMember) => void;
-  onTeamFeeChange: (memberId: string, fee: number) => void;
-  onTeamSubJobChange: (memberId: string, subJob: string) => void;
-  onReplaceTeamMember: (oldMemberId: string, newMember: TeamMember) => void;
   onSave: () => void;
   onCancel: () => void;
 }
 
 const EditModeContent: React.FC<EditModeContentProps> = ({
-  editFormData, section, profile, teamMembers, teamByCategory, paidMemberIds,
-  isSaving, onFormChange, onSubStatusToggle, onTeamChange, onTeamFeeChange,
-  onTeamSubJobChange, onReplaceTeamMember, onSave, onCancel,
+  editFormData, section, profile,
+  isSaving, onFormChange, onSubStatusToggle, onSave, onCancel,
 }) => {
   return (
     <div className="animate-fade-in">
@@ -1423,10 +1059,10 @@ const EditModeContent: React.FC<EditModeContentProps> = ({
           </SectionCard>
         )}
         {section !== 'status' && (
-        <div className={`grid grid-cols-1 gap-4 ${section ? '' : 'lg:grid-cols-2 lg:gap-6'}`}>
+        <div className="grid grid-cols-1 gap-4">
 
           {/* ── LEFT COLUMN ─────────────────────────────────────────────── */}
-          {section !== 'team' && <div className="space-y-4">
+          <div className="space-y-4">
 
             {/* 1 — Informasi Dasar */}
             {(section === null || section === 'info') && <SectionCard title="Informasi Dasar Acara">
@@ -1510,71 +1146,7 @@ const EditModeContent: React.FC<EditModeContentProps> = ({
               <label htmlFor="edit-notes" className={labelCls}>Catatan Acara</label>
               <textarea id="edit-notes" name="notes" value={editFormData.notes} onChange={onFormChange} className={inputCls} placeholder="Catatan penting terkait acara ini..." rows={5} />
             </SectionCard>}
-          </div>}
-
-          {/* ── RIGHT COLUMN ────────────────────────────────────────────── */}
-          {(section === null || section === 'team') && <div className="space-y-4">
-            {(['Tim', 'Vendor'] as const).map(category => (
-              <SectionCard key={category} title={category === 'Tim' ? 'Tim Internal' : 'Vendor / Mitra'}>
-                <div className="space-y-4">
-                  {Object.entries(teamByCategory[category] || {}).length === 0 && (
-                    <p className="text-xs text-[#5A6A85] italic text-center py-3 bg-[#F8FAFC] rounded-xl border border-dashed border-slate-200">
-                      Belum ada {category === 'Tim' ? 'anggota tim' : 'vendor'} terdaftar.
-                    </p>
-                  )}
-                  {Object.entries(teamByCategory[category] || {}).map(([role, members]) => (
-                    <div key={role} className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <p className="text-[10px] font-bold text-[#5A6A85] uppercase tracking-wider">{role}</p>
-                        <div className="h-px flex-grow bg-slate-200" />
-                      </div>
-                      {(members as TeamMember[]).map(member => {
-                        const assignedMember = editFormData.team.find(t => t.memberId === member.id);
-                        const isSelected = !!assignedMember;
-                        const isPaid = paidMemberIds.has(member.id);
-                        return (
-                          <div key={member.id} className={`p-3 rounded-xl transition-all ${isSelected ? 'bg-brand-accent/10 border-2 border-brand-accent' : 'bg-[#F8FAFC] border border-slate-200 hover:border-brand-accent/40'}`}>
-                            <label className="flex items-center gap-2.5 sm:gap-3 cursor-pointer">
-                              <input type="checkbox" checked={isSelected} onChange={() => onTeamChange(member)} className="h-4 w-4 text-brand-accent rounded border-slate-300 focus:ring-brand-accent/40 flex-shrink-0" />
-                              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden shrink-0 bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-brand-accent">
-                                {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" /> : member.name?.charAt(0).toUpperCase() || '?'}
-                              </div>
-                              <div className="flex-grow min-w-0">
-                                <p className="text-xs sm:text-sm font-bold text-[#2A3547] truncate">{member.name}</p>
-                                {isSelected && <p className="text-[10px] text-[#5A6A85] mt-0.5">Pembayaran standar: {formatCurrency(member.standardFee)}</p>}
-                              </div>
-                            </label>
-                            {isSelected && (
-                              <div className="mt-3 pt-3 border-t border-slate-200 space-y-3">
-                                <div>
-                                  <label className={labelCls}>Biaya per Acara</label>
-                                  <input type="number" value={assignedMember!.fee} onChange={e => onTeamFeeChange(member.id, Number(e.target.value))} disabled={isPaid} className={`${inputCls} text-right font-mono ${isPaid ? 'opacity-50 cursor-not-allowed' : ''}`} placeholder="0" />
-                                  {isPaid && <p className="text-[10px] text-amber-600 mt-1">Sudah dibayar — tidak dapat diubah</p>}
-                                </div>
-                                <div>
-                                  <label className={labelCls}>Keterangan Tugas</label>
-                                  <input type="text" value={assignedMember!.subJob || ''} onChange={e => onTeamSubJobChange(member.id, e.target.value)} className={inputCls} placeholder="Contoh: Leader, Drone Operator..." />
-                                </div>
-                                <div>
-                                  <label className={labelCls}>Ganti Personil / Freelance</label>
-                                  <select value="" onChange={e => { const m = teamMembers.find(tm => tm.id === e.target.value); if (m) onReplaceTeamMember(member.id, m); }} className={`${inputCls} cursor-pointer`}>
-                                    <option value="">— Tetap {member.name} (atau pilih pengganti) —</option>
-                                    {teamMembers.filter(tm => tm.id !== member.id).map(tm => (
-                                      <option key={tm.id} value={tm.id}>Ganti ke: {tm.name} ({tm.role || 'Tim'})</option>
-                                    ))}
-                                  </select>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              </SectionCard>
-            ))}
-          </div>}
+          </div>
         </div>
         )}
       </div>

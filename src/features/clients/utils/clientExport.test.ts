@@ -43,7 +43,6 @@ const buildProject = (overrides: Record<string, unknown>): Record<string, unknow
     paymentStatus: 'DP Terbayar',
     progress: 25,
     status: 'Persiapan',
-    team: [],
     location: 'Jakarta',
     address: 'Jl. Venue No. 1',
     ...overrides,
@@ -80,7 +79,6 @@ const projectOne = buildProject({
     status: 'Persiapan',
     durationSelection: '6 Jam',
     addOns: [{ id: 'addon-1', name: 'Album Exclusive', price: 500000 }],
-    team: [{ memberId: 'member-1', name: 'Ayu', role: 'Fotografer', fee: 1000000, subJob: 'Foto Utama' }],
     dpProofUrl: 'https://example.com/dp.jpg',
 });
 
@@ -135,35 +133,20 @@ const transactions = [
     },
 ];
 
-const teamProjectPayments = [
-    {
-        id: 'team-payment-1',
-        projectId: 'project-1',
-        teamMemberId: 'member-1',
-        teamMemberName: 'Ayu',
-        role: 'Fotografer',
-        date: '2026-11-20',
-        status: 'Unpaid',
-        fee: 1000000,
-    },
-];
-
 const buildWorkbook = () => buildClientExportWorkbook(
     [clientWithTwoProjects],
     transactions as never,
-    teamProjectPayments as never,
-    { companyName: 'Vena Pictures' },
+    { companyName: 'Masa Poto' },
 );
 
 describe('clientExport', () => {
-    it('membentuk 5 sheet dengan urutan yang benar', () => {
+    it('membentuk 4 sheet dengan urutan yang benar', () => {
         const workbook = buildWorkbook();
         expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual([
             'Ringkasan',
             'Pengantin & Acara Pernikahan',
             'Riwayat Pembayaran',
             'Pengeluaran Proyek',
-            'Tim & Honor',
         ]);
     });
 
@@ -217,21 +200,13 @@ describe('clientExport', () => {
         expect(cellValue(sheet, 3, 'Bukti Pembayaran')).toBe('https://example.com/dp.jpg');
     });
 
-    it('menampilkan pengeluaran proyek dan honor tim tanpa duplikasi', () => {
+    it('menampilkan pengeluaran proyek tanpa duplikasi', () => {
         const workbook = buildWorkbook();
         const expenseSheet = workbook.getWorksheet('Pengeluaran Proyek')!;
-        const teamSheet = workbook.getWorksheet('Tim & Honor')!;
 
         expect(expenseSheet.rowCount).toBe(2);
         expect(cellValue(expenseSheet, 2, 'ID Pengeluaran')).toBe('expense-1');
         expect(cellValue(expenseSheet, 2, 'Nominal Pengeluaran')).toBe(750000);
-
-        expect(teamSheet.rowCount).toBe(2); // 1 anggota tim, tidak digandakan
-        expect(cellValue(teamSheet, 2, 'Nama Anggota Tim')).toBe('Ayu');
-        expect(cellValue(teamSheet, 2, 'Total Honor')).toBe(1000000);
-        expect(cellValue(teamSheet, 2, 'Honor yang Sudah Dibayar')).toBe(0);
-        expect(cellValue(teamSheet, 2, 'Sisa Honor')).toBe(1000000);
-        expect(cellValue(teamSheet, 2, 'Status Pembayaran Honor')).toBe('Belum Dibayar');
     });
 
     it('menjaga konsistensi angka ringkasan dengan sheet detail', () => {
@@ -251,8 +226,7 @@ describe('clientExport', () => {
         expect(summaryValue(workbook, 'Total sisa tagihan')).toBe(detailRemaining);
         expect(summaryValue(workbook, 'Total sisa tagihan')).toBe(6000000);
         expect(summaryValue(workbook, 'Total pengeluaran proyek')).toBe(750000);
-        expect(summaryValue(workbook, 'Total honor tim')).toBe(1000000);
-        // Saldo bersih = pembayaran masuk - pengeluaran proyek (honor tim tidak dicampur)
+        // Saldo bersih = pembayaran masuk - pengeluaran proyek
         expect(summaryValue(workbook, 'Saldo bersih (pembayaran masuk - pengeluaran proyek)')).toBe(10250000);
         expect(summaryValue(workbook, 'Proyek selesai')).toBe(1);
         expect(summaryValue(workbook, 'Proyek berjalan')).toBe(1);
@@ -284,14 +258,12 @@ describe('clientExport', () => {
 
     it('menampilkan informasi pada sheet kosong dan tetap menyediakan header', () => {
         const emptyClient = buildClient({ id: 'client-2', name: 'Klien Tanpa Proyek', projects: [] });
-        const workbook = buildClientExportWorkbook([emptyClient], [], [], { companyName: 'Vena Pictures' });
+        const workbook = buildClientExportWorkbook([emptyClient], [], { companyName: 'Masa Poto' });
         const expenseSheet = workbook.getWorksheet('Pengeluaran Proyek')!;
-        const teamSheet = workbook.getWorksheet('Tim & Honor')!;
         const eventSheet = workbook.getWorksheet('Pengantin & Acara Pernikahan')!;
 
         expect(expenseSheet.rowCount).toBe(2);
         expect(String(expenseSheet.getCell('A2').value)).toContain('Belum terdapat');
-        expect(String(teamSheet.getCell('A2').value)).toContain('Belum terdapat');
         // Klien tanpa proyek tetap muncul agar tidak kehilangan data
         expect(eventSheet.rowCount).toBe(2);
         expect(cellValue(eventSheet, 2, 'ID Klien')).toBe('client-2');
@@ -301,12 +273,11 @@ describe('clientExport', () => {
         const payloads = buildClientExportCsvPayloads(
             [clientWithTwoProjects],
             transactions as never,
-            teamProjectPayments as never,
-            { companyName: 'Vena Pictures' },
+            { companyName: 'Masa Poto' },
         );
 
         expect(payloads.map((payload) => payload.category)).toEqual([...CLIENT_EXPORT_CSV_CATEGORIES]);
-        expect(payloads).toHaveLength(4);
+        expect(payloads).toHaveLength(3);
 
         const paymentCsv = payloads.find((payload) => payload.category === 'Riwayat Pembayaran')!;
         expect(paymentCsv.headers).toContain('Nominal Pembayaran');
@@ -330,7 +301,6 @@ describe('clientExport', () => {
         const workbook = buildClientExportWorkbook(
             [scopedClient],
             transactions as never,
-            teamProjectPayments as never,
             { companyName: 'Vendor A' },
         );
         const paymentSheet = workbook.getWorksheet('Riwayat Pembayaran')!;

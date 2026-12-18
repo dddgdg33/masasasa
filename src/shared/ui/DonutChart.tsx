@@ -40,7 +40,7 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                         fill="transparent"
                         stroke="currentColor"
                         strokeWidth="3.5"
-                        className="text-[#EAEFF4] opacity-50"
+                        className="text-brand-border opacity-50"
                     />
                     {/* Data segments */}
                     {data.map((item, index) => {
@@ -55,7 +55,7 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                                 strokeWidth={isHovered ? "4.5" : "3.5"}
                                 strokeDasharray={`${percentage} ${100 - percentage}`}
                                 strokeDashoffset={-accumulatedPercentage}
-                                className="transition-all duration-300 cursor-pointer"
+                                className="transition-[stroke-width,opacity] duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
                                 style={{ 
                                     filter: isHovered ? 'drop-shadow(0 0 4px rgba(0,0,0,0.1))' : 'none',
                                     opacity: hoveredIndex !== null && !isHovered ? 0.3 : 1
@@ -70,8 +70,8 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                 </svg>
                 {/* Center text */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <p className="text-[10px] text-[#5A6A85] uppercase tracking-wider font-bold">Total</p>
-                    <p className="text-sm md:text-lg font-black text-[#2A3547]">
+                    <p className="text-[10px] text-brand-text-secondary uppercase tracking-wider font-bold">Total</p>
+                    <p className="text-sm md:text-lg font-black text-brand-text-primary">
                         {data.length}
                     </p>
                 </div>
@@ -87,8 +87,8 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                             key={item.label} 
                             className={`
                                 flex items-center justify-between gap-3 p-2.5 rounded-xl
-                                transition-all duration-200 cursor-pointer
-                                ${isHovered ? 'bg-[#F4F6F9] shadow-sm' : 'hover:bg-[#F4F6F9]/50'}
+                                transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer
+                                ${isHovered ? 'bg-brand-bg shadow-sm' : 'hover:bg-brand-bg/50'}
                             `}
                             onMouseEnter={() => setHoveredIndex(index)}
                             onMouseLeave={() => setHoveredIndex(null)}
@@ -102,11 +102,11 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                                         backgroundColor: item.color
                                     }}
                                 ></span>
-                                <span className="text-[#5A6A85] truncate text-xs font-medium">{item.label}</span>
+                                <span className="text-brand-text-secondary truncate text-xs font-medium">{item.label}</span>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
                                 {showValues && (
-                                    <span className="text-[#2A3547] font-semibold text-xs">
+                                    <span className="text-brand-text-primary font-semibold text-xs">
                                         {typeof item.value === 'number' && item.value > 1000 
                                             ? formatCurrency(item.value) 
                                             : item.value}
@@ -114,7 +114,7 @@ const DonutChart: React.FC<DonutChartProps> = React.memo(({ data, className = ''
                                 )}
                                 <span className={`
                                     font-bold text-[10px] px-2 py-0.5 rounded-md
-                                    ${isHovered ? 'grad-brand text-white' : 'text-[#2A3547] bg-[#F4F6F9]'}
+                                    ${isHovered ? 'grad-brand text-white' : 'text-brand-text-primary bg-brand-bg'}
                                 `}>
                                     {percentage}%
                                 </span>

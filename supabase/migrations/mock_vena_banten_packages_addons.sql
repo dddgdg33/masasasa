@@ -1,4 +1,4 @@
--- Mock packages and add-ons for Vena Pictures (Banten).
+-- Mock packages and add-ons for Masa Poto (Banten).
 -- Prices are stored in rupiah, not in millions.
 -- Safe to rerun: only rows with these fixed IDs are inserted or updated.
 

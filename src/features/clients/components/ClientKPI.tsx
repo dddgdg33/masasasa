@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     Client, Lead, Project, ClientStatus, ClientFeedback,
-    SatisfactionLevel, LeadStatus, ViewType, ClientType, TeamMember,
-    Package, TeamProjectPayment, TeamPaymentRecord, Transaction, TransactionType, PaymentStatus, Profile
+    SatisfactionLevel, LeadStatus, ViewType, ClientType,
+    Package, Transaction, TransactionType, PaymentStatus, Profile
 } from '../../../types';
 import {
     downloadReportPdf,
@@ -245,10 +245,7 @@ interface ClientReportsProps {
     setFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
     showNotification: (message: string) => void;
     handleNavigation?: (view: ViewType, action?: any) => void;
-    teamMembers?: TeamMember[];
     packages?: Package[];
-    teamProjectPayments?: TeamProjectPayment[];
-    teamPaymentRecords?: TeamPaymentRecord[];
     transactions?: Transaction[];
     profile?: Profile | null;
 }
@@ -270,16 +267,16 @@ const SatisfactionBadge: React.FC<{ satisfaction: SatisfactionLevel }> = ({ sati
 
 const ClientReports: React.FC<ClientReportsProps> = ({
     clients, leads, projects, feedback, setFeedback, showNotification, handleNavigation,
-    teamMembers = [], packages = [], transactions = [], profile = null
+    packages = [], transactions = [], profile = null
 }) => {
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
     const [isShareModalOpen, setIsShareModalOpen] = useState(false);
     const [manualFeedbackForm, setManualFeedbackForm] = useState(emptyFeedbackForm);
     const [activeStatModal, setActiveStatModal] = useState<
-        'total' | 'active' | 'direct-vendor' | 'top-cities' | 'top-packages' | 'top-team' | 'lead-conversion' |
+        'total' | 'active' | 'direct-vendor' | 'top-cities' | 'top-packages' | 'lead-conversion' |
         'very-satisfied' | 'satisfied' | 'neutral' | 'unsatisfied' | null
     >(null);
-    const [activeReportTab, setActiveReportTab] = useState<'tipe' | 'daerah' | 'paket' | 'tim' | 'leads'>('tipe');
+    const [activeReportTab, setActiveReportTab] = useState<'tipe' | 'daerah' | 'paket' | 'leads'>('tipe');
     const [clientTypeFilter, setClientTypeFilter] = useState<'all' | 'direct' | 'vendor'>('all');
     const [cityFilter, setCityFilter] = useState<string>('all');
     const [packageFilter] = useState<string>('all');
@@ -694,69 +691,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
         name: 'Belum Ada Paket', category: '-', region: '-', pricelistPrice: 0, orderCount: 0, totalOmzet: 0, avgRealizedPrice: 0, revenueContribution: 0, projects: []
     };
 
-    // ── 4. Kinerja Tim: Job Terbanyak & Pembayaran Terbanyak ──
-    const teamStats = useMemo(() => {
-        const memberMap: Record<string, {
-            id: string;
-            name: string;
-            role: string;
-            category: 'Tim' | 'Karyawan' | 'Vendor';
-            jobCount: number;
-            totalFee: number;
-            paidFee: number;
-            unpaidFee: number;
-            projects: { project: Project; fee: number; role: string }[];
-        }> = {};
-
-        (teamMembers || []).forEach(tm => {
-            memberMap[tm.name.toLowerCase().trim()] = {
-                id: tm.id,
-                name: tm.name,
-                role: tm.role || 'Crew',
-                category: tm.category || 'Tim',
-                jobCount: 0,
-                totalFee: 0,
-                paidFee: 0,
-                unpaidFee: 0,
-                projects: []
-            };
-        });
-
-        filteredProjects.forEach(p => {
-            if (p.team && Array.isArray(p.team)) {
-                p.team.forEach(assigned => {
-                    const key = assigned.name.toLowerCase().trim();
-                    if (!memberMap[key]) {
-                        memberMap[key] = {
-                            id: assigned.memberId || generateUUID(),
-                            name: assigned.name,
-                            role: assigned.role || 'Crew',
-                            category: 'Tim',
-                            jobCount: 0,
-                            totalFee: 0,
-                            paidFee: 0,
-                            unpaidFee: 0,
-                            projects: []
-                        };
-                    }
-                    const fee = Number(assigned.fee) || 0;
-                    memberMap[key].jobCount += 1;
-                    memberMap[key].totalFee += fee;
-
-                    const isPaid = p.paymentStatus === PaymentStatus.LUNAS;
-                    if (isPaid) {
-                        memberMap[key].paidFee += fee;
-                    } else {
-                        memberMap[key].unpaidFee += fee;
-                    }
-                    memberMap[key].projects.push({ project: p, fee, role: assigned.role || memberMap[key].role });
-                });
-            }
-        });
-
-        return Object.values(memberMap).filter(item => item.jobCount > 0);
-    }, [teamMembers, filteredProjects]);
-
     const cityTableTotals = cityStats.reduce((totals, city) => ({
         clients: totals.clients + city.clientCount,
         leads: totals.leads + city.leadCount,
@@ -769,13 +703,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
         orders: totals.orders + pkg.orderCount,
         revenue: totals.revenue + pkg.totalOmzet,
     }), { pricelist: 0, orders: 0, revenue: 0 });
-
-    const teamTableTotals = teamStats.reduce((totals, member) => ({
-        jobs: totals.jobs + member.jobCount,
-        fees: totals.fees + member.totalFee,
-        paid: totals.paid + member.paidFee,
-        unpaid: totals.unpaid + member.unpaidFee,
-    }), { jobs: 0, fees: 0, paid: 0, unpaid: 0 });
 
     const projectClientIds = useMemo(
         () => new Map(filteredProjects.map(project => [project.id, project.clientId])),
@@ -845,18 +772,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
             netProfit: totals.netProfit + projectValue - transactionTotals.expense,
         };
     }, { projectValue: 0, expense: 0, netProfit: 0 });
-
-    const topTeamJob = useMemo(() => {
-        return [...teamStats].sort((a, b) => b.jobCount - a.jobCount)[0] || {
-            id: '', name: 'Belum Ada', jobCount: 0, totalFee: 0, role: '-', category: 'Tim' as const, paidFee: 0, unpaidFee: 0, projects: []
-        };
-    }, [teamStats]);
-
-    const topTeamPayment = useMemo(() => {
-        return [...teamStats].sort((a, b) => b.totalFee - a.totalFee)[0] || {
-            id: '', name: 'Belum Ada', jobCount: 0, totalFee: 0, role: '-', category: 'Tim' as const, paidFee: 0, unpaidFee: 0, projects: []
-        };
-    }, [teamStats]);
 
     // ── 5. Leads & Konversi ke Pengantin ──
     const leadConversionStats = useMemo(() => {
@@ -1125,37 +1040,7 @@ const ClientReports: React.FC<ClientReportsProps> = ({
                     emptyText: 'Belum ada data paket dan pricelist.',
                 },
                 {
-                    title: '5. Performa Tim & Pembayaran Honor',
-                    columns: [
-                        { header: 'No', width: 0.4, align: 'right' },
-                        { header: 'Nama Anggota Tim', width: 1.6 },
-                        { header: 'Peran / Posisi', width: 1.4 },
-                        { header: 'Jumlah Job', width: 0.9, align: 'right' },
-                        { header: 'Total Honor', width: 1.4, isCurrency: true },
-                        { header: 'Terbayar', width: 1.4, isCurrency: true, tone: 'positive' },
-                        { header: 'Sisa Belum Bayar', width: 1.4, isCurrency: true, tone: 'negative' },
-                    ],
-                    rows: teamStats.map((member, index) => [
-                        index + 1,
-                        member.name,
-                        `${member.role} (${member.category})`,
-                        `${member.jobCount} job`,
-                        member.totalFee,
-                        member.paidFee,
-                        member.unpaidFee,
-                    ]).concat([[
-                        '',
-                        'TOTAL',
-                        '',
-                        `${teamTableTotals.jobs} job`,
-                        teamTableTotals.fees,
-                        teamTableTotals.paid,
-                        teamTableTotals.unpaid,
-                    ]]),
-                    emptyText: 'Belum ada penugasan tim pada periode ini.',
-                },
-                {
-                    title: '6. Efektivitas Channel Promosi',
+                    title: '5. Efektivitas Channel Promosi',
                     columns: [
                         { header: 'Channel', width: 2 },
                         { header: 'Total Calon', width: 1, align: 'right' },
@@ -1292,7 +1177,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
         'direct-vendor': 'Rekap Pengantin Langsung vs Vendor',
         'top-cities': 'Rekap Pengantin Berdasarkan Daerah & Kota',
         'top-packages': 'Rekap Pilihan Paket Layanan & Pricelist',
-        'top-team': 'Rekap Kinerja Job & Pembayaran Tim',
         'lead-conversion': 'Rekap Leads & Konversi Menjadi Pengantin',
         'very-satisfied': 'Masukan: Sangat Puas',
         satisfied: 'Masukan: Puas',
@@ -1454,47 +1338,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
                                     <td className="p-3 text-center tabular-nums whitespace-nowrap">{packageTableTotals.orders}x</td>
                                     <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(packageTableTotals.revenue)}</td>
                                     <td className="p-3 text-right tabular-nums whitespace-nowrap">{totalRevenue > 0 ? `${((packageTableTotals.revenue / totalRevenue) * 100).toFixed(1)}%` : '-'}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            );
-        } else if (activeStatModal === 'top-team') {
-            modalContent = (
-                <div className="space-y-3">
-                    <p className="text-xs text-brand-text-secondary">Kinerja anggota tim fotografi, videografi, dan kru dengan jumlah job dan total pembayaran honor terbanyak.</p>
-                    <div className="overflow-x-auto rounded-xl border border-brand-border/50">
-                        <table className="w-full text-sm">
-                            <thead className="bg-brand-bg/80 text-xs text-brand-text-secondary">
-                                <tr>
-                                    <th className="p-3 text-center w-10">#</th>
-                                    <th className="p-3 text-left">Nama Kru / Tim</th>
-                                    <th className="p-3 text-left">Role & Kategori</th>
-                                    <th className="p-3 text-center">Jumlah Job</th>
-                                    <th className="p-3 text-right">Total Honor</th>
-                                    <th className="p-3 text-right">Terbayar</th>
-                                    <th className="p-3 text-right">Sisa Belum Bayar</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-brand-border/30 text-xs">
-                                {teamStats.map((member, idx) => (
-                                    <tr key={member.name} className="hover:bg-brand-bg/40">
-                                        <td className="p-3 text-center font-bold text-brand-text-secondary">{idx + 1}</td>
-                                        <td className="p-3 font-semibold whitespace-nowrap text-brand-text-light">{member.name}</td>
-                                        <td className="p-3 text-brand-text-secondary">{member.role} ({member.category})</td>
-                                        <td className="p-3 text-center font-bold text-brand-text-primary tabular-nums">{member.jobCount} job</td>
-                                        <td className="p-3 text-right font-bold text-brand-accent tabular-nums">{formatCurrency(member.totalFee)}</td>
-                                        <td className="p-3 text-right text-emerald-600 font-semibold tabular-nums">{formatCurrency(member.paidFee)}</td>
-                                        <td className="p-3 text-right text-amber-600 font-semibold tabular-nums">{formatCurrency(member.unpaidFee)}</td>
-                                    </tr>
-                                ))}
-                                <tr className="border-t-2 border-brand-accent bg-brand-bg font-bold text-brand-text-primary">
-                                    <td colSpan={3} className="p-3">TOTAL</td>
-                                    <td className="p-3 text-center tabular-nums whitespace-nowrap">{teamTableTotals.jobs} job</td>
-                                    <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.fees)}</td>
-                                    <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.paid)}</td>
-                                    <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.unpaid)}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1665,12 +1508,6 @@ const ClientReports: React.FC<ClientReportsProps> = ({
                     className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${activeReportTab === 'paket' ? 'bg-brand-surface text-brand-text-light shadow-sm border border-brand-border/60' : 'text-brand-text-secondary hover:text-brand-text-primary'}`}
                 >
                     Paket & Pricelist ({packageStats.length})
-                </button>
-                <button
-                    onClick={() => setActiveReportTab('tim')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 ${activeReportTab === 'tim' ? 'bg-brand-surface text-brand-text-light shadow-sm border border-brand-border/60' : 'text-brand-text-secondary hover:text-brand-text-primary'}`}
-                >
-                    Performa Tim ({teamStats.length})
                 </button>
                 <button
                     onClick={() => setActiveReportTab('leads')}
@@ -2229,116 +2066,7 @@ const ClientReports: React.FC<ClientReportsProps> = ({
                 </div>
             )}
 
-            {/* ── VIEW 4: REKAP PERFORMA TIM ── */}
-            {activeReportTab === 'tim' && (
-                <div className="space-y-4 widget-animate">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-brand-surface rounded-2xl border border-brand-border">
-                        <div>
-                            <h3 className="text-base font-bold text-brand-text-light flex items-center gap-2">
-                                <BriefcaseIcon className="w-5 h-5 text-brand-accent" />
-                                Rekap & Data: Kinerja & Pembayaran Honor Tim
-                            </h3>
-                            <p className="text-xs text-brand-text-secondary mt-0.5">
-                                Monitoring beban job kru fotografer/videografer, honor yang telah dibayarkan, dan sisa honor tertunda.
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold px-3 py-1.5 bg-brand-bg rounded-lg border border-brand-border/60 text-brand-text-secondary">
-                                {teamStats.length} Anggota Tim Bertugas
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div className="p-4 bg-brand-surface border border-brand-border rounded-2xl">
-                            <p className="text-xs font-semibold text-brand-text-secondary">Job Terbanyak</p>
-                            <p className="text-lg font-bold text-brand-text-light mt-1 truncate">{topTeamJob.name}</p>
-                            <p className="text-xs text-brand-accent font-semibold mt-1">{topTeamJob.jobCount} job dikerjakan</p>
-                            <p className="text-[11px] text-brand-text-secondary mt-0.5">Role: {topTeamJob.role}</p>
-                        </div>
-                        <div className="p-4 bg-brand-surface border border-brand-border rounded-2xl">
-                            <p className="text-xs font-semibold text-brand-text-secondary">Honor Terbanyak</p>
-                            <p className="text-lg font-bold text-brand-text-light mt-1 truncate">{topTeamPayment.name}</p>
-                            <p className="text-xs text-emerald-600 font-semibold mt-1">Total: {formatCurrency(topTeamPayment.totalFee)}</p>
-                            <p className="text-[11px] text-brand-text-secondary mt-0.5">Terbayar: {formatCurrency(topTeamPayment.paidFee)}</p>
-                        </div>
-                        <div className="p-4 bg-emerald-600 text-white rounded-2xl">
-                            <p className="text-xs font-semibold text-white">Total Honor Terbayar</p>
-                            <p className="text-lg font-bold text-white mt-1">
-                                {formatCurrency(teamStats.reduce((sum, t) => sum + t.paidFee, 0))}
-                            </p>
-                            <p className="text-xs text-white/85 mt-1">Honor lunas</p>
-                        </div>
-                        <div className="p-4 bg-amber-500 text-slate-950 rounded-2xl">
-                            <p className="text-xs font-semibold text-slate-900">Sisa Honor Belum Bayar</p>
-                            <p className="text-lg font-bold text-slate-950 mt-1">
-                                {formatCurrency(teamStats.reduce((sum, t) => sum + t.unpaidFee, 0))}
-                            </p>
-                            <p className="text-xs text-slate-900/80 mt-1">Menunggu pelunasan acara</p>
-                        </div>
-                    </div>
-
-                    <div className="bg-brand-surface rounded-2xl border border-brand-border overflow-hidden">
-                        <div className="p-4 border-b border-brand-border flex items-center justify-between gap-3">
-                            <h4 className="text-sm font-bold text-brand-text-light">
-                                Tabel Performa & Pembayaran Honor Kru
-                            </h4>
-                            <span className="text-xs text-brand-text-secondary whitespace-nowrap">{teamStats.length} kru terdata</span>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="report-table w-full min-w-[900px] text-left text-xs">
-                                <thead className="sticky top-0 z-10 bg-brand-accent text-white">
-                                    <tr>
-                                        <th className="p-3 text-center w-12 whitespace-nowrap">#</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap">Nama Anggota Tim</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap">Peran / Posisi</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap text-center">Jumlah Job</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap text-right">Total Honor</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap text-right">Terbayar</th>
-                                        <th className="p-3 font-semibold whitespace-nowrap text-right">Sisa Belum Bayar</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-brand-border/50">
-                                    {teamStats.map((member, idx) => (
-                                        <tr key={member.name} className="odd:bg-brand-surface even:bg-brand-bg/40 hover:bg-brand-accent/10 transition-colors align-top">
-                                            <td className="p-3 text-center font-bold text-brand-text-secondary">{idx + 1}</td>
-                                            <td className="p-3 font-bold text-brand-text-light">
-                                                <span className="flex items-center gap-2">
-                                                    <BriefcaseIcon className="w-3.5 h-3.5 shrink-0 text-brand-accent" />
-                                                    {member.name}
-                                                </span>
-                                            </td>
-                                            <td className="p-3 text-brand-text-secondary">{member.role} ({member.category})</td>
-                                            <td className="p-3 text-center font-bold text-brand-text-primary tabular-nums whitespace-nowrap">{member.jobCount} job</td>
-                                            <td className="p-3 text-right font-bold text-brand-accent tabular-nums whitespace-nowrap">{formatCurrency(member.totalFee)}</td>
-                                            <td className="p-3 text-right text-emerald-700 font-semibold tabular-nums whitespace-nowrap">{formatCurrency(member.paidFee)}</td>
-                                            <td className="p-3 text-right text-amber-700 font-semibold tabular-nums whitespace-nowrap">{formatCurrency(member.unpaidFee)}</td>
-                                        </tr>
-                                    ))}
-                                    {teamStats.length === 0 && (
-                                        <tr>
-                                            <td colSpan={7} className="p-8 text-center text-brand-text-secondary">
-                                                Belum ada penugasan tim pada proyek pernikahan dalam periode ini.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                                <tfoot>
-                                    <tr className="border-t-2 border-brand-accent bg-brand-bg font-bold text-brand-text-primary">
-                                        <td colSpan={3} className="p-3">TOTAL</td>
-                                        <td className="p-3 text-center tabular-nums whitespace-nowrap">{teamTableTotals.jobs} job</td>
-                                        <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.fees)}</td>
-                                        <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.paid)}</td>
-                                        <td className="p-3 text-right tabular-nums whitespace-nowrap">{formatCurrency(teamTableTotals.unpaid)}</td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ── VIEW 5: REKAP LEADS & KONVERSI ── */}
+            {/* ── VIEW 4: REKAP LEADS & KONVERSI ── */}
             {activeReportTab === 'leads' && (
                 <div className="space-y-4 widget-animate">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-brand-surface rounded-2xl border border-brand-border">

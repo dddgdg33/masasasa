@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Client, Project, ClientFeedback, SatisfactionLevel, Transaction,
   Profile, Package, SubStatusConfig, TransactionType, ClientPortalProps,
-  ProjectStatusConfig, TeamMember,
+  ProjectStatusConfig,
 } from '../../../types';
 import {
   FolderKanbanIcon, ClockIcon, StarIcon, FileTextIcon, HomeIcon,
@@ -27,7 +27,6 @@ import PackageTermsDisplay from '../../packages/components/PackageTermsDisplay';
 import { getPackageTerms } from '../../packages/packageTerms';
 import WorkflowDisplay from '../../packages/components/WorkflowDisplay';
 import { getWorkflows } from '../../packages/workflows';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -175,10 +174,8 @@ const PORTAL_STYLES = `
 
 const ClientPortal: React.FC<ClientPortalProps> = ({
   accessId, clients = [], projects = [], transactions = [], setClientFeedback,
-  showNotification, userProfile, packages = [], teamMembers = [],
+  showNotification, userProfile, packages = [],
 }) => {
-  const uiTextOverrides = useUiTextOverrides();
-  const portalText = (key: string, fallback: string) => customizeUiText(`portal.client.${key}`, fallback, uiTextOverrides);
   const profile = userProfile || {} as Profile;
   const [fetchedClient, setFetchedClient] = useState<Client | null>(null);
   const [fetchedProjects, setFetchedProjects] = useState<Project[]>([]);
@@ -257,14 +254,14 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
   }
 
   const tabs = [
-    ...(!isVendorClient ? [{ key: 'beranda', label: portalText('tab.home', 'Beranda'), active: 'tab-active-mono' }] : []),
-    { key: 'proyek', label: portalText('tab.events', 'Acara Saya'), active: 'tab-active-mono' },
-    { key: 'meeting', label: portalText('tab.meetings', 'Jadwal Meeting'), active: 'tab-active-mono' },
-    { key: 'dokumen', label: portalText('tab.files', 'Link File'), active: 'tab-active-mono' },
-    ...(!isVendorClient ? [{ key: 'keuangan', label: portalText('tab.invoice', 'Invoice'), active: 'tab-active-mono' }] : []),
-    ...(!isVendorClient ? [{ key: 'syarat-paket', label: portalText('tab.terms', 'Syarat & Ketentuan'), active: 'tab-active-mono' }] : []),
-    ...(!isVendorClient ? [{ key: 'workflow', label: portalText('tab.workflow', 'Workflow'), active: 'tab-active-mono' }] : []),
-    { key: 'testimoni', label: portalText('tab.feedback', 'Testimoni'), active: 'tab-active-mono' },
+    ...(!isVendorClient ? [{ key: 'beranda', label: 'Beranda', active: 'tab-active-mono' }] : []),
+    { key: 'proyek', label: 'Acara Saya', active: 'tab-active-mono' },
+    { key: 'meeting', label: 'Jadwal Meeting', active: 'tab-active-mono' },
+    { key: 'dokumen', label: 'Link File', active: 'tab-active-mono' },
+    ...(!isVendorClient ? [{ key: 'keuangan', label: 'Invoice', active: 'tab-active-mono' }] : []),
+    ...(!isVendorClient ? [{ key: 'syarat-paket', label: 'Syarat & Ketentuan', active: 'tab-active-mono' }] : []),
+    ...(!isVendorClient ? [{ key: 'workflow', label: 'Workflow', active: 'tab-active-mono' }] : []),
+    { key: 'testimoni', label: 'Testimoni', active: 'tab-active-mono' },
   ];
 
   return (
@@ -301,7 +298,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
               <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
                 Halo, <span className="text-zinc-300">{(client.name || 'Pengantin').split(/[\s&]/)[0]}!</span>
               </h1>
-              <p className="text-white/85 text-sm mt-1 font-medium">{portalText('welcome', 'Selamat datang di portal pernikahan Anda')}</p>
+              <p className="text-white/85 text-sm mt-1 font-medium">Selamat datang di portal pernikahan Anda</p>
 
               <div className="mt-3 sm:mt-4 flex flex-wrap gap-2">
                 {clientProjects.length > 0 && (
@@ -363,7 +360,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
       ══════════════════════════════════════════════════════════════════ */}
       <div className="portal-tab-content max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'beranda' && !isVendorClient && <DashboardTab client={client} projects={clientProjects} profile={profile} packages={packages} />}
-        {activeTab === 'proyek' && <ProjectsTab projects={clientProjects} profile={profile} teamMembers={teamMembers} />}
+        {activeTab === 'proyek' && <ProjectsTab projects={clientProjects} profile={profile} />}
         {activeTab === 'meeting' && <MeetingsTab projects={clientProjects} />}
         {activeTab === 'dokumen' && <GalleryTab projects={clientProjects} packages={packages} />}
         {activeTab === 'keuangan' && !isVendorClient && <FinanceTab projects={clientProjects} transactions={transactions} profile={profile} packages={packages} client={client} onViewDocument={setViewingDocument} />}
@@ -686,13 +683,10 @@ const DashboardTab: React.FC<{
 // ─── Projects Tab ─────────────────────────────────────────────────────────────
 
 const ProjectsTab: React.FC<{
-  projects: Project[]; profile: Profile; teamMembers: TeamMember[];
-}> = ({ projects = [], profile, teamMembers = [] }) => {
+  projects: Project[]; profile: Profile;
+}> = ({ projects = [], profile }) => {
   const safeProjects = projects || [];
-  const safeMembers = teamMembers || [];
   const safeStatusConfig = profile?.projectStatusConfig || [];
-  const uiTextOverrides = useUiTextOverrides();
-  const portalText = (key: string, fallback: string) => customizeUiText(`portal.client.${key}`, fallback, uiTextOverrides);
 
   const [selectedId, setSelectedId] = useState<string | null>(safeProjects[0]?.id || null);
 
@@ -702,18 +696,6 @@ const ProjectsTab: React.FC<{
 
   const selectedProject = useMemo(() => safeProjects.find(p => p.id === selectedId) || safeProjects[0], [safeProjects, selectedId]);
   const displayProgress = useMemo(() => selectedProject ? getDisplayProgress(selectedProject, safeStatusConfig) : 0, [selectedProject, safeStatusConfig]);
-
-  const teamByCategory = useMemo(() => {
-    if (!selectedProject?.team) return { Tim: {}, Vendor: {} };
-    return selectedProject.team.reduce((acc, member) => {
-      const orig = safeMembers.find(m => m.id === member.memberId);
-      const cat = orig?.category || 'Tim';
-      if (!acc[cat]) acc[cat] = {};
-      if (!acc[cat][member.role]) acc[cat][member.role] = [];
-      acc[cat][member.role].push({ ...member, phone: orig?.phone, email: orig?.email });
-      return acc;
-    }, { Tim: {}, Vendor: {} } as Record<string, Record<string, any[]>>);
-  }, [selectedProject?.team, safeMembers]);
 
   return (
     <div className="space-y-5">
@@ -746,7 +728,7 @@ const ProjectsTab: React.FC<{
             <div className="bg-zinc-900 p-3.5 sm:p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[9px] font-black uppercase tracking-widest text-white/50 mb-0.5">{portalText('event.title', 'Detail Acara')}</p>
+                  <p className="text-[9px] font-black uppercase tracking-widest text-white/50 mb-0.5">Detail Acara</p>
                   <h3 className="text-base sm:text-lg font-black text-white leading-tight truncate">{selectedProject.projectName}</h3>
                 </div>
                 <span className="text-xs text-white/70 font-semibold shrink-0">{formatDate(selectedProject.date)}</span>
@@ -756,7 +738,7 @@ const ProjectsTab: React.FC<{
               {/* Progress */}
               <div className="mt-2.5">
                 <div className="flex justify-between text-[10px] font-bold text-white/50 mb-1">
-                  <span>{portalText('event.progress', 'Progres Pengerjaan')}</span>
+                  <span>Progres Pengerjaan</span>
                   <span>{displayProgress}%</span>
                 </div>
                 <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
@@ -781,7 +763,7 @@ const ProjectsTab: React.FC<{
 
           {/* Journey roadmap */}
           <div className="portal-card rounded-2xl p-4 sm:p-5 portal-animate portal-animate-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">{portalText('event.journey', 'Perjalanan Acara')}</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">Perjalanan Acara</p>
 
             <div className="relative pl-8">
               <div className="absolute left-2.5 top-2 bottom-2 w-px bg-zinc-200" />
@@ -859,35 +841,6 @@ const ProjectsTab: React.FC<{
               </div>
             </div>
           </div>
-
-          {/* Vendor list */}
-          {selectedProject.team && selectedProject.team.length > 0 && Object.values(teamByCategory['Vendor'] || {}).flat().length > 0 && (
-            <div className="portal-card rounded-3xl p-5 sm:p-6 portal-animate portal-animate-3">
-              <div className="mb-5">
-                <p className="text-sm font-black text-zinc-900">Daftar Vendor</p>
-                <p className="text-xs text-zinc-500">Tim yang bertugas di acara Anda</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {Object.entries(teamByCategory['Vendor'] || {}).map(([role, members]: [string, any[]]) => (
-                  <div key={role}>
-                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-400 mb-2 px-1">{role}</p>
-                    {members.map((m, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-2xl mb-2">
-                        <div className="w-8 h-8 rounded-xl bg-zinc-200 flex items-center justify-center text-zinc-700 font-black text-xs flex-shrink-0">
-                          {m.name[0]}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-zinc-900 truncate">{m.name}</p>
-                          {m.subJob && <p className="text-[10px] text-zinc-500">{m.subJob}</p>}
-                          {m.phone && <p className="text-[10px] text-zinc-400 mt-0.5">{m.phone}</p>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>
@@ -1014,7 +967,7 @@ const GalleryTab: React.FC<{ projects: Project[]; packages?: Package[] }> = ({ p
                 Semua file tersimpan aman di Google Drive dan dapat diakses langsung tanpa batas waktu.
               </span>
               <span className="text-zinc-400 text-[10px]">
-                Sinkronisasi Cloud Vena Pictures
+                Sinkronisasi Cloud Masa Poto
               </span>
             </div>
           </div>

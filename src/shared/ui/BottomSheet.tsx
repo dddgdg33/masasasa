@@ -137,7 +137,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
             {/* Bottom Sheet */}
             <div
                 ref={sheetRef}
-                className="fixed bottom-0 left-0 right-0 bg-brand-surface rounded-t-3xl shadow-2xl z-50"
+                className="fixed bottom-0 left-0 right-0 bg-brand-surface rounded-t-xl shadow-xl z-50"
                 aria-hidden={!isOpen}
                 style={{
                     height: `${height}vh`,

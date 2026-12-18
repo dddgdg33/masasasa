@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Project, Client, Transaction, TransactionType, ViewType, TeamMember, Card, FinancialPocket, Lead, LeadStatus, TeamProjectPayment, ClientFeedback, ClientStatus, NavigationAction, ProjectStatusConfig, Profile, PaymentStatus } from '../../types';
+import { Project, Client, Transaction, TransactionType, ViewType, Card, FinancialPocket, Lead, LeadStatus, ClientFeedback, ClientStatus, NavigationAction, ProjectStatusConfig, Profile, PaymentStatus } from '../../types';
 import StatCardModal from '../../shared/ui/StatCardModal';
 import Modal from '../../shared/ui/Modal';
-import { DollarSignIcon, FolderKanbanIcon, UsersIcon, BriefcaseIcon, CalendarIcon, StarIcon, TrendingUpIcon, AlertCircleIcon, MapPinIcon } from '../../constants';
+import { DollarSignIcon, FolderKanbanIcon, UsersIcon, CalendarIcon, StarIcon, TrendingUpIcon, AlertCircleIcon, MapPinIcon } from '../../constants';
 import { ModernStatCard } from '../../components/modernize';
 import { MobileCollapsibleSection } from '../../components/ui/MobileProgressiveDisclosure';
-import { customizeNavigationLabel, customizeUiText, useUiTextOverrides } from '../../utils/uiTextCustomization';
 
 // Helper Functions
 const formatCurrency = (amount: number, minimumFractionDigits = 0) => {
@@ -547,7 +546,6 @@ const EMPTY_DASHBOARD_TOTALS = {
     leads: 0,
     discussionLeads: 0,
     followUpLeads: 0,
-    teamMembers: 0,
     transactions: 0,
     revenue: 0,
     expense: 0,
@@ -557,12 +555,10 @@ interface DashboardProps {
     projects: Project[];
     clients: Client[];
     transactions: Transaction[];
-    teamMembers: TeamMember[];
     cards: Card[];
     pockets: FinancialPocket[];
     handleNavigation: (view: ViewType, action?: NavigationAction) => void;
     leads: Lead[];
-    teamProjectPayments: TeamProjectPayment[];
     clientFeedback: ClientFeedback[];
     projectStatusConfig: ProjectStatusConfig[];
     profile: Profile;
@@ -573,19 +569,16 @@ const Dashboard: React.FC<DashboardProps> = ({
     projects = [],
     clients = [],
     transactions = [],
-    teamMembers = [],
     cards = [],
     pockets = [],
     handleNavigation,
     leads = [],
-    teamProjectPayments = [],
     clientFeedback = [],
     projectStatusConfig = [],
     profile,
     totals,
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const [activeModal, setActiveModal] = useState<'balance' | 'projects' | 'clients' | 'teamMembers' | 'payments' | null>(null);
+    const [activeModal, setActiveModal] = useState<'balance' | 'projects' | 'clients' | null>(null);
     const safeTotals = totals ?? EMPTY_DASHBOARD_TOTALS;
 
     const getSubStatusDisplay = (project: Project) => {
@@ -619,23 +612,19 @@ const Dashboard: React.FC<DashboardProps> = ({
             totalBalance: cards.reduce((sum, c) => sum + c.balance, 0),
             activeProjects: safeTotals.activeProjects,
             activeClients: safeTotals.activeClients,
-            totalteamMembers: safeTotals.teamMembers,
             eventsThisMonth,
             incomeThisMonth,
             unpaidInvoices
         };
-    }, [cards, safeTotals.activeProjects, safeTotals.activeClients, safeTotals.teamMembers, projects, transactions]);
+    }, [cards, safeTotals.activeProjects, safeTotals.activeClients, projects, transactions]);
 
     const activeProjects = useMemo(() => projects.filter(p => p.status !== 'Selesai' && p.status !== 'Dibatalkan'), [projects]);
     const activeClients = useMemo(() => clients.filter(c => c.status === ClientStatus.ACTIVE), [clients]);
-    const unpaidTeamPayments = useMemo(() => teamProjectPayments.filter(p => p.status === 'Unpaid'), [teamProjectPayments]);
 
     const modalTitles: { [key: string]: string } = {
         balance: 'Rincian Saldo',
         projects: 'Daftar Acara Pernikahan Aktif',
         clients: 'Daftar Pengantin Aktif',
-        teamMembers: 'Daftar Semua Tim / Vendor',
-        payments: 'Rincian Sisa Pembayaran Tim'
     };
 
     return (
@@ -644,11 +633,11 @@ const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]">
                 <div>
                     <h1 className="text-base sm:text-2xl font-extrabold text-[#2A3547] tracking-tight">
-                        {customizeUiText('dashboard.title', '{companyName} Dashboard', uiTextOverrides)
+                        {'{companyName} Dashboard'
                             .replaceAll('{companyName}', profile.companyName || 'Studio')}
                     </h1>
                     <p className="text-[11px] sm:text-sm text-[#5A6A85] mt-0.5 sm:mt-1">
-                        {customizeUiText('dashboard.subtitle', 'Pusat kendali operasional, agenda pernikahan, dan kesehatan finansial studio.', uiTextOverrides)}
+                        {'Pusat kendali operasional, agenda pernikahan, dan kesehatan finansial studio.'}
                     </p>
                 </div>
                 <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-2.5">
@@ -735,34 +724,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                         <div className="min-w-0 flex-1">
                             <p className="text-[10px] uppercase font-bold text-[#5A6A85] tracking-wider">Invoice Belum Lunas</p>
                             <p className="text-sm font-extrabold text-red-600">{summary.unpaidInvoices} Invoice</p>
-                        </div>
-                    </button>
-
-                    <button
-                        onClick={() => setActiveModal('teamMembers')}
-                        className="dashboard-action-card min-w-0 flex items-center gap-3 p-3 rounded-xl bg-[#F4F6F9] hover:bg-brand-accent/5 border border-[#EAEFF4] hover:border-brand-accent/30 transition-all text-left group"
-                    >
-                        <div className="p-2.5 rounded-xl grad-brand text-white group-hover:scale-105 transition-transform flex-shrink-0">
-                            <BriefcaseIcon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-[10px] uppercase font-bold text-[#5A6A85] tracking-wider">Tim & Vendor</p>
-                            <p className="text-sm font-extrabold text-[#2A3547]">{summary.totalteamMembers} Orang</p>
-                        </div>
-                    </button>
-
-                    <button
-                        onClick={() => setActiveModal('payments')}
-                        className="dashboard-action-card min-w-0 flex items-center gap-3 p-3 rounded-xl bg-[#F4F6F9] hover:bg-cyan-600/5 border border-[#EAEFF4] hover:border-cyan-600/30 transition-all text-left group"
-                    >
-                        <div className="p-2.5 rounded-xl solid-cyan text-white group-hover:scale-105 transition-transform flex-shrink-0">
-                            <DollarSignIcon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="text-[10px] uppercase font-bold text-[#5A6A85] tracking-wider">Sisa Honor Tim</p>
-                            <p className="text-sm font-extrabold text-brand-accent">
-                                {formatCurrency(teamProjectPayments.filter(p => p.status === 'Unpaid').reduce((s, p) => s + p.fee, 0))}
-                            </p>
                         </div>
                     </button>
                 </div>
@@ -935,40 +896,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </StatCardModal>
 
-            <StatCardModal
-                isOpen={activeModal === 'teamMembers'}
-                onClose={() => setActiveModal(null)}
-                icon={<BriefcaseIcon className="w-6 h-6" />}
-                title="Total Tim / Vendor"
-                value={summary.totalteamMembers.toString()}
-                subtitle="Anggota tim terdaftar"
-                colorVariant="orange"
-                description={`Total Tim / Vendor mencakup semua anggota tim yang terdaftar dalam sistem Anda.\n\nTim / Vendor dapat ditugaskan ke berbagai Acara Pernikahan dan menerima pembayaran sesuai pekerjaan mereka.`}
-            >
-                <div className="space-y-3">
-                    {teamMembers.map(member => {
-                        const unpaidPayments = teamProjectPayments.filter(p => p.teamMemberId === member.id && p.status === 'Unpaid');
-                        const totalUnpaid = unpaidPayments.reduce((sum, p) => sum + p.fee, 0);
-                        return (
-                            <div key={member.id} className="p-4 bg-brand-bg rounded-lg hover:bg-brand-input transition-colors cursor-pointer" onClick={() => { setActiveModal(null); handleNavigation(ViewType.TEAM); }}>
-                                <div className="flex justify-between items-start">
-                                    <div>
-                                        <p className="font-semibold text-brand-text-light">{member.name}</p>
-                                        <p className="text-sm text-brand-text-secondary">{member.role}</p>
-                                    </div>
-                                    {totalUnpaid > 0 && (
-                                        <span className="text-xs px-2 py-1 rounded-full solid-orange text-white">
-                                            {formatCurrency(totalUnpaid)} belum dibayar
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </StatCardModal>
-
-            <Modal isOpen={!!activeModal && !['balance', 'projects', 'clients', 'teamMembers'].includes(activeModal)} onClose={() => setActiveModal(null)} title={activeModal ? modalTitles[activeModal] : ''} size="2xl">
+            <Modal isOpen={!!activeModal && !['balance', 'projects', 'clients'].includes(activeModal)} onClose={() => setActiveModal(null)} title={activeModal ? modalTitles[activeModal] : ''} size="2xl">
                 <div className="max-h-[60vh] overflow-y-auto pr-2">
                     {activeModal === 'balance' && (
                         <div className="space-y-4">
@@ -1015,29 +943,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                                     <p className="text-sm text-brand-text-secondary">{client.email}</p>
                                 </div>
                             ))}
-                        </div>
-                    )}
-                    {activeModal === 'teamMembers' && (
-                        <div className="space-y-3">
-                            {teamMembers.map(member => (
-                                <div key={member.id} className="p-3 bg-brand-bg rounded-lg">
-                                    <p className="font-semibold text-brand-text-light">{member.name}</p>
-                                    <p className="text-sm text-brand-text-secondary">{member.role}</p>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                    {activeModal === 'payments' && (
-                        <div className="space-y-3">
-                            {unpaidTeamPayments.length > 0 ? unpaidTeamPayments.map(p => (
-                                <div key={p.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                    <div>
-                                        <p className="font-semibold text-brand-text-light">{p.teamMemberName}</p>
-                                        <p className="text-sm text-brand-text-secondary">Acara Pernikahan: {projects.find(proj => proj.id === p.projectId)?.projectName || 'N/A'}</p>
-                                    </div>
-                                    <p className="font-semibold text-brand-danger">{formatCurrency(p.fee)}</p>
-                                </div>
-                            )) : <p className="text-center text-brand-text-secondary py-8">Tidak ada pembayaran yang tertunda.</p>}
                         </div>
                     )}
                 </div>

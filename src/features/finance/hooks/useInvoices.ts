@@ -1,15 +1,14 @@
 import { useMemo, useState, useCallback } from 'react';
-import { Client, Project, Transaction, TransactionType, PaymentStatus, TeamPaymentRecord } from '../../../types';
+import { Client, Project, Transaction, TransactionType, PaymentStatus } from '../../../types';
 import { deleteProject } from '../../../services/projects';
 import { deleteTransaction } from '../../../services/transactions';
-import { deleteTeamPaymentRecord } from '../../../services/teamPaymentRecords';
 
 // ─── Unified document types ────────────────────────────────────────────────
 
-export type InvoiceDocKind = 'invoice' | 'receipt' | 'slip-gaji';
+export type InvoiceDocKind = 'invoice' | 'receipt';
 
 export interface InvoiceDoc {
-  id: string;               // project.id for invoice, transaction.id for receipt, payment.id for slip-gaji
+  id: string;               // project.id for invoice, transaction.id for receipt
   kind: InvoiceDocKind;
   number: string;           // display number e.g. "INV-XXXXXXXX"
   clientName: string;
@@ -24,11 +23,10 @@ export interface InvoiceDoc {
   // raw data for modals
   project?: Project;
   transaction?: Transaction;
-  teamPaymentRecord?: TeamPaymentRecord;
   client?: Client;
 }
 
-export type FilterKind = 'semua' | 'invoice' | 'receipt' | 'slip-gaji';
+export type FilterKind = 'semua' | 'invoice' | 'receipt';
 export type SortField = 'date' | 'amount' | 'clientName' | 'number';
 export type SortDir = 'asc' | 'desc';
 
@@ -38,22 +36,18 @@ export interface UseInvoicesParams {
   projects: Project[];
   transactions: Transaction[];
   clients: Client[];
-  teamPaymentRecords: TeamPaymentRecord[];
   showNotification: (msg: string) => void;
   onDeleteProject?: (projectId: string) => void;
   onDeleteTransaction?: (transactionId: string) => void;
-  onDeleteTeamPaymentRecord?: (id: string) => void;
 }
 
 export function useInvoices({
   projects,
   transactions,
   clients,
-  teamPaymentRecords,
   showNotification,
   onDeleteProject,
   onDeleteTransaction,
-  onDeleteTeamPaymentRecord,
 }: UseInvoicesParams) {
   // ── Filter & sort state ──────────────────────────────────────────────────
   const [searchTerm, setSearchTerm] = useState('');
@@ -171,23 +165,8 @@ export function useInvoices({
         });
       });
 
-    // 3. Slip Gaji docs
-    teamPaymentRecords.forEach((record) => {
-      docs.push({
-        id: record.id,
-        kind: 'slip-gaji',
-        number: `PAY-${record.recordNumber || record.id.slice(0, 8).toUpperCase()}`,
-        clientName: 'Internal Team', // Or map to team member?
-        date: record.date,
-        amount: record.totalAmount,
-        paidAmount: record.totalAmount,
-        paymentStatus: 'Dibayar',
-        teamPaymentRecord: record,
-      });
-    });
-
     return docs;
-  }, [projects, transactions, teamPaymentRecords, clientMap, projectMap]);
+  }, [projects, transactions, clientMap, projectMap]);
 
   // ── Stats ─────────────────────────────────────────────────────────────────
   const stats = useMemo(() => {
@@ -311,10 +290,6 @@ export function useInvoices({
         await deleteTransaction(deleteConfirm.id);
         onDeleteTransaction?.(deleteConfirm.id);
         showNotification('Tanda terima berhasil dihapus.');
-      } else if (deleteConfirm.kind === 'slip-gaji') {
-        await deleteTeamPaymentRecord(deleteConfirm.id);
-        onDeleteTeamPaymentRecord?.(deleteConfirm.id);
-        showNotification('Pembayaran tim berhasil dihapus.');
       }
     } catch (err) {
       console.error('[useInvoices] delete error', err);

@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       include: ['**/*.{test,spec}.{ts,tsx}'],
-      exclude: ['node_modules', 'dist'],
+      exclude: ['node_modules', 'dist', 'unused_files'],
     },
     // Server configuration for AI Studio
     server: {

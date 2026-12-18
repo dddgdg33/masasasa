@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { NavigationAction, ViewType } from "../types";
-import { LAST_ROUTE_STORAGE_KEY, ROUTE_TO_VIEW_MAP } from "../routes/routesConfig";
+import { LAST_ROUTE_STORAGE_KEY, ROUTE_TO_VIEW_MAP, VIEW_NAVIGATION_PATH_MAP } from "../routes/routesConfig";
 
 const LEGACY_VIEW_ALIASES: Record<string, ViewType> = {
   "manajemen klien": ViewType.CLIENTS,
@@ -28,7 +28,21 @@ export function resolveAuthenticatedViewFromHash(hash: string): ViewType | null 
   if (!path) return null;
 
   const decodedPath = decodeRoutePath(path);
-  const firstSegment = decodedPath.split("/")[0];
+  const segments = decodedPath.split("/").filter(Boolean);
+  const firstSegment = segments[0];
+  if (!firstSegment) return null;
+
+  // Alias: /dashboard/katalog-paket → halaman pengelola Katalog Paket.
+  if (firstSegment.toLowerCase() === "dashboard" && segments[1]?.toLowerCase() === "katalog-paket") {
+    return ViewType.PACKAGE_CATALOG;
+  }
+
+  // '/katalog-paket' (dan detailnya '/katalog-paket/<slug>') adalah halaman
+  // publik, bukan halaman pengelola. Pengelola dibuka lewat alias
+  // '/dashboard/katalog-paket' agar tidak menabrak rute publik ini.
+  const lowerPath = decodedPath.toLowerCase();
+  if (lowerPath === "katalog-paket" || lowerPath.startsWith("katalog-paket/")) return null;
+
   if (firstSegment.toLowerCase() === "gallery" && decodedPath.includes("/")) return null;
 
   const routeView = ROUTE_TO_VIEW_MAP[firstSegment.toLowerCase()];
@@ -71,9 +85,6 @@ function getInitialActiveView(isAuthenticated: boolean): ViewType {
 export interface UseAppRoutingProps {
   isAuthenticated: boolean;
   profile: any;
-  teamPaymentsLoaded: boolean;
-  setTeamProjectPayments: React.Dispatch<React.SetStateAction<any[]>>;
-  setTeamPaymentsLoaded: React.Dispatch<React.SetStateAction<boolean>>;
   onMarkNotificationRead: (id: string) => void;
   appDataLoader: {
     loadTotals: () => Promise<void>;
@@ -97,9 +108,6 @@ export interface UseAppRoutingReturn {
 export function useAppRouting({
   isAuthenticated,
   profile,
-  teamPaymentsLoaded,
-  setTeamProjectPayments,
-  setTeamPaymentsLoaded,
   onMarkNotificationRead,
   appDataLoader,
 }: UseAppRoutingProps): UseAppRoutingReturn {
@@ -186,7 +194,8 @@ export function useAppRouting({
       if (notificationId) queryParts.push(`notifId=${encodeURIComponent(notificationId)}`);
 
       const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
-      window.location.hash = `/${encodeURIComponent(resolvedView)}${queryString}`;
+      const navigationPath = VIEW_NAVIGATION_PATH_MAP[resolvedView] ?? encodeURIComponent(resolvedView);
+      window.location.hash = `/${navigationPath}${queryString}`;
       setIsSidebarOpen(false);
       setIsSearchOpen(false);
     },

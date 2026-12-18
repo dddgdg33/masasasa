@@ -29,14 +29,10 @@ class SyncManager {
   private readonly SUPPORTED_TABLES = [
     'clients',
     'projects',
-    'team_members',
     'transactions',
     'leads',
     'client_feedback',
     'notifications',
-    'team_project_payments',
-    'team_payment_records',
-
     'pockets',
     'cards',
     'packages',

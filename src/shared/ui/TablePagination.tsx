@@ -47,12 +47,12 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   };
 
   return (
-    <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-3 py-3 border-t border-[#EAEFF4] bg-white rounded-b-xl text-xs text-[#5A6A85] ${className}`}>
+    <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 px-3 py-3 border-t border-brand-border bg-white rounded-b-xl text-xs text-brand-text-secondary ${className}`}>
       {/* Left: Info & items per page */}
       <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
         <span>
-          Menampilkan <span className="font-bold text-[#2A3547]">{startItem}-{endItem}</span> dari{' '}
-          <span className="font-bold text-[#2A3547]">{totalItems}</span> {label}
+          Menampilkan <span className="font-bold text-brand-text-primary">{startItem}-{endItem}</span> dari{' '}
+          <span className="font-bold text-brand-text-primary">{totalItems}</span> {label}
         </span>
 
         {onItemsPerPageChange && (
@@ -64,7 +64,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
                 onItemsPerPageChange(Number(e.target.value));
                 onPageChange(1);
               }}
-              className="bg-[#F4F6F9] border border-[#EAEFF4] rounded-lg px-2 py-1 text-xs font-semibold text-[#2A3547] focus:outline-hidden focus:ring-1 focus:ring-brand-accent cursor-pointer"
+              className="bg-brand-bg border border-brand-border rounded-lg px-2 py-1 text-xs font-semibold text-brand-text-primary focus:outline-hidden focus:ring-1 focus:ring-brand-accent cursor-pointer"
               aria-label="Jumlah baris per halaman"
             >
               {pageSizeOptions.map((opt) => (
@@ -84,7 +84,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={currentPage === 1}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEFF4] bg-white text-[#5A6A85] hover:bg-[#F4F6F9] hover:text-[#2A3547] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-brand-text-secondary hover:bg-brand-bg hover:text-brand-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] font-medium"
             aria-label="Halaman sebelumnya"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
@@ -97,10 +97,10 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
                 key={pageNum}
                 type="button"
                 onClick={() => onPageChange(pageNum)}
-                className={`w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-xs font-semibold transition-all ${
+                className={`w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg text-xs font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
                   currentPage === pageNum
                     ? 'bg-brand-accent text-white shadow-xs'
-                    : 'border border-[#EAEFF4] bg-white text-[#5A6A85] hover:bg-[#F4F6F9] hover:text-[#2A3547]'
+                    : 'border border-brand-border bg-white text-brand-text-secondary hover:bg-brand-bg hover:text-brand-text-primary'
                 }`}
                 aria-label={`Ke halaman ${pageNum}`}
                 aria-current={currentPage === pageNum ? 'page' : undefined}
@@ -114,7 +114,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage === totalPages}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EAEFF4] bg-white text-[#5A6A85] hover:bg-[#F4F6F9] hover:text-[#2A3547] disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-brand-border bg-white text-brand-text-secondary hover:bg-brand-bg hover:text-brand-text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] font-medium"
             aria-label="Halaman selanjutnya"
           >
             <span className="hidden sm:inline">Selanjutnya</span>

@@ -83,7 +83,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
                                 onClick={() => handleActionClick(action)}
                                 className="fab-action-button"
                                 style={{
-                                    backgroundColor: action.color || '#8b5cf6',
+                                    backgroundColor: action.color || 'var(--color-accent)',
                                 }}
                                 title={action.label}
                                 aria-label={action.label}
@@ -114,7 +114,8 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
                 }
                 
                 .fab-actions {
-                    transition: all 220ms cubic-bezier(0.23, 1, 0.32, 1);
+                    transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+                                transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
                 }
                 
                 .fab-actions-open {
@@ -201,7 +202,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
                     min-width: 56px;
                     min-height: 56px;
                     border-radius: 50%;
-                    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+                    background: var(--color-accent);
                     color: white;
                     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24);
                     display: flex;

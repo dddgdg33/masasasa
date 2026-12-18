@@ -1,6 +1,5 @@
 import supabase from '../lib/supabaseClient';
-import { Project, AddOn, PaymentStatus, BookingStatus, AssignedTeamMember } from '../types';
-import { upsertAssignmentsForProject, listAssignmentsByProject } from './projectTeamAssignments';
+import { Project, AddOn, PaymentStatus, BookingStatus } from '../types';
 import { publicNamePatternsFromSlug } from '../utils/publicRouting';
 import { canonicalizeStorageAssetUrls, uploadImageDataUrl } from './storage';
 
@@ -75,7 +74,6 @@ export function normalizeProject(row: any): Project {
     amountPaid: Number(row.amount_paid || 0),
     paymentStatus: row.payment_status,
     bookingStatus: row.booking_status || undefined,
-    team: [],
     notes: row.notes || undefined,
     accommodation: row.accommodation || undefined,
     driveLink: row.drive_link || undefined,
@@ -438,86 +436,7 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
   return normalizeProject(inserted);
 }
 
-// Enhanced function to create project with all related data in a single transaction
-export async function createProjectWithRelations(input: CreateProjectInput & {
-  team?: Array<{
-    memberId: string;
-    name: string;
-    role: string;
-    fee: number;
 
-    subJob?: string;
-  }>;
-  activeSubStatuses?: string[];
-  customSubStatuses?: Array<{ name: string; note: string }>;
-}): Promise<Project> {
-  // First create the project
-  const project = await createProject(input);
-
-  // Then handle team assignments if provided
-  if (input.team && input.team.length > 0) {
-    const assignments = input.team.map(t => ({
-      memberId: t.memberId,
-      name: t.name,
-      role: t.role,
-      fee: t.fee,
-
-      subJob: t.subJob,
-    }));
-
-    await upsertAssignmentsForProject(project.id, assignments);
-  }
-
-  // Update project with sub-statuses if provided
-  if (input.activeSubStatuses || input.customSubStatuses) {
-    const updateData: any = {};
-    if (input.activeSubStatuses) updateData.activeSubStatuses = input.activeSubStatuses;
-    if (input.customSubStatuses) updateData.customSubStatuses = input.customSubStatuses;
-
-    if (Object.keys(updateData).length > 0) {
-      await updateProject(project.id, updateData);
-    }
-  }
-
-  // Return the complete project
-  const { data, error } = await supabase.from(PROJECTS).select('*').eq('id', project.id).single();
-  if (error) throw error;
-
-  const completeProject = normalizeProject(data);
-
-  // Fetch and attach team data
-  if (input.team && input.team.length > 0) {
-    // `projectTeamAssignments` is statically imported at the top of this file.
-    // Use the already-imported `listAssignmentsByProject` to avoid dynamic/static import
-    // conflicts that prevent Rollup from code-splitting.
-    completeProject.team = await listAssignmentsByProject(project.id);
-  }
-
-  return completeProject;
-}
-
-// Enhanced function to update project with all related data and re-fetch freshest state
-export async function updateProjectWithRelations(
-  projectId: string,
-  input: UpdateProjectInput & {
-    team?: AssignedTeamMember[];
-  }
-): Promise<Project> {
-  // 1. Update project row and add-ons
-  await updateProject(projectId, input);
-
-  // 2. Diff and update team assignments if provided
-  if (input.team !== undefined) {
-    await upsertAssignmentsForProject(projectId, input.team);
-  }
-
-  // 3. Re-fetch fresh, complete project from DB
-  const fresh = await getProjectWithRelations(projectId);
-  if (!fresh) {
-    throw new Error(`Acara Pernikahan ${projectId} tidak ditemukan setelah update.`);
-  }
-  return fresh;
-}
 
 export async function listProjectsByClientId(clientId: string): Promise<Project[]> {
   if (!clientId) return [];
@@ -592,35 +511,28 @@ export async function getProjectWithRelations(
 
   const project = normalizeProject(data);
 
-  // Fetch related data in parallel
+  // Fetch add-ons in parallel
   try {
-    const [team, addOnsResult] = await Promise.all([
-      listAssignmentsByProject(projectId).catch((e: Error): any[] => {
-        console.warn('Failed to fetch team assignments:', e);
+    const addOnsResult = await (async (): Promise<any[]> => {
+      try {
+        const { data: addOnData, error: addOnError } = await supabase
+          .from(PROJECT_ADD_ONS)
+          .select(`
+            add_ons (
+              id,
+              name,
+              price
+            )
+          `)
+          .eq('project_id', projectId);
+        if (addOnError || !addOnData) return [];
+        return addOnData.map((item: any) => item.add_ons).filter(Boolean);
+      } catch (e) {
+        console.warn('Failed to fetch add-ons:', e);
         return [];
-      }),
-      (async (): Promise<any[]> => {
-        try {
-          const { data: addOnData, error: addOnError } = await supabase
-            .from(PROJECT_ADD_ONS)
-            .select(`
-              add_ons (
-                id,
-                name,
-                price
-              )
-            `)
-            .eq('project_id', projectId);
-          if (addOnError || !addOnData) return [];
-          return addOnData.map((item: any) => item.add_ons).filter(Boolean);
-        } catch (e) {
-          console.warn('Failed to fetch add-ons:', e);
-          return [];
-        }
-      })()
-    ]);
+      }
+    })();
 
-    project.team = team;
     project.addOns = addOnsResult;
   } catch (e) {
     console.error('Unexpected error fetching project relations:', e);
@@ -646,35 +558,6 @@ export async function listProjectsWithRelations(options: { limit?: number; offse
   const projectIds = projects.map(p => p.id);
 
   if (projectIds.length === 0) return [];
-
-  // Fetch team assignments for these projects
-  try {
-    const { data: teamData, error: teamError } = await supabase
-      .from('project_team_assignments')
-      .select('*')
-      .in('project_id', projectIds);
-
-    if (!teamError && teamData) {
-      const teamByProject = teamData.reduce((acc, row) => {
-        if (!acc[row.project_id]) acc[row.project_id] = [];
-        acc[row.project_id].push({
-          memberId: row.member_id,
-          name: row.member_name,
-          role: row.member_role,
-          fee: Number(row.fee || 0),
-
-          subJob: row.sub_job || undefined,
-        });
-        return acc;
-      }, {} as Record<string, any[]>);
-
-      projects.forEach(project => {
-        project.team = teamByProject[project.id] || [];
-      });
-    }
-  } catch (e) {
-    console.warn('Failed to fetch team assignments:', e);
-  }
 
   // Fetch add-ons for these projects
   try {
@@ -789,7 +672,6 @@ export function sanitizeProjectData(data: any): any {
     customSubStatuses: Array.isArray(data.customSubStatuses) ? data.customSubStatuses : [],
     completedDigitalItems: Array.isArray(data.completedDigitalItems) ? data.completedDigitalItems : [],
     printingDetails: Array.isArray(data.printingDetails) ? data.printingDetails : (Array.isArray((data as any).printing_details) ? (data as any).printing_details : []),
-    team: Array.isArray(data.team) ? data.team : [],
     isEditingConfirmedByClient: Boolean(data.isEditingConfirmedByClient),
     isPrintingConfirmedByClient: Boolean(data.isPrintingConfirmedByClient),
     isDeliveryConfirmedByClient: Boolean(data.isDeliveryConfirmedByClient),

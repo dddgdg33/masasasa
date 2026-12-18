@@ -145,11 +145,6 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
       const id = path.split(/\/(?:portal\/)?receipt\//)[1];
       return `#/portal/receipt/${id}${rawSearch}`;
     }
-    // Freelancer portal routes
-    if (path.startsWith('/freelancer-portal/') || path.startsWith('/team-portal/') || path.startsWith('/team/')) {
-      const id = path.split(/\/(?:freelancer-portal|team-portal|team)\//)[1];
-      return `#/freelancer-portal/${id}${rawSearch}`;
-    }
     // Gallery routes
     if (path.startsWith('/gallery/')) {
       const id = path.split(/\/gallery\//)[1];
@@ -172,7 +167,6 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
       if (shareType === 'invoice') return `#/portal/invoice/${shareId}${rawSearch}`;
       if (shareType === 'receipt') return `#/portal/receipt/${shareId}${rawSearch}`;
       if (shareType === 'gallery') return `#/gallery/${shareId}${rawSearch}`;
-      if (shareType === 'freelancer' || shareType === 'team') return `#/freelancer-portal/${shareId}${rawSearch}`;
       if (shareType === 'packages') return `#/public-packages${rawSearch}`;
       if (shareType === 'lead') return `#/public-lead-form${rawSearch}`;
       if (shareType === 'feedback') return `#/feedback${rawSearch}`;
@@ -189,6 +183,8 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
     if (path.startsWith('/public-booking/')) return `#/public-booking/${path.slice('/public-booking/'.length)}${rawSearch}`;
     if (path === '/packages' || path === '/public-packages') return `#/public-packages${rawSearch}`;
     if (path.startsWith('/public-packages/')) return `#/public-packages/${path.slice('/public-packages/'.length)}${rawSearch}`;
+    if (path === '/katalog-paket') return `#/katalog-paket${rawSearch}`;
+    if (path.startsWith('/katalog-paket/')) return `#/katalog-paket/${path.slice('/katalog-paket/'.length)}${rawSearch}`;
     if (path === '/public-lead-form' || path === '/form-prospek') return `#/public-lead-form${rawSearch}`;
     if (path.startsWith('/public-lead-form/')) return `#/public-lead-form/${path.slice('/public-lead-form/'.length)}${rawSearch}`;
     if (path === '/feedback') return `#/feedback${rawSearch}`;
@@ -199,7 +195,7 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
 
     // Any other single root path like /abc123 can be resolved via public router
     const segments = path.split('/').filter(Boolean);
-    if (segments.length === 1 && !['dashboard', 'settings', 'clients', 'projects', 'finance', 'team', 'leads'].includes(segments[0])) {
+    if (segments.length === 1 && !['dashboard', 'settings', 'clients', 'projects', 'finance', 'leads'].includes(segments[0])) {
       return `#/public/${segments[0]}${rawSearch}`;
     }
   }
@@ -237,9 +233,9 @@ export function isPublicRoute(route: string): boolean {
     '#/invoice',
     '#/receipt',
     '#/gallery',
-    '#/freelancer-portal',
     '#/public-booking',
     '#/public-packages',
+    '#/katalog-paket',
     '#/public-lead-form',
     '#/feedback',
     '#/suggestion-form',
@@ -259,7 +255,7 @@ export function isPublicRoute(route: string): boolean {
  * and hash format (https://domain.com/#/portal/xxx).
  */
 export function buildPublicShareUrl(
-  type: 'portal' | 'invoice' | 'receipt' | 'gallery' | 'freelancer' | 'booking' | 'packages' | 'lead' | 'feedback' | 'public',
+  type: 'portal' | 'invoice' | 'receipt' | 'gallery' | 'booking' | 'packages' | 'lead' | 'feedback' | 'public' | 'catalog',
   identifier?: string,
   options: { cleanUrl?: boolean; query?: Record<string, string> } = {}
 ): string {
@@ -281,14 +277,14 @@ export function buildPublicShareUrl(
     case 'gallery':
       pathPart = id ? `gallery/${id}` : 'gallery';
       break;
-    case 'freelancer':
-      pathPart = id ? `freelancer-portal/${id}` : 'freelancer-portal';
-      break;
     case 'booking':
       pathPart = id ? `public-booking/${id}` : 'public-booking';
       break;
     case 'packages':
       pathPart = id ? `public-packages/${id}` : 'public-packages';
+      break;
+    case 'catalog':
+      pathPart = id ? `katalog-paket/${id}` : 'katalog-paket';
       break;
     case 'lead':
       pathPart = id ? `public-lead-form/${id}` : 'public-lead-form';

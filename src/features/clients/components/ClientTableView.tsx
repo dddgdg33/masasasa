@@ -4,7 +4,6 @@ import { Client, Project, ClientStatus } from '../../../types';
 import { ClientWithSummary } from '../hooks/useClients';
 import { formatCurrency, getPaymentStatusClass } from '../utils/clientHelpers';
 import { MobileExpandableExtra } from '../../../components/ui/MobileProgressiveDisclosure';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 export type ClientTabType = 'active' | 'inactive' | 'all' | 'no-date' | 'this-month';
 
@@ -29,8 +28,6 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
     onDeleteClient,
     onAddProject,
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const text = (key: string, fallback: string) => customizeUiText(`table.clients.${key}`, fallback, uiTextOverrides);
     const activeClients = filteredClientData.filter(c => c.status === ClientStatus.ACTIVE);
     const inactiveClients = filteredClientData.filter(c => c.status !== ClientStatus.ACTIVE);
     const noDateClients = filteredClientData.filter(client => {
@@ -228,13 +225,13 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                 <table className="w-full text-xs lg:text-sm text-left">
                     <thead className="text-[11px] font-bold text-[#5A6A85] uppercase tracking-wider bg-[#F4F6F9] border-b border-[#EAEFF4]">
                         <tr>
-                            <th className="px-3 lg:px-4 py-3.5 text-center w-10">{text('number', 'No')}</th>
-                            <th className="px-3 lg:px-6 py-3.5">{text('client', 'Pengantin')}</th>
-                            <th className="px-3 lg:px-6 py-3.5">{text('status', 'Status')}</th>
-                            <th className="px-3 lg:px-6 py-3.5">{text('package', 'Total Package')}</th>
-                            <th className="px-3 lg:px-6 py-3.5">{text('balance', 'Sisa Pembayaran')}</th>
-                            <th className="px-3 lg:px-6 py-3.5">{clientTab === 'this-month' ? text('eventThisMonth', 'Nama Acara Bulan Ini') : text('event', 'Acara Pernikahan Terbaru')}</th>
-                            <th className="px-3 lg:px-6 py-3.5 text-center">{text('actions', 'Aksi')}</th>
+                            <th className="px-3 lg:px-4 py-3.5 text-center w-10">No</th>
+                            <th className="px-3 lg:px-6 py-3.5">Pengantin</th>
+                            <th className="px-3 lg:px-6 py-3.5">Status</th>
+                            <th className="px-3 lg:px-6 py-3.5">Total Package</th>
+                            <th className="px-3 lg:px-6 py-3.5">Sisa Pembayaran</th>
+                            <th className="px-3 lg:px-6 py-3.5">{clientTab === 'this-month' ? 'Nama Acara Bulan Ini' : 'Acara Pernikahan Terbaru'}</th>
+                            <th className="px-3 lg:px-6 py-3.5 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EAEFF4]">
@@ -293,29 +290,33 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
                                     <div className="flex items-center justify-center space-x-1.5">
                                         <button
                                             onClick={() => onViewDetail(client)}
-                                            className="w-8 h-8 rounded-xl bg-brand-accent/10 text-brand-accent hover:bg-brand-accent hover:text-white transition-colors flex items-center justify-center"
+                                            className="w-11 h-11 min-w-11 min-h-11 rounded-xl bg-brand-accent/10 text-brand-accent hover:bg-brand-accent hover:text-white transition-colors flex items-center justify-center"
                                             title="Detail Pengantin"
+                                            aria-label="Detail Pengantin"
                                         >
                                             <EyeIcon className="w-4 h-4 flex-shrink-0" />
                                         </button>
                                         <button
                                             onClick={() => onEditClient(client, client.mostRecentProject || undefined)}
-                                            className="w-8 h-8 rounded-xl bg-orange-600/10 text-orange-600 hover:bg-orange-600 hover:text-white transition-colors flex items-center justify-center"
+                                            className="w-11 h-11 min-w-11 min-h-11 rounded-xl bg-orange-600/10 text-orange-600 hover:bg-orange-600 hover:text-white transition-colors flex items-center justify-center"
                                             title="Edit Pengantin"
+                                            aria-label="Edit Pengantin"
                                         >
                                             <PencilIcon className="w-4 h-4 flex-shrink-0" />
                                         </button>
                                         <button
                                             onClick={() => onDeleteClient(client.id)}
-                                            className="w-8 h-8 rounded-xl bg-red-600/10 text-red-600 hover:bg-red-600 hover:text-white transition-colors flex items-center justify-center"
+                                            className="w-11 h-11 min-w-11 min-h-11 rounded-xl bg-red-600/10 text-red-600 hover:bg-red-600 hover:text-white transition-colors flex items-center justify-center"
                                             title="Hapus Pengantin"
+                                            aria-label="Hapus Pengantin"
                                         >
                                             <Trash2Icon className="w-4 h-4 flex-shrink-0" />
                                         </button>
                                         <button
                                             onClick={() => onAddProject(client)}
-                                            className="w-8 h-8 rounded-xl bg-teal-600/10 text-teal-600 hover:bg-teal-600 hover:text-white transition-colors flex items-center justify-center"
+                                            className="w-11 h-11 min-w-11 min-h-11 rounded-xl bg-teal-600/10 text-teal-600 hover:bg-teal-600 hover:text-white transition-colors flex items-center justify-center"
                                             title="Tambah Acara Pernikahan Baru"
+                                            aria-label="Tambah Acara Pernikahan Baru"
                                         >
                                             <PlusIcon className="w-4 h-4 flex-shrink-0" />
                                         </button>

@@ -73,7 +73,7 @@ const StatCardModal: React.FC<StatCardModalProps> = ({
         <div className={`
           relative
           p-3.5 sm:p-6
-          rounded-xl sm:rounded-2xl
+          rounded-xl
           bg-gradient-to-br ${colors.gradient}
           border border-brand-border
           backdrop-blur-xl
@@ -86,7 +86,7 @@ const StatCardModal: React.FC<StatCardModalProps> = ({
             {/* Icon */}
             <div className={`
               w-10 h-10 sm:w-16 sm:h-16
-              rounded-xl sm:rounded-2xl
+              rounded-xl
               flex items-center justify-center
               ${colors.iconBg} ${colors.iconColor}
               shadow-md sm:shadow-lg

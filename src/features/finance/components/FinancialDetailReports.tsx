@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Card, CardType, Project, Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 type ReportView = 'clients' | 'categories' | 'balance';
 
@@ -73,7 +72,7 @@ const ClientIncomeExpenseReport: React.FC<Pick<Props, 'transactions' | 'projects
       <Summary label="Total pengeluaran" value={formatCurrency(sumExpense)} tone="expense" />
       <Summary label="Laba bersih" value={formatCurrency(sumIncome - sumExpense)} tone={sumIncome >= sumExpense ? 'profit' : 'loss'} />
     </div>
-    <DataTable minWidth="min-w-[960px]" headers={['Pengantin', 'Acara', 'Transaksi', 'Pemasukan', 'Pengeluaran', 'Laba bersih', 'Rincian pemasukan', 'Rincian pengeluaran']} textKeys={['client', 'events', 'transactions', 'income', 'expense', 'profit', 'incomeDetails', 'expenseDetails']}>
+    <DataTable minWidth="min-w-[960px]" headers={['Pengantin', 'Acara', 'Transaksi', 'Pemasukan', 'Pengeluaran', 'Laba bersih', 'Rincian pemasukan', 'Rincian pengeluaran']}>
       {rows.flatMap(row => {
         const incomeTransactions = row.transactions.filter(transaction => transaction.type === TransactionType.INCOME);
         const expenseTransactions = row.transactions.filter(transaction => transaction.type === TransactionType.EXPENSE);
@@ -132,7 +131,7 @@ const CategoryIncomeExpenseReport: React.FC<Pick<Props, 'transactions'>> = ({ tr
       <Summary label="Pengeluaran" value={formatCurrency(expense)} tone="expense" />
       <Summary label="Selisih" value={formatCurrency(income - expense)} tone={income >= expense ? 'profit' : 'loss'} />
     </div>
-    <DataTable headers={['Jenis', 'Kategori', 'Jumlah transaksi', 'Total']} textKeys={['type', 'category', 'transactionCount', 'total']}>
+    <DataTable headers={['Jenis', 'Kategori', 'Jumlah transaksi', 'Total']}>
       {grouped.flatMap(row => [
         <tr key={row.key} className={`border-t border-[#E2E8F0] ${collapsedCategories.has(row.key) ? 'bg-white' : 'bg-brand-accent/5'}`}>
           <Cell><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${row.type === TransactionType.INCOME ? 'bg-emerald-50 text-emerald-700' : row.type === TransactionType.EXPENSE ? 'bg-rose-50 text-rose-700' : 'bg-slate-200 text-slate-700'}`}>{row.type}</span></Cell>
@@ -177,7 +176,7 @@ const BalanceSheetReport: React.FC<Pick<Props, 'projects' | 'cards'>> = ({ proje
         <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />Piutang acara</span><strong className="text-slate-800">{formatCurrency(receivables)} <span className="font-medium text-slate-500">({receivableShare.toFixed(1)}%)</span></strong></div>
       </div>
     </section>
-    <DataTable headers={['Kelompok', 'Akun', 'Nilai']} textKeys={['group', 'account', 'value']}>
+    <DataTable headers={['Kelompok', 'Akun', 'Nilai']}>
       <SectionRow title="ASET" />
       {cards.filter(card => card.cardType !== CardType.KREDIT).map(card => <tr key={card.id} className="border-t border-[#E2E8F0]"><Cell>Kas & bank</Cell><Cell>{card.cardHolderName} · {card.bankName}{card.cardType !== CardType.TUNAI && card.lastFourDigits ? ` ···· ${card.lastFourDigits}` : ''}</Cell><Cell align="right" color="income">{formatCurrency(Math.max(0, Number(card.balance) || 0))}</Cell></tr>)}
       {projects.filter(project => !/dibatalkan|cancelled|canceled/i.test(project.status || '') && Math.max(0, (Number(project.totalCost) || 0) - (Number(project.amountPaid) || 0)) > 0).map(project => <tr key={`receivable-${project.id}`} className="border-t border-[#E2E8F0]"><Cell>Piutang acara</Cell><Cell>{project.clientName || 'Pengantin'} · {project.projectName || project.packageName || 'Acara'}</Cell><Cell align="right" color="income">{formatCurrency(Math.max(0, (Number(project.totalCost) || 0) - (Number(project.amountPaid) || 0)))}</Cell></tr>)}
@@ -208,9 +207,8 @@ const BalanceSummary: React.FC<{ label: string; value: number; color: 'emerald' 
   return <div className={`min-w-0 rounded-xl border p-3 ${colorClasses}`}><p className="text-[11px] font-medium opacity-80">{label}</p><p className="mt-1 break-words text-sm font-bold">{formatCurrency(value)}</p></div>;
 };
 
-const DataTable: React.FC<{ headers: string[]; textKeys?: string[]; children: React.ReactNode; minWidth?: string }> = ({ headers, textKeys, children, minWidth = 'min-w-[640px]' }) => {
-  const uiTextOverrides = useUiTextOverrides();
-  return <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]"><table className={`w-full ${minWidth} border-collapse text-left text-xs`}><thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr>{headers.map((header, index) => <th key={header} className={`px-3 py-2 font-bold ${index > 1 ? 'text-right' : ''}`}>{textKeys?.[index] ? customizeUiText(`table.financeReport.${textKeys[index]}`, header, uiTextOverrides) : header}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
+const DataTable: React.FC<{ headers: string[]; children: React.ReactNode; minWidth?: string }> = ({ headers, children, minWidth = 'min-w-[640px]' }) => {
+  return <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]"><table className={`w-full ${minWidth} border-collapse text-left text-xs`}><thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500"><tr>{headers.map((header, index) => <th key={header} className={`px-3 py-2 font-bold ${index > 1 ? 'text-right' : ''}`}>{header}</th>)}</tr></thead><tbody>{children}</tbody></table></div>;
 };
 
 const Cell: React.FC<{ children: React.ReactNode; align?: 'right'; color?: 'income' | 'expense'; strong?: boolean }> = ({ children, align, color, strong }) => <td className={`px-3 py-1.5 ${align === 'right' ? 'text-right' : ''} ${strong ? 'font-bold' : 'font-medium'} ${color === 'income' ? 'text-emerald-700' : color === 'expense' ? 'text-rose-700' : 'text-slate-700'}`}>{children}</td>;

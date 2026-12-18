@@ -12,9 +12,6 @@ import {
     Profile,
     Project,
     PromoCode,
-    TeamProjectPayment,
-    TeamPaymentRecord,
-    TeamMember,
     Transaction,
     ViewType,
 } from '../../types';
@@ -28,11 +25,7 @@ interface DataPengantinHubProps {
     setClients: React.Dispatch<React.SetStateAction<Client[]>>;
     projects: Project[];
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-    teamProjectPayments: TeamProjectPayment[];
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-    teamPaymentRecords?: TeamPaymentRecord[];
     leads: Lead[];
-    teamMembers: TeamMember[];
     transactions: Transaction[];
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     packages: Package[];
@@ -67,7 +60,6 @@ export const DataPengantinHub: React.FC<DataPengantinHubProps> = (props) => {
         leads: 0,
         discussionLeads: 0,
         followUpLeads: 0,
-        teamMembers: 0,
         transactions: 0,
         revenue: 0,
         expense: 0,

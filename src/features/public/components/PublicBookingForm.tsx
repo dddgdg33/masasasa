@@ -14,7 +14,6 @@ import { clearPublicDrafts, hydrateForm, inheritFromPackagesDraft, isFormEmpty, 
 import RupiahInput from '../../../shared/form/RupiahInput';
 import { buildPublicShareUrl, getPublicBookingRegionOptions, normalizePublicBookingRegion, resolvePackageShareIdentifier, toPublicNameSlug } from '../../../utils/publicRouting';
 import { generateUUID } from '../../../utils/uuid';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
@@ -95,8 +94,6 @@ function pickLeadIdentityParams(params: Record<string, string>): Record<string, 
 const PublicBookingForm: React.FC<PublicBookingFormProps> = ({
     setClients, setProjects, packages: rawPackages = [], addOns, setTransactions, userProfile, cards, setCards, pockets, setPockets, promoCodes, setPromoCodes, showNotification, leads, setLeads, addNotification
 }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const bookingText = (key: string, fallback: string) => customizeUiText(`public.booking.${key}`, fallback, uiTextOverrides);
     const packages = rawPackages;
     // Parse region dan identitas lead dari URL cukup sekali saat mount.
     const urlParams = useMemo(() => readPublicBookingParams(), []);
@@ -829,7 +826,7 @@ Mohon konfirmasi untuk langkah selanjutnya. Terima kasih! 🙏`;
         return (
             <div className="flex items-center justify-center min-h-screen p-3 md:p-4">
                 <div className="w-full max-w-lg p-6 md:p-8 text-center bg-public-surface rounded-2xl shadow-lg border border-public-border">
-                    <h4 className="text-xl font-bold text-gradient mb-6">{bookingText('section', 'Informasi Pengantin & Acara Pernikahan')}</h4>
+                    <h4 className="text-xl font-bold text-gradient mb-6">{'Informasi Pengantin & Acara Pernikahan'}</h4>
                     <p className="mt-3 text-public-text-secondary text-xs md:text-sm">Untuk meminimalisir kesalahan, silakan pilih wilayah terlebih dahulu.</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
                         {regionOptions.map(r => (
@@ -1068,13 +1065,13 @@ Mohon konfirmasi untuk langkah selanjutnya. Terima kasih! 🙏`;
 
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 md:gap-x-8 gap-y-2">
                             <div className="space-y-5">
-                                <h4 className="text-sm md:text-base font-semibold text-gradient border-b border-black pb-2">{bookingText('section', 'Informasi Pengantin & Acara Pernikahan')}</h4>
+                                <h4 className="text-sm md:text-base font-semibold text-gradient border-b border-black pb-2">{'Informasi Pengantin & Acara Pernikahan'}</h4>
                                  <div className="space-y-2">
-                                    <label htmlFor="clientName" className="block text-xs text-black">{bookingText('name', 'Nama Pengantin')}</label>
+                                    <label htmlFor="clientName" className="block text-xs text-black">{'Nama Pengantin'}</label>
                                     <input type="text" id="clientName" name="clientName" value={formData.clientName} onChange={handleFormChange} className="w-full px-4 py-3 rounded-xl border border-public-border bg-white text-black focus:outline-none focus:border-black transition-all" placeholder="Masukkan Nama Pengantin" required />
                                 </div>
                                 <div className="space-y-2">
-                                    <label htmlFor="phone" className="block text-xs text-black">{bookingText('phone', 'Nomor Telepon (WhatsApp)')}</label>
+                                    <label htmlFor="phone" className="block text-xs text-black">{'Nomor Telepon (WhatsApp)'}</label>
                                     <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleFormChange} className="w-full px-4 py-3 rounded-xl border border-public-border bg-white text-black focus:outline-none focus:border-black transition-all" placeholder="08123456789" required />
                                 </div>
                                 <div className="space-y-2">
@@ -1088,14 +1085,14 @@ Mohon konfirmasi untuk langkah selanjutnya. Terima kasih! 🙏`;
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <label htmlFor="projectType" className="block text-xs text-black">{bookingText('eventType', 'Jenis Acara Pernikahan')}</label>
+                                        <label htmlFor="projectType" className="block text-xs text-black">{'Jenis Acara Pernikahan'}</label>
                                         <select id="projectType" name="projectType" value={formData.projectType} onChange={handleFormChange} className="w-full px-4 py-3 rounded-xl border border-public-border bg-white text-black focus:outline-none focus:border-black transition-all" required>
                                             <option value="" disabled>Pilih Jenis...</option>
                                             {userProfile.projectTypes.map(pt => <option key={pt} value={pt}>{pt}</option>)}
                                         </select>
                                     </div>
                                     <div className="space-y-2">
-                                        <label htmlFor="date" className="block text-xs text-black">{bookingText('date', 'Tanggal Acara Pernikahan (Opsional)')}</label>
+                                        <label htmlFor="date" className="block text-xs text-black">{'Tanggal Acara Pernikahan (Opsional)'}</label>
                                         <input type="date" id="date" name="date" value={formData.date} onChange={handleFormChange} className="w-full px-4 py-3 rounded-xl border border-public-border bg-white text-black focus:outline-none focus:border-black transition-all" />
                                         <p className="text-[10px] text-public-text-secondary">Kosongkan jika tanggal acara belum ditentukan.</p>
                                         {formData.date && (
@@ -1106,7 +1103,7 @@ Mohon konfirmasi untuk langkah selanjutnya. Terima kasih! 🙏`;
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label htmlFor="location" className="block text-xs text-black">{bookingText('location', 'Lokasi (Kota)')}</label>
+                                    <label htmlFor="location" className="block text-xs text-black">{'Lokasi (Kota)'}</label>
                                     <input type="text" id="location" name="location" value={formData.location} onChange={handleFormChange} className="w-full px-4 py-3 rounded-xl border border-public-border bg-white text-black focus:outline-none focus:border-black transition-all" placeholder="Contoh: Jakarta" />
                                 </div>
                                 <div className="space-y-2">
@@ -1515,7 +1512,7 @@ Mohon konfirmasi untuk langkah selanjutnya. Terima kasih! 🙏`;
                         </div>
 
                         <div className="pt-6">
-                            <button type="submit" disabled={isSubmitting} className="w-full px-6 py-4 rounded-xl bg-black text-white font-semibold text-base sm:text-lg hover:bg-neutral-800 active:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl">{isSubmitting ? 'Mengirim...' : bookingText('submit', 'Kirim Formulir Pemesanan')}</button>
+                            <button type="submit" disabled={isSubmitting} className="w-full px-6 py-4 rounded-xl bg-black text-white font-semibold text-base sm:text-lg hover:bg-neutral-800 active:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl">{isSubmitting ? 'Mengirim...' : 'Kirim Formulir Pemesanan'}</button>
                         </div>
                     </form>
                     <div className="mt-6 flex justify-center items-center gap-4">

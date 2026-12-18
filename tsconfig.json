@@ -30,5 +30,5 @@
     "noEmit": true,
     "noImplicitAny": true
   },
-  "exclude": ["node_modules", "supabase/functions/**/*", "_archive", "android", "ios", "dist"]
+  "exclude": ["node_modules", "supabase/functions/**/*", "_archive", "unused_files", "android", "ios", "dist"]
 }

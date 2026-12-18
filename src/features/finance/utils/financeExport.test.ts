@@ -68,7 +68,6 @@ const buildProject = (overrides: Partial<Project> = {}): Project => ({
     totalCost: 20000000,
     amountPaid: 5000000,
     paymentStatus: PaymentStatus.DP_TERBAYAR,
-    team: [],
     ...overrides,
 });
 
@@ -81,7 +80,7 @@ describe('financeExport — workbook Transaksi', () => {
 
     it('memuat sheet Ringkasan + Transaksi dengan header lengkap', () => {
         const workbook = buildTransactionsWorkbook(filtered, all, { income: 5000000, expense: 1500000, net: 3500000 }, {
-            companyName: 'Vena Pictures',
+            companyName: 'Masa Poto',
             cards: [buildCard()],
             projects: [buildProject()],
         });
@@ -185,7 +184,7 @@ describe('financeExport — workbook Laba per Acara', () => {
     ];
 
     it('menyusun kolom laba, status, dan ringkasan periode', () => {
-        const workbook = buildProfitReportWorkbook(profitData, { year: 2026, month: 9 }, { companyName: 'Vena Pictures' });
+        const workbook = buildProfitReportWorkbook(profitData, { year: 2026, month: 9 }, { companyName: 'Masa Poto' });
         expect(workbook.worksheets.map(ws => ws.name)).toEqual(['Ringkasan', 'Laba per Acara Pernikahan']);
 
         const sheet = workbook.getWorksheet('Laba per Acara Pernikahan')!;
@@ -224,7 +223,7 @@ describe('financeExport — workbook Kartu & Akun', () => {
             mostUsedCardName: 'BCA (••••1234)',
             mostUsedCardTxCount: 2,
             cashBalance: 0,
-        }, { cards, transactions, companyName: 'Vena Pictures' });
+        }, { cards, transactions, companyName: 'Masa Poto' });
 
         expect(workbook.worksheets.map(ws => ws.name)).toEqual(['Ringkasan', 'Kartu & Akun', 'Kantong']);
 

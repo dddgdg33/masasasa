@@ -151,7 +151,7 @@ export const LazyImage: React.FC<LazyImageProps> = ({
             referrerPolicy="no-referrer"
             onLoad={handleLoad}
             onError={handleError}
-            className={`w-full h-full object-cover transition-opacity duration-300 ${
+            className={`w-full h-full object-cover transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)] ${
               isLoaded ? 'opacity-100' : 'opacity-0'
             }`}
           />

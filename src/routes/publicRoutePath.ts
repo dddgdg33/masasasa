@@ -1,7 +1,7 @@
 /**
  * Halaman publik "ringan": hanya menampilkan katalog paket/formulir booking dan
  * membaca satu lead lewat `lid`. Kedua halaman ini tidak memakai dataset vendor
- * (clients, transactions, team, kalender, laporan, notifikasi), sehingga query
+ * (clients, transactions, kalender, laporan, notifikasi), sehingga query
  * global tersebut tidak perlu dikirim untuk pengunjung anonim.
  *
  * Route publik lain (portal klien, invoice) tetap memakai
@@ -20,6 +20,7 @@ const STANDALONE_PUBLIC_PREFIXES = [
   "/profile",
   "/link",
   "/portfolio/",
+  "/katalog-paket",
   "/public-lead-form",
   "/feedback",
   "/suggestion-form",
@@ -38,7 +39,7 @@ const RESERVED_ROOT_SLUGS = new Set([
   ...Object.values(ViewType).map(value => value.toLowerCase().replace(/\s+/g, '-')),
   'link', 'public', 'share', 'portal', 'gallery', 'invoice', 'receipt',
   'feedback', 'suggestion-form', 'test-signature', 'public-booking', 'public-packages',
-  'public-lead-form', 'freelancer-portal',
+  'public-lead-form', 'katalog-paket',
 ]);
 
 function isRootBioLinkSlugRoute(route: string): boolean {

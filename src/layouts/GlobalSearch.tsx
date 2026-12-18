@@ -1,19 +1,18 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search as SearchIcon } from 'lucide-react';
-import { Client, Project, TeamMember, ViewType, NavigationAction } from '../types';
+import { Client, Project, ViewType, NavigationAction } from '../types';
 import Modal from '../shared/ui/Modal';
-import { UsersIcon, FolderKanbanIcon, BriefcaseIcon } from '../constants';
+import { UsersIcon, FolderKanbanIcon } from '../constants';
 
 interface GlobalSearchProps {
     isOpen: boolean;
     onClose: () => void;
     clients: Client[];
     projects: Project[];
-    teamMembers: TeamMember[];
     handleNavigation: (view: ViewType, action: NavigationAction) => void;
 }
 
-const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose, clients, projects, teamMembers, handleNavigation }) => {
+const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose, clients, projects, handleNavigation }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -26,15 +25,14 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose, clients, p
 
     const filteredResults = useMemo(() => {
         if (!searchTerm.trim()) {
-            return { clients: [], projects: [], teamMembers: [] };
+            return { clients: [], projects: [] };
         }
         const lowerCaseSearch = searchTerm.toLowerCase();
         return {
             clients: clients.filter(c => c.name.toLowerCase().includes(lowerCaseSearch) || c.email.toLowerCase().includes(lowerCaseSearch)),
             projects: projects.filter(p => p.projectName.toLowerCase().includes(lowerCaseSearch) || p.clientName.toLowerCase().includes(lowerCaseSearch)),
-            teamMembers: teamMembers.filter(t => t.name.toLowerCase().includes(lowerCaseSearch) || t.role.toLowerCase().includes(lowerCaseSearch)),
         };
-    }, [searchTerm, clients, projects, teamMembers]);
+    }, [searchTerm, clients, projects]);
 
     const handleClientClick = (client: Client) => {
         handleNavigation(ViewType.CLIENTS, { type: 'VIEW_CLIENT_DETAILS', id: client.id });
@@ -44,11 +42,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({ isOpen, onClose, clients, p
         handleNavigation(ViewType.CLIENTS, { type: 'VIEW_CLIENT_DETAILS', id: project.clientId });
     };
 
-    const handleTeamMemberClick = (member: TeamMember) => {
-        handleNavigation(ViewType.TEAM, { type: 'VIEW_FREELANCER_DETAILS', id: member.id });
-    };
-
-const hasResults = filteredResults.clients.length > 0 || filteredResults.projects.length > 0 || filteredResults.teamMembers.length > 0;
+const hasResults = filteredResults.clients.length > 0 || filteredResults.projects.length > 0;
 
 return (
     <Modal isOpen={isOpen} onClose={onClose} title="Pencarian Global" size="2xl">
@@ -64,7 +58,7 @@ return (
                     placeholder=" "
                     className="input-field !pl-8"
                 />
-                <label htmlFor="globalSearch" className="input-label !pl-8">Cari pengantin, Acara Pernikahan, atau Tim / Vendor...</label>
+                <label htmlFor="globalSearch" className="input-label !pl-8">Cari pengantin atau Acara Pernikahan...</label>
             </div>
 
             {searchTerm.trim() ? (
@@ -97,22 +91,6 @@ return (
                                                 <div>
                                                     <p className="font-semibold text-brand-text-light">{p.projectName}</p>
                                                     <p className="text-xs text-brand-text-secondary">Pengantin: {p.clientName}</p>
-                                                </div>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            {filteredResults.teamMembers.length > 0 && (
-                                <div>
-                                    <h4 className="font-semibold text-sm text-brand-text-secondary uppercase tracking-wider mb-2">Tim / Vendor</h4>
-                                    <div className="space-y-1">
-                                        {filteredResults.teamMembers.map(t => (
-                                            <button key={t.id} onClick={() => handleTeamMemberClick(t)} className="w-full text-left p-3 rounded-lg hover:bg-brand-bg flex items-center gap-3 transition-colors">
-                                                <BriefcaseIcon className="w-5 h-5 text-brand-text-secondary" />
-                                                <div>
-                                                    <p className="font-semibold text-brand-text-light">{t.name}</p>
-                                                    <p className="text-xs text-brand-text-secondary">{t.role}</p>
                                                 </div>
                                             </button>
                                         ))}

@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Project, ProjectStatusConfig, TeamProjectPayment, Transaction, Card, FinancialPocket } from '../../../types';
+import { Project, ProjectStatusConfig, Transaction, Card, FinancialPocket } from '../../../types';
 import { updateProject as updateProjectInDb, deleteProject as deleteProjectInDb } from '../../../services/projects';
 
 export const useProjects = (

@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Check, ListTodo, MessageCircle, Pencil, Plus, Save, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
-import { Project, TeamMember, Profile, AssignedTeamMember, Client, ViewType, NavigationAction, CalendarEvent, PaymentStatus, User } from '../../../types';
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, UsersIcon, PlusIcon, MapPinIcon, CalendarIcon, DollarSignIcon, FolderKanbanIcon, BriefcaseIcon } from '../../../constants';
+import { Project, Profile, Client, ViewType, NavigationAction, CalendarEvent, PaymentStatus, User } from '../../../types';
+import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, UsersIcon, PlusIcon, MapPinIcon, CalendarIcon, DollarSignIcon, FolderKanbanIcon } from '../../../constants';
 import Modal from '../../../shared/ui/Modal';
 import BottomSheet from '../../../shared/ui/BottomSheet';
 import StatCard from '../../../shared/ui/StatCard';
@@ -48,11 +48,10 @@ const getEventColor = (event: Project, profile: Profile) => {
 
 const formatCurrency = (amount: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
 const formatLocalDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const calendarEventToProject = (event: CalendarEvent, teamMembers: TeamMember[]): Project => {
+const calendarEventToProject = (event: CalendarEvent): Project => {
     const date = event.date || (typeof event.startAt === 'string' ? event.startAt.slice(0, 10) : '');
     const startTime = event.allDay ? undefined : event.startAt?.match(/T(\d{2}:\d{2})/)?.[1];
     const endTime = event.allDay ? undefined : event.endAt?.match(/T(\d{2}:\d{2})/)?.[1];
-    const assignedMember = event.teamMemberId ? teamMembers.find(member => member.id === event.teamMemberId) : undefined;
 
     return {
         id: event.id,
@@ -70,12 +69,6 @@ const calendarEventToProject = (event: CalendarEvent, teamMembers: TeamMember[])
         totalCost: 0,
         amountPaid: 0,
         paymentStatus: PaymentStatus.BELUM_BAYAR,
-        team: assignedMember ? [{
-            memberId: assignedMember.id,
-            name: assignedMember.name,
-            role: assignedMember.role,
-            fee: assignedMember.standardFee,
-        }] : [],
         notes: event.notes,
         startTime,
         endTime,
@@ -86,14 +79,13 @@ const calendarEventToProject = (event: CalendarEvent, teamMembers: TeamMember[])
 
 const calendarEventToCalendarProject = (
     event: CalendarEvent,
-    teamMembers: TeamMember[],
     projects: Project[],
 ): Project => {
     const meeting = parseProjectMeetingNotes(event.notes);
-    if (!meeting) return calendarEventToProject(event, teamMembers);
+    if (!meeting) return calendarEventToProject(event);
 
     const sourceProject = projects.find(project => project.id === meeting.projectId);
-    if (!sourceProject) return calendarEventToProject(event, teamMembers);
+    if (!sourceProject) return calendarEventToProject(event);
 
     const timeFromDateTime = (value: string) => value.match(/T(\d{2}:\d{2})/)?.[1];
     const meetingName = meeting.kind === 'zoom' ? 'Zoom Meeting' : 'Meeting Pengantin';
@@ -182,19 +174,18 @@ interface CalendarSidebarProps {
     visibleEventTypes: Set<string> | null;
     selectedClientId: string | null;
     clientsThisMonth: { id: string; name: string }[];
-    stats: { totalProjects: number; totalInternal: number; totalClients: number; activeTeamMembers: number; teamStats?: Array<{ member: TeamMember; eventCount: number }> };
+    stats: { totalProjects: number; totalInternal: number; totalClients: number };
     searchTerm: string;
     onSearchChange: (value: string) => void;
     onAddEvent: () => void;
     onClientFilterChange: (isVisible: boolean) => void;
     onEventTypeFilterChange: (eventType: string) => void;
     onClientSelect: (clientId: string | null) => void;
-    onTeamMemberSelect: (member: TeamMember | null) => void;
     currentDate: Date;
     onDateSelect: (date: Date) => void;
 }
 
-const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProjectVisible, visibleEventTypes, selectedClientId, clientsThisMonth, stats, searchTerm, onSearchChange, onAddEvent, onClientFilterChange, onEventTypeFilterChange, onClientSelect, onTeamMemberSelect, currentDate, onDateSelect }) => {
+const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProjectVisible, visibleEventTypes, selectedClientId, clientsThisMonth, stats, searchTerm, onSearchChange, onAddEvent, onClientFilterChange, onEventTypeFilterChange, onClientSelect, currentDate, onDateSelect }) => {
     // Mini Calendar Logic
     const [miniDate, setMiniDate] = useState(new Date(currentDate));
 
@@ -284,7 +275,7 @@ const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProj
 
             <div className="mb-6 p-4 glass-card rounded-2xl space-y-3 border border-brand-border/40 shadow-sm">
                 <h3 className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-wider">Statistik Bulan Ini</h3>
-                <div className="grid grid-cols-4 gap-2 text-center">
+                <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="p-2 rounded-xl bg-white/50 border border-brand-border/20">
                         <p className="text-xl font-bold text-brand-accent leading-tight">{stats.totalProjects}</p>
                         <p className="text-[9px] font-medium text-brand-text-secondary uppercase tracking-wider mt-0.5">Acara Agenda</p>
@@ -297,10 +288,6 @@ const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProj
                         <p className="text-xl font-bold text-brand-accent leading-tight">{stats.totalClients}</p>
                         <p className="text-[9px] font-medium text-brand-text-secondary uppercase tracking-wider mt-0.5">Pengantin</p>
                     </div>
-                    <div className="p-2 rounded-xl bg-white/50 border border-brand-border/20">
-                        <p className="text-xl font-bold text-brand-accent leading-tight">{stats.activeTeamMembers}</p>
-                        <p className="text-[9px] font-medium text-brand-text-secondary uppercase tracking-wider mt-0.5">Tim</p>
-                    </div>
                 </div>
             </div>
 
@@ -312,36 +299,6 @@ const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProj
                         {clientsThisMonth.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                     <p className="text-[10px] text-brand-text-secondary mt-1">Filter Acara Agenda berdasarkan pengantin</p>
-                </div>
-            )}
-
-            {stats.teamStats && stats.teamStats.length > 0 && (
-                <div className="mb-4">
-                    <h3 className="text-xs font-semibold text-brand-text-secondary uppercase tracking-wider mb-2">Statistik Tim</h3>
-                    <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar">
-                        {stats.teamStats.sort((a, b) => b.eventCount - a.eventCount).map(({ member, eventCount }) => (
-                            <div
-                                key={member.id}
-                                onClick={() => onTeamMemberSelect(member)}
-                                className="p-3 rounded-xl bg-white/50 border border-brand-border/40 cursor-pointer hover:bg-white transition-colors flex items-center justify-between group"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full overflow-hidden bg-brand-accent/10 flex items-center justify-center text-brand-accent font-bold text-sm border border-brand-accent/20">
-                                        {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" /> : getInitials(member.name)}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-brand-text-light text-sm truncate">{member.name}</p>
-                                        <p className="text-[10px] text-brand-text-secondary truncate">{member.role}</p>
-                                    </div>
-                                </div>
-                                <div className="text-right">
-                                    <p className="font-bold text-brand-accent text-lg leading-tight">{eventCount}</p>
-                                    <p className="text-[9px] text-brand-text-secondary uppercase tracking-wider">Acara</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <p className="text-[10px] text-brand-text-secondary mt-1">Klik untuk lihat detail acara tim</p>
                 </div>
             )}
 
@@ -371,18 +328,18 @@ const CalendarSidebar: React.FC<CalendarSidebarProps> = ({ profile, isClientProj
 interface CalendarHeaderProps {
     currentDate: Date;
     selectedYear: number;
-    viewMode: 'Day' | 'Week' | 'Month' | 'Year' | 'Team' | 'Agenda' | 'Client';
-    stats?: { totalProjects: number; totalInternal: number; totalClients: number; activeTeamMembers: number; teamStats?: Array<{ member: TeamMember; eventCount: number }> };
+    viewMode: 'Day' | 'Week' | 'Month' | 'Year' | 'Agenda' | 'Client';
+    stats?: { totalProjects: number; totalInternal: number; totalClients: number };
     onPrev: () => void;
     onNext: () => void;
     onAddEvent: () => void;
     onToday: () => void;
-    onViewModeChange: (mode: 'Day' | 'Week' | 'Month' | 'Year' | 'Team' | 'Agenda' | 'Client') => void;
+    onViewModeChange: (mode: 'Day' | 'Week' | 'Month' | 'Year' | 'Agenda' | 'Client') => void;
     onYearChange: (year: number) => void;
     onInfoClick: () => void;
     onFilterClick: () => void;
     activeFilterCount: number;
-    onStatClick: (stat: 'events' | 'internal' | 'clients' | 'team') => void;
+    onStatClick: (stat: 'events' | 'internal' | 'clients') => void;
     onPrint?: () => void;
     onExport?: () => void;
     onGoogleSync?: () => void;
@@ -392,7 +349,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
     const getHeaderTitle = () => {
         if (viewMode === 'Day') {
             return currentDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-        } else if (viewMode === 'Week' || viewMode === 'Team') {
+        } else if (viewMode === 'Week') {
             const weekStart = new Date(currentDate);
             weekStart.setDate(currentDate.getDate() - currentDate.getDay());
             const weekEnd = new Date(weekStart);
@@ -409,7 +366,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
     const getMobileTitle = () => {
         if (viewMode === 'Day') {
             return currentDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-        } else if (viewMode === 'Week' || viewMode === 'Team') {
+        } else if (viewMode === 'Week') {
             const weekStart = new Date(currentDate);
             weekStart.setDate(currentDate.getDate() - currentDate.getDay());
             const weekEnd = new Date(weekStart);
@@ -426,7 +383,6 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
         Week: 'Minggu',
         Month: 'Bulan',
         Year: 'Tahun',
-        Team: 'Tim',
         Client: 'Pengantin',
         Agenda: 'Agenda'
     })[view];
@@ -450,7 +406,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
                     </div>
                 </div>
                 {stats && (
-                    <div className="grid grid-cols-4 gap-2 px-3 pb-2 text-center">
+                    <div className="grid grid-cols-3 gap-2 px-3 pb-2 text-center">
                         <button type="button" onClick={() => onStatClick('events')} className="mobile-touch-target min-w-0 rounded-lg py-1 text-center hover:bg-brand-bg">
                             <span className="block text-sm font-bold text-brand-accent">{stats.totalProjects}</span>
                             <span className="block text-[10px] text-brand-text-secondary">Acara</span>
@@ -462,10 +418,6 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
                         <button type="button" onClick={() => onStatClick('clients')} className="mobile-touch-target min-w-0 rounded-lg py-1 text-center hover:bg-brand-bg">
                             <span className="block text-sm font-bold text-brand-text-primary">{stats.totalClients}</span>
                             <span className="block text-[10px] text-brand-text-secondary">Pengantin</span>
-                        </button>
-                        <button type="button" onClick={() => onStatClick('team')} className="mobile-touch-target min-w-0 rounded-lg py-1 text-center hover:bg-brand-bg">
-                            <span className="block text-sm font-bold text-brand-text-primary">{stats.activeTeamMembers}</span>
-                            <span className="block text-[10px] text-brand-text-secondary">Tim</span>
                         </button>
                     </div>
                 )}
@@ -482,7 +434,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
                             onChange={(e) => onViewModeChange(e.target.value as any)}
                             className="mobile-touch-target input-field min-h-11 w-[92px] min-w-[92px] max-w-[92px] shrink-0 rounded-lg px-2 py-2 text-xs"
                         >
-                            {(['Day', 'Week', 'Month', 'Year', 'Team', 'Client', 'Agenda'] as const).map(v => (
+                            {(['Day', 'Week', 'Month', 'Year', 'Client', 'Agenda'] as const).map(v => (
                                 <option key={v} value={v}>
                                     {getViewLabel(v)}
                                 </option>
@@ -520,7 +472,7 @@ const CalendarHeader: React.FC<CalendarHeaderProps> = ({ currentDate, selectedYe
                 <div className="flex items-center gap-2">
                     {onExport && <button onClick={onExport} className="button-secondary px-3 py-1.5 text-sm hidden lg:block" title="Export .ics">Export</button>}
                     <div className="p-1 bg-brand-bg rounded-lg flex">
-                        {(['Day', 'Week', 'Month', 'Year', 'Team', 'Client', 'Agenda'] as const).map(v => (
+                        {(['Day', 'Week', 'Month', 'Year', 'Client', 'Agenda'] as const).map(v => (
                             <button
                                 key={v}
                                 onClick={() => onViewModeChange(v)}
@@ -764,12 +716,6 @@ const MonthView: React.FC<MonthViewProps> = ({ currentDate, daysInMonth, eventsB
                                         <p className="text-xs text-brand-text-secondary">
                                             <span className="font-semibold">Lokasi: </span>{event.location}
                                         </p>
-                                    )}
-                                    {event.team && event.team.length > 0 && (
-                                        <div className="text-xs text-brand-text-primary">
-                                            <span className="font-semibold">Tim: </span>
-                                            {event.team.map(t => t.name).join(', ')}
-                                        </div>
                                     )}
                                     {event.notes && (
                                         <div className="text-xs text-brand-text-secondary">
@@ -1384,7 +1330,6 @@ interface EventPanelProps {
     mode: 'detail' | 'edit';
     selectedEvent: Project | null;
     eventForm: any;
-    teamMembers: TeamMember[];
     clients: Client[];
     profile: Profile;
     canDelete: boolean;
@@ -1392,7 +1337,6 @@ interface EventPanelProps {
     onSetMode: (mode: 'detail' | 'edit') => void;
     onFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
     onFormCustomColorChange?: (color: string) => void;
-    onTeamChange: (memberId: string) => void;
     onSubmit: (e: React.FormEvent) => void;
     onDelete: () => void;
     onNavigateToProject?: (projectId: string) => void;
@@ -1427,7 +1371,7 @@ interface ClientViewProps {
 
 const ClientView: React.FC<ClientViewProps> = ({ projects, clients, profile, onEventClick }) => {
     const clientStats = useMemo(() => {
-        const stats = new Map<string, { client: Client | null; clientName: string; events: Project[]; teamMembers: Set<string> }>();
+        const stats = new Map<string, { client: Client | null; clientName: string; events: Project[] }>();
 
         projects.forEach(p => {
             if (!p.clientId || p.clientId === 'INTERNAL') return;
@@ -1438,15 +1382,11 @@ const ClientView: React.FC<ClientViewProps> = ({ projects, clients, profile, onE
                     client,
                     clientName: client?.name || p.clientName || 'Unknown Client',
                     events: [],
-                    teamMembers: new Set()
                 });
             }
 
             const stat = stats.get(p.clientId)!;
             stat.events.push(p);
-            if (p.team) {
-                p.team.forEach(t => stat.teamMembers.add(t.name));
-            }
         });
 
         return Array.from(stats.values()).sort((a, b) => a.clientName.localeCompare(b.clientName));
@@ -1472,15 +1412,6 @@ const ClientView: React.FC<ClientViewProps> = ({ projects, clients, profile, onE
                                         <h3 className="font-bold text-brand-text-light text-lg">{stat.clientName}</h3>
                                         <p className="text-xs text-brand-text-secondary">{stat.events.length} Pekerjaan Jadwal</p>
                                     </div>
-                                </div>
-                            </div>
-
-                            <div className="mb-5 rounded-xl border border-brand-border/30 bg-white/40 p-3">
-                                <div>
-                                    <p className="text-[10px] text-brand-text-secondary font-semibold uppercase tracking-wider mb-1">Tim Terlibat</p>
-                                    <p className="break-words text-xs leading-5 text-brand-text-secondary">
-                                        {Array.from(stat.teamMembers).join(', ') || 'Belum ada tim'}
-                                    </p>
                                 </div>
                             </div>
 
@@ -1522,171 +1453,8 @@ const ClientView: React.FC<ClientViewProps> = ({ projects, clients, profile, onE
     );
 };
 
-// --- TEAM VIEW COMPONENT ---
-interface TeamViewProps {
-    currentDate: Date;
-    eventsByDate: Map<string, Project[]>;
-    teamMembers: TeamMember[];
-    clients: Client[];
-    profile: Profile;
-    isLoading?: boolean;
-    onEventClick: (event: Project) => void;
-}
-
-const TeamView: React.FC<TeamViewProps> = ({ currentDate, eventsByDate, teamMembers, clients, profile, isLoading, onEventClick }) => {
-    const weekStart = new Date(currentDate);
-    weekStart.setDate(currentDate.getDate() - currentDate.getDay());
-    const weekDays = Array.from({ length: 7 }, (_, i) => {
-        const day = new Date(weekStart);
-        day.setDate(weekStart.getDate() + i);
-        return day;
-    });
-
-    const [hoveredEvent, setHoveredEvent] = useState<{ event: Project, pos: { x: number, y: number } } | null>(null);
-
-    return (
-        <div className="flex flex-col h-full overflow-hidden relative bg-brand-surface/30">
-            {isLoading && <CalendarSkeleton />}
-            <div className="hidden sm:flex border-b border-brand-border/40 bg-white/70 backdrop-blur-md sticky top-0 z-20 shadow-sm">
-                <div className="w-32 sm:w-48 p-3 font-semibold text-xs text-brand-text-secondary border-r border-brand-border/40 flex items-center justify-center shrink-0">Anggota Tim</div>
-                <div className="flex-1 grid grid-cols-7 min-w-[600px]">
-                    {weekDays.map((day, i) => {
-                        const isToday = day.toDateString() === new Date().toDateString();
-                        return (
-                            <div key={i} className={`p-2 text-center border-r border-brand-border/40 ${isToday ? 'bg-brand-accent/5' : 'bg-white/40'}`}>
-                                <div className="text-[10px] sm:text-xs font-medium text-brand-text-secondary">{weekdays[day.getDay()]}</div>
-                                <div className={`text-sm font-bold mt-1 mx-auto w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-brand-accent text-white shadow-md' : 'text-brand-text-light'}`}>
-                                    {day.getDate()}
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-
-            <div className="hidden sm:flex sm:flex-1 sm:min-h-0 overflow-y-auto custom-scrollbar">
-                <div className="min-w-[600px] pb-10 flex flex-col">
-                    {teamMembers.map(member => (
-                        <div key={member.id} className="flex border-b border-brand-border/40 hover:bg-white/40 transition-colors group">
-                            <div className="w-32 sm:w-48 p-3 border-r border-brand-border/40 flex items-center gap-3 shrink-0 bg-brand-surface/50 z-10 sticky left-0 shadow-[2px_0_5px_rgba(0,0,0,0.02)]">
-                                <div className="w-8 h-8 rounded-full overflow-hidden bg-brand-input flex items-center justify-center text-xs font-bold text-brand-text-secondary border border-brand-border/50">
-                                    {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" /> : getInitials(member.name)}
-                                </div>
-                                <div className="min-w-0 hidden sm:block">
-                                    <p className="font-semibold text-sm text-brand-text-light truncate">{member.name}</p>
-                                    <p className="text-[10px] text-brand-text-secondary truncate">{member.role}</p>
-                                </div>
-                            </div>
-                            <div className="flex-1 grid grid-cols-7">
-                                {weekDays.map((day, dayIndex) => {
-                                    const events = eventsByDate.get(day.toDateString()) || [];
-                                    const memberEvents = events.filter(e => e.team && e.team.some(t => t.memberId === member.id));
-                                    const isToday = day.toDateString() === new Date().toDateString();
-
-                                    return (
-                                        <div key={dayIndex} className={`p-1.5 border-r border-brand-border/40 min-h-[80px] ${isToday ? 'bg-brand-accent/5' : ''}`}>
-                                            <div className="space-y-1.5 flex flex-col">
-                                                {memberEvents.map(event => {
-                                                    const bgColor = getEventColor(event, profile);
-                                                    return (
-                                                        <div
-                                                            key={event.id}
-                                                            onClick={(e) => { e.stopPropagation(); setHoveredEvent(null); onEventClick(event); }}
-                                                            onMouseEnter={(e) => setHoveredEvent({ event, pos: { x: e.clientX, y: e.clientY } })}
-                                                            onMouseMove={(e) => setHoveredEvent({ event, pos: { x: e.clientX, y: e.clientY } })}
-                                                            onMouseLeave={() => setHoveredEvent(null)}
-                                                            className="text-[10px] p-1.5 rounded-md text-white truncate cursor-pointer shadow-sm hover:opacity-90 active:scale-95 transition-all text-left"
-                                                            style={{ backgroundColor: bgColor }}
-                                                        >
-                                                            <p className="font-semibold truncate leading-tight">{event.projectName}</p>
-                                                            {event.startTime && <p className="text-[8px] opacity-90 truncate leading-tight">{event.startTime}</p>}
-                                                        </div>
-                                                    )
-                                                })}
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                    ))}
-                    {teamMembers.length === 0 && (
-                        <div className="p-10 text-center text-brand-text-secondary">Tidak ada anggota tim terdaftar.</div>
-                    )}
-                </div>
-            </div>
-            <div className="sm:hidden flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 space-y-3">
-                {teamMembers.length === 0 ? (
-                    <p className="rounded-xl border border-brand-border/50 bg-white px-4 py-6 text-center text-sm text-brand-text-secondary">Belum ada anggota tim.</p>
-                ) : teamMembers.map(member => {
-                    const memberEvents = weekDays.flatMap(day =>
-                        (eventsByDate.get(day.toDateString()) || [])
-                            .filter(event => event.team?.some(assigned => assigned.memberId === member.id))
-                            .map(event => ({ day, event }))
-                    );
-
-                    return (
-                        <section key={member.id} className="overflow-hidden rounded-xl border border-brand-border/50 bg-white shadow-sm">
-                            <div className="flex items-center gap-3 border-b border-brand-border/40 px-3 py-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-border/50 bg-brand-input text-xs font-bold text-brand-text-secondary">
-                                    {member.avatarUrl ? <img src={member.avatarUrl} alt={`${member.name} avatar`} className="h-full w-full object-cover"  loading="lazy" decoding="async" /> : getInitials(member.name)}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-semibold text-brand-text-light">{member.name}</p>
-                                    <p className="truncate text-xs text-brand-text-secondary">{member.role}</p>
-                                </div>
-                                <span className="shrink-0 rounded-full bg-brand-bg px-2 py-1 text-[10px] font-semibold text-brand-text-secondary">{memberEvents.length} acara</span>
-                            </div>
-                            {memberEvents.length === 0 ? (
-                                <p className="px-3 py-3 text-xs text-brand-text-secondary">Tidak ada acara minggu ini.</p>
-                            ) : (
-                                <div className="divide-y divide-brand-border/40">
-                                    {memberEvents.map(({ day, event }) => (
-                                        <div
-                                            key={`${event.id}-${day.toDateString()}`}
-                                            role="button"
-                                            tabIndex={0}
-                                            onClick={() => onEventClick(event)}
-                                            onKeyDown={e => {
-                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                    e.preventDefault();
-                                                    onEventClick(event);
-                                                }
-                                            }}
-                                            className="calendar-event-entry flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-brand-bg/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-accent"
-                                            style={{ borderLeft: `3px solid ${getEventColor(event, profile)}` }}
-                                        >
-                                            <span className="w-11 shrink-0 rounded-lg bg-brand-bg px-1 py-1.5 text-center">
-                                                <span className="block text-[9px] text-brand-text-secondary">{weekdays[day.getDay()]}</span>
-                                                <span className="block text-sm font-bold text-brand-text-light">{day.getDate()}</span>
-                                            </span>
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block break-words text-xs font-semibold text-brand-text-light">{event.projectName}</span>
-                                                <span className="mt-0.5 block truncate text-[10px] text-brand-text-secondary">{event.clientId === 'INTERNAL' ? event.projectType : (event.clientName || event.projectType)}</span>
-                                                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-brand-text-secondary">
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <ClockIcon className="h-3 w-3 shrink-0" />
-                                                        {event.startTime ? `${event.startTime}${event.endTime ? ` - ${event.endTime}` : ''}` : 'Sepanjang hari'}
-                                                    </span>
-                                                    {event.location && <span className="inline-flex min-w-0 items-center gap-1"><MapPinIcon className="h-3 w-3 shrink-0" /><span className="truncate">{event.location}</span></span>}
-                                                </span>
-                                            </span>
-                                            <ChevronRightIcon className="h-4 w-4 shrink-0 text-brand-text-secondary" />
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-                    );
-                })}
-            </div>
-            {hoveredEvent && <SmartHoverTooltip event={hoveredEvent.event} profile={profile} position={hoveredEvent.pos} />}
-        </div>
-    );
-};
-
-const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, eventForm, teamMembers, clients, profile, canDelete, onClose, onSetMode, onFormChange, onFormCustomColorChange, onTeamChange, onSubmit, onDelete, onNavigateToProject, onNavigateToClient, canEditProjectNotes, onSaveProjectNotes, onTaskToggle, onTaskAdd, onTaskDelete }) => {
-    const [activeTab, setActiveTab] = React.useState<'info' | 'team' | 'notes'>('info');
+const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, eventForm, clients, profile, canDelete, onClose, onSetMode, onFormChange, onFormCustomColorChange, onSubmit, onDelete, onNavigateToProject, onNavigateToClient, canEditProjectNotes, onSaveProjectNotes, onTaskToggle, onTaskAdd, onTaskDelete }) => {
+    const [activeTab, setActiveTab] = React.useState<'info' | 'notes'>('info');
     const [taskDraft, setTaskDraft] = React.useState('');
     const [projectNotesDraft, setProjectNotesDraft] = React.useState('');
     const [isEditingProjectNotes, setIsEditingProjectNotes] = React.useState(false);
@@ -1761,11 +1529,6 @@ const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, ev
                     <div className="flex-1 flex flex-col animate-fade-in h-full min-h-0">
                         <div className="flex border-b border-brand-border/40 bg-white/50 px-2 pt-2 gap-1 shrink-0">
                             <button onClick={() => setActiveTab('info')} className={`mobile-touch-target min-h-11 px-3 sm:px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${activeTab === 'info' ? 'border-brand-accent text-brand-accent' : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}`}>Acara</button>
-                            {selectedEvent.clientId !== 'INTERNAL' && (
-                                <>
-                                    <button onClick={() => setActiveTab('team')} className={`mobile-touch-target min-h-11 px-3 sm:px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${activeTab === 'team' ? 'border-brand-accent text-brand-accent' : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}`}>Tim</button>
-                                </>
-                            )}
                             <button onClick={() => setActiveTab('notes')} className={`mobile-touch-target min-h-11 px-3 sm:px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${activeTab === 'notes' ? 'border-brand-accent text-brand-accent' : 'border-transparent text-brand-text-secondary hover:text-brand-text-primary'}`}>Keterangan</button>
                         </div>
 
@@ -1916,31 +1679,6 @@ const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, ev
                                 </div>
                             )}
 
-                            {activeTab === 'team' && (
-                                <div className="p-4 sm:p-6">
-                                    <h4 className="font-semibold text-brand-text-light mb-4 text-sm uppercase tracking-wider text-brand-text-secondary">Tim yang Bertugas</h4>
-                                    {selectedEvent.team && selectedEvent.team.length > 0 ? (
-                                        <div className="space-y-3">
-                                            {selectedEvent.team.map(t => (
-                                                <div key={t.memberId} className="p-3 bg-white/50 border border-brand-border/40 rounded-xl flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-full overflow-hidden bg-brand-input flex items-center justify-center text-sm font-bold text-brand-text-secondary border-2 border-brand-surface">
-                                                        {teamMembers.find(member => member.id === t.memberId)?.avatarUrl ? (
-                                                            <img src={teamMembers.find(member => member.id === t.memberId)?.avatarUrl} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                                                        ) : getInitials(t.name)}
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <p className="font-semibold text-brand-text-light text-sm">{t.name}</p>
-                                                        <p className="text-xs text-brand-text-secondary">{t.role}</p>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-brand-text-secondary italic">Belum ada tim yang ditugaskan.</p>
-                                    )}
-                                </div>
-                            )}
-
                             {activeTab === 'notes' && (
                                 <div className="p-4 sm:p-6">
                                     <h4 className="font-semibold text-brand-text-light mb-4 text-sm uppercase tracking-wider text-brand-text-secondary">Keterangan</h4>
@@ -2085,36 +1823,6 @@ const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, ev
                                 </div>
                                 <p className="text-[10px] text-brand-text-secondary mt-1">Acara Agenda internal akan menggunakan warna ini. Acara Agenda pengantin akan menggunakan warna Progres Acara Agenda Pengantin (jika ada).</p>
                             </div>
-                            <div className="input-group">
-                                <label className="input-label !static !-top-4 !text-brand-accent">Tim</label>
-                                <div className="mt-2 max-h-48 space-y-2 overflow-y-auto rounded-xl border border-brand-border/40 bg-white/60 p-3 custom-scrollbar shadow-inner">
-                                    {teamMembers.length === 0 ? (
-                                        <p className="px-2 py-3 text-sm text-brand-text-secondary">Belum ada anggota tim.</p>
-                                    ) : teamMembers.map(member => {
-                                        const isAssigned = eventForm.team.some((assigned: AssignedTeamMember) => assigned.memberId === member.id);
-                                        return (
-                                            <label
-                                                key={member.id}
-                                                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${isAssigned ? 'border-brand-accent bg-brand-accent/10' : 'border-brand-border/50 bg-white hover:bg-brand-bg'}`}
-                                            >
-                                                <input
-                                                    type="checkbox"
-                                                    checked={isAssigned}
-                                                    onChange={() => onTeamChange(member.id)}
-                                                    className="h-4 w-4 shrink-0 accent-brand-accent"
-                                                />
-                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-border/50 bg-brand-input text-xs font-bold text-brand-text-secondary">
-                                                    {member.avatarUrl ? <img src={member.avatarUrl} alt={`${member.name} avatar`} className="h-full w-full object-cover"  loading="lazy" decoding="async" /> : getInitials(member.name)}
-                                                </div>
-                                                <span className="min-w-0 flex-1">
-                                                    <span className="block truncate text-sm font-semibold text-brand-text-light">{member.name}</span>
-                                                    <span className="block truncate text-xs text-brand-text-secondary">{member.role}</span>
-                                                </span>
-                                            </label>
-                                        );
-                                    })}
-                                </div>
-                            </div>
                             <div className="input-group"><textarea name="notes" id="eventNotes" value={eventForm.notes} onChange={onFormChange} className="input-field bg-white/80 custom-scrollbar" rows={3} placeholder=" "></textarea><label htmlFor="eventNotes" className="input-label">Keterangan</label></div>
                             <div className="flex justify-end gap-3 pt-6 pb-2 border-t border-brand-border/40">
                                 {selectedEvent && canDelete && (
@@ -2145,18 +1853,17 @@ const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, ev
 interface CalendarViewProps {
     projects: Project[];
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-    teamMembers: TeamMember[];
     profile: Profile;
     clients: Client[];
     handleNavigation: (view: ViewType, action?: NavigationAction) => void;
     currentUser: User | null;
 }
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProjects, teamMembers, profile, clients, handleNavigation, currentUser }) => {
+export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProjects, profile, clients, handleNavigation, currentUser }) => {
     // STATE
     const [currentDate, setCurrentDate] = useState(new Date());
     const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-    const [viewMode, setViewMode] = useState<'Day' | 'Week' | 'Month' | 'Year' | 'Team' | 'Agenda' | 'Client'>(() => {
+    const [viewMode, setViewMode] = useState<'Day' | 'Week' | 'Month' | 'Year' | 'Agenda' | 'Client'>(() => {
         if (typeof window !== 'undefined' && window.innerWidth < 640) {
             return 'Agenda';
         }
@@ -2173,8 +1880,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
     const [isLoadingEvents, setIsLoadingEvents] = useState<boolean>(true);
     const [calendarLoadError, setCalendarLoadError] = useState(false);
     const [calendarRetryToken, setCalendarRetryToken] = useState(0);
-    const [selectedTeamMember, setSelectedTeamMember] = useState<TeamMember | null>(null);
-    const [selectedStatModal, setSelectedStatModal] = useState<'events' | 'internal' | 'clients' | 'team' | null>(null);
+    const [selectedStatModal, setSelectedStatModal] = useState<'events' | 'internal' | 'clients' | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
     const [filters, setFilters] = useState<{
@@ -2189,7 +1895,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
 
     const initialFormState = useMemo(() => ({
         id: '', projectName: '', projectType: (profile.eventTypes || [])[0] || 'Lainnya', date: formatLocalDate(new Date()),
-        startTime: '', endTime: '', notes: '', team: [] as AssignedTeamMember[], image: '', location: '', color: '#2563EB'
+        startTime: '', endTime: '', notes: '', image: '', location: '', color: '#2563EB'
     }), [profile.eventTypes]);
 
     const [eventForm, setEventForm] = useState(initialFormState);
@@ -2210,7 +1916,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                 const to = formatLocalDate(new Date(selectedYear, 11, 31));
                 const rows = await listCalendarEventsInRange(from, to);
                 if (!isMounted) return;
-                setInternalEvents(Array.isArray(rows) ? rows.map(event => calendarEventToCalendarProject(event, teamMembers, projects)) : []);
+                setInternalEvents(Array.isArray(rows) ? rows.map(event => calendarEventToCalendarProject(event, projects)) : []);
             } catch (e) {
                 if (!isMounted) return;
                 setCalendarLoadError(true);
@@ -2220,7 +1926,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
             }
         })();
         return () => { isMounted = false; };
-    }, [selectedYear, calendarRetryToken, teamMembers, projects]);
+    }, [selectedYear, calendarRetryToken, projects]);
 
     // Batch bursty calendar changes into one bounded year-range refresh.
     useEffect(() => {
@@ -2231,7 +1937,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                 const from = formatLocalDate(new Date(selectedYear, 0, 1));
                 const to = formatLocalDate(new Date(selectedYear, 11, 31));
                 void listCalendarEventsInRange(from, to)
-                    .then(rows => setInternalEvents(Array.isArray(rows) ? rows.map(event => calendarEventToCalendarProject(event, teamMembers, projects)) : []))
+                    .then(rows => setInternalEvents(Array.isArray(rows) ? rows.map(event => calendarEventToCalendarProject(event, projects)) : []))
                     .catch((error: unknown): undefined => {
                         console.warn('[CalendarView] Failed to refresh calendar events:', error);
                         return undefined;
@@ -2253,7 +1959,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
             if (refreshTimer) clearTimeout(refreshTimer);
             try { supabase.removeChannel(channel); } catch { }
         };
-    }, [currentDate, selectedYear, teamMembers, projects]);
+    }, [currentDate, selectedYear, projects]);
 
     // MEMOS
     const firstDayOfMonth = useMemo(() => new Date(currentDate.getFullYear(), currentDate.getMonth(), 1), [currentDate]);
@@ -2290,7 +1996,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         return all.filter(p => {
             const query = searchTerm.trim().toLocaleLowerCase();
             if (query) {
-                const searchableValues = [p.projectName, p.clientName, p.projectType, p.location, p.notes, ...(p.team || []).map(member => member.name)];
+                const searchableValues = [p.projectName, p.clientName, p.projectType, p.location, p.notes];
                 if (!searchableValues.some(value => value?.toLocaleLowerCase().includes(query))) return false;
             }
             const isInternalEvent = profile.eventTypes?.includes(p.projectType);
@@ -2331,28 +2037,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
     }, [monthEvents, profile.eventTypes]);
 
     const stats = useMemo(() => {
-        const teamStats = new Map<string, { member: TeamMember; eventCount: number }>();
-        monthEvents.filter(event => !event.id.endsWith('-deadline')).forEach(event => {
-            if (event.team && event.team.length > 0) {
-                event.team.forEach(teamMember => {
-                    const member = teamMembers.find(m => m.id === teamMember.memberId);
-                    if (member) {
-                        const current = teamStats.get(member.id) || { member, eventCount: 0 };
-                        current.eventCount++;
-                        teamStats.set(member.id, current);
-                    }
-                });
-            }
-        });
-        
         return {
             totalProjects: monthEvents.length,
             totalInternal: internalMonthEvents.length,
             totalClients: new Set(monthProjectEvents.map(event => event.clientId)).size,
-            activeTeamMembers: teamStats.size,
-            teamStats: Array.from(teamStats.values()),
         };
-    }, [monthEvents, internalMonthEvents, monthProjectEvents, teamMembers]);
+    }, [monthEvents, internalMonthEvents, monthProjectEvents]);
 
     const clientsThisMonth = useMemo(() => {
         const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -2412,7 +2102,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         setEventForm({
             id: event.id, projectName: event.projectName, projectType: event.projectType, date: event.date,
             startTime: event.startTime || '', endTime: event.endTime || '', notes: event.notes || '',
-            team: event.team || [], image: event.image || '', location: event.location || '',
+            image: event.image || '', location: event.location || '',
             color: event.color || '#2563EB',
         });
         setPanelMode('detail');
@@ -2432,15 +2122,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         setSelectedEvent(prev => prev?.id.replace(/-deadline$/, '') === project.id ? { ...prev, notes: updated.notes } : prev);
     };
 
-    const handleTeamChange = (memberId: string) => {
-        const member = teamMembers.find(m => m.id === memberId);
-        if (!member) return;
-        setEventForm(prev => {
-            const isSelected = prev.team.some(t => t.memberId === memberId);
-            return { ...prev, team: isSelected ? prev.team.filter(t => t.memberId !== memberId) : [...prev.team, { memberId: member.id, name: member.name, role: member.role, fee: member.standardFee }] };
-        });
-    };
-
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const startAt = `${eventForm.date}T${eventForm.startTime || '00:00'}:00`;
@@ -2458,7 +2139,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
             startAt,
             endAt,
             allDay: !eventForm.startTime,
-            teamMemberId: eventForm.team[0]?.memberId,
             notes: eventForm.notes || undefined,
             location: eventForm.location || undefined,
         };
@@ -2490,7 +2170,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     const updated = await updateCalendarEvent(selectedEvent.id, {
                         ...calendarEventInput,
                     });
-                    const updatedProject = calendarEventToCalendarProject(updated, teamMembers, projects);
+                    const updatedProject = calendarEventToCalendarProject(updated, projects);
                     setInternalEvents(prev => prev.map(p => p.id === selectedEvent.id ? updatedProject : p));
                     setSelectedEvent(updatedProject);
                     setPanelMode('detail');
@@ -2505,7 +2185,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     return;
                 }
                 const created = await createCalendarEvent(calendarEventInput);
-                setInternalEvents(prev => [...prev, calendarEventToCalendarProject(created, teamMembers, projects)]);
+                setInternalEvents(prev => [...prev, calendarEventToCalendarProject(created, projects)]);
                 setIsPanelOpen(false);
             }
         } catch (err: any) {
@@ -2582,7 +2262,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         const newTasks = (selectedEvent.tasks || []).map(t => t.id === taskId ? { ...t, completed } : t);
         try {
             const updated = await updateCalendarEvent(selectedEvent.id, { tasks: newTasks });
-            const updatedProject = calendarEventToCalendarProject(updated, teamMembers, projects);
+            const updatedProject = calendarEventToCalendarProject(updated, projects);
             setInternalEvents(prev => prev.map(p => p.id === selectedEvent.id ? updatedProject : p));
             setSelectedEvent(updatedProject);
         } catch (e) { console.error('Failed to toggle task', e); }
@@ -2594,7 +2274,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         const newTasks = [...(selectedEvent.tasks || []), newTask];
         try {
             const updated = await updateCalendarEvent(selectedEvent.id, { tasks: newTasks });
-            const updatedProject = calendarEventToCalendarProject(updated, teamMembers, projects);
+            const updatedProject = calendarEventToCalendarProject(updated, projects);
             setInternalEvents(prev => prev.map(p => p.id === selectedEvent.id ? updatedProject : p));
             setSelectedEvent(updatedProject);
         } catch (e) { console.error('Failed to add task', e); }
@@ -2605,7 +2285,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         const newTasks = (selectedEvent.tasks || []).filter(t => t.id !== taskId);
         try {
             const updated = await updateCalendarEvent(selectedEvent.id, { tasks: newTasks });
-            const updatedProject = calendarEventToCalendarProject(updated, teamMembers, projects);
+            const updatedProject = calendarEventToCalendarProject(updated, projects);
             setInternalEvents(prev => prev.map(p => p.id === selectedEvent.id ? updatedProject : p));
             setSelectedEvent(updatedProject);
         } catch (e) { console.error('Failed to delete task', e); }
@@ -2672,7 +2352,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
         if (event.date === newDate) return; // no change
         try {
             const updated = await updateCalendarEvent(eventId, { date: newDate });
-            const updatedProject = calendarEventToCalendarProject(updated, teamMembers, projects);
+            const updatedProject = calendarEventToCalendarProject(updated, projects);
             setInternalEvents(prev => prev.map(e => e.id === eventId ? updatedProject : e));
             if (selectedEvent?.id === eventId) setSelectedEvent(updatedProject);
         } catch (e) {
@@ -2697,7 +2377,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                 onClientFilterChange={(v) => handleFilterChange('client', v)}
                 onEventTypeFilterChange={(v) => handleFilterChange('event', v)}
                 onClientSelect={handleClientSelect}
-                onTeamMemberSelect={setSelectedTeamMember}
                 currentDate={currentDate}
                 onDateSelect={setCurrentDate}
             />
@@ -2746,7 +2425,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                 <div className="flex-1 min-w-0 flex flex-col overflow-visible lg:overflow-y-auto">
                     {/* Stat Cards */}
                     <div className="hidden sm:block p-2.5 sm:p-4 border-b border-brand-border/40 bg-brand-bg/30">
-                        <div className="grid grid-cols-2 sm:grid-cols-4 auto-rows-fr gap-3 sm:gap-4 [&>div]:min-h-[120px]">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 auto-rows-fr gap-3 sm:gap-4 [&>div]:min-h-[120px]">
                             <StatCard
                                 icon={<FolderKanbanIcon />}
                                 title="Acara Agenda"
@@ -2773,15 +2452,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                                 compactOnMobile
                                 iconBesideContentOnMobile
                                 onClick={() => setSelectedStatModal('clients')}
-                            />
-                            <StatCard
-                                icon={<BriefcaseIcon />}
-                                title="Tim"
-                                value={stats.teamStats?.length.toString() || '0'}
-                                colorVariant="green"
-                                compactOnMobile
-                                iconBesideContentOnMobile
-                                onClick={() => setSelectedStatModal('team')}
                             />
                         </div>
                     </div>
@@ -2943,16 +2613,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                                 onDayClick={handleOpenPanelForAdd}
                                 onEventClick={handleOpenPanelForEdit}
                             />
-                        ) : viewMode === 'Team' ? (
-                            <TeamView
-                                currentDate={currentDate}
-                                eventsByDate={eventsByDate}
-                                teamMembers={teamMembers}
-                                clients={clients}
-                                profile={profile}
-                                isLoading={isLoadingEvents}
-                                onEventClick={handleOpenPanelForEdit}
-                            />
                         ) : viewMode === 'Client' ? (
                             <ClientView
                                 projects={projects}
@@ -2976,7 +2636,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     mode={panelMode}
                     selectedEvent={selectedEvent}
                     eventForm={eventForm}
-                    teamMembers={teamMembers}
                     clients={clients}
                     profile={profile}
                     canDelete={selectedEvent ? internalEvents.some(event => event.id === selectedEvent.id) : false}
@@ -2985,7 +2644,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     onClose={() => setIsPanelOpen(false)}
                     onSetMode={setPanelMode}
                     onFormChange={handleFormChange}
-                    onTeamChange={handleTeamChange}
                     onSubmit={handleFormSubmit}
                     onDelete={handleDeleteEvent}
                     onNavigateToProject={handleNavigateToProject}
@@ -2995,170 +2653,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     onTaskDelete={handleTaskDelete}
                 />
             </div>
-
-            <Modal isOpen={!!selectedTeamMember} onClose={() => setSelectedTeamMember(null)} title={`Detail Tim - ${selectedTeamMember?.name}`}>
-                {selectedTeamMember && (
-                    <div className="space-y-6">
-                        {/* Member Profile Card */}
-                        <div className="flex items-center gap-4 p-5 bg-gradient-to-r from-brand-accent/5 to-brand-accent/10 rounded-2xl border border-brand-accent/20">
-                            <div className="w-20 h-20 rounded-full overflow-hidden bg-brand-accent/20 flex items-center justify-center text-brand-accent font-bold text-3xl border-2 border-brand-accent/30 shadow-lg">
-                                {selectedTeamMember.avatarUrl ? <img src={selectedTeamMember.avatarUrl} alt={`${selectedTeamMember.name} avatar`} className="w-full h-full object-cover"  loading="lazy" decoding="async" /> : getInitials(selectedTeamMember.name)}
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="font-bold text-xl text-brand-text-light">{selectedTeamMember.name}</h3>
-                                <p className="text-sm text-brand-text-secondary font-medium">{selectedTeamMember.role}</p>
-                                <div className="flex items-center gap-4 mt-2">
-                                    {selectedTeamMember.phone && (
-                                        <p className="text-xs text-brand-text-secondary flex items-center gap-1">
-                                            <span className="w-2 h-2 rounded-full bg-brand-accent"></span>
-                                            {selectedTeamMember.phone}
-                                        </p>
-                                    )}
-                                    {selectedTeamMember.standardFee && (
-                                        <p className="text-xs text-brand-text-secondary flex items-center gap-1">
-                                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                                            {formatCurrency(selectedTeamMember.standardFee)}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Stats Summary */}
-                        <div className="grid grid-cols-3 gap-3">
-                            <div className="p-3 bg-white/50 rounded-xl border border-brand-border/40 text-center">
-                                <p className="text-2xl font-bold text-brand-accent">
-                                    {(() => {
-                                        const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-                                        const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-                                        const memberEvents = filteredEvents.filter(event => {
-                                            const eventDate = new Date(event.date);
-                                            const isInMonth = eventDate >= monthStart && eventDate <= monthEnd;
-                                            const hasMember = event.team?.some(t => t.memberId === selectedTeamMember.id);
-                                            return isInMonth && hasMember;
-                                        });
-                                        return memberEvents.length;
-                                    })()}
-                                </p>
-                                <p className="text-[10px] text-brand-text-secondary uppercase tracking-wider mt-1">Acara Bulan Ini</p>
-                            </div>
-                            <div className="p-3 bg-white/50 rounded-xl border border-brand-border/40 text-center">
-                                <p className="text-2xl font-bold text-brand-accent">
-                                    {(() => {
-                                        const memberEvents = filteredEvents.filter(event => 
-                                            event.team?.some(t => t.memberId === selectedTeamMember.id)
-                                        );
-                                        return memberEvents.length;
-                                    })()}
-                                </p>
-                                <p className="text-[10px] text-brand-text-secondary uppercase tracking-wider mt-1">Total Acara</p>
-                            </div>
-                            <div className="p-3 bg-white/50 rounded-xl border border-brand-border/40 text-center">
-                                <p className="text-2xl font-bold text-brand-accent">
-                                    {(() => {
-                                        const memberEvents = filteredEvents.filter(event => 
-                                            event.team?.some(t => t.memberId === selectedTeamMember.id)
-                                        );
-                                        const totalRevenue = memberEvents.reduce((sum, event) => sum + (event.totalCost || 0), 0);
-                                        return formatCurrency(totalRevenue);
-                                    })()}
-                                </p>
-                                <p className="text-[10px] text-brand-text-secondary uppercase tracking-wider mt-1">Total Revenue</p>
-                            </div>
-                        </div>
-
-                        {/* Events List */}
-                        <div>
-                            <h4 className="font-semibold text-brand-text-light mb-4 flex items-center gap-2">
-                                <CalendarIcon className="w-4 h-4 text-brand-accent" />
-                                Acara Bulan Ini
-                            </h4>
-                            <div className="space-y-3 max-h-80 overflow-y-auto custom-scrollbar pr-2">
-                                {(() => {
-                                    const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-                                    const monthEnd = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
-                                    const memberEvents = filteredEvents.filter(event => {
-                                        const eventDate = new Date(event.date);
-                                        const isInMonth = eventDate >= monthStart && eventDate <= monthEnd;
-                                        const hasMember = event.team?.some(t => t.memberId === selectedTeamMember.id);
-                                        return isInMonth && hasMember;
-                                    });
-
-                                    if (memberEvents.length === 0) {
-                                        return (
-                                            <div className="text-center py-8 bg-white/30 rounded-xl border border-brand-border/30">
-                                                <CalendarIcon className="w-12 h-12 mx-auto mb-3 text-brand-text-secondary/30" />
-                                                <p className="text-sm text-brand-text-secondary">Tidak ada acara bulan ini</p>
-                                            </div>
-                                        );
-                                    }
-
-                                    return memberEvents.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).map(event => {
-                                        const bgColor = getEventColor(event, profile);
-                                        const eventDate = new Date(event.date);
-                                        const dayName = eventDate.toLocaleDateString('id-ID', { weekday: 'long' });
-                                        const formattedDate = eventDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
-                                        
-                                        return (
-                                            <div
-                                                key={event.id}
-                                                onClick={() => {
-                                                    setSelectedTeamMember(null);
-                                                    handleOpenPanelForEdit(event);
-                                                }}
-                                                className="p-4 rounded-xl bg-white/60 border border-brand-border/40 cursor-pointer hover:bg-white hover:shadow-md transition-all group"
-                                                style={{ borderLeft: `4px solid ${bgColor}` }}
-                                            >
-                                                <div className="flex items-start justify-between">
-                                                    <div className="flex-1">
-                                                        <div className="flex items-center gap-2 mb-2">
-                                                            <span className="text-[10px] font-semibold text-brand-text-secondary uppercase tracking-wider bg-brand-bg/50 px-2 py-0.5 rounded">
-                                                                {dayName}
-                                                            </span>
-                                                            <span className="text-xs text-brand-text-secondary">
-                                                                {formattedDate}
-                                                            </span>
-                                                        </div>
-                                                        <p className="font-semibold text-brand-text-light text-base mb-1">{event.projectName}</p>
-                                                        <div className="flex items-center gap-3 text-xs text-brand-text-secondary">
-                                                            {event.startTime && (
-                                                                <span className="flex items-center gap-1">
-                                                                    <ClockIcon className="w-3 h-3" />
-                                                                    {event.startTime} {event.endTime && `- ${event.endTime}`}
-                                                                </span>
-                                                            )}
-                                                            {event.location && (
-                                                                <span className="flex items-center gap-1">
-                                                                    <MapPinIcon className="w-3 h-3" />
-                                                                    {event.location}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {event.clientId !== 'INTERNAL' && event.clientName && (
-                                                            <div className="text-xs text-brand-text-secondary mt-2 flex items-center gap-1">
-                                                                <UsersIcon className="w-3 h-3" />
-                                                                {event.clientName}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        {event.totalCost && (
-                                                            <span className="text-sm font-bold text-brand-accent">
-                                                                {formatCurrency(event.totalCost)}
-                                                            </span>
-                                                        )}
-                                                        <ChevronRightIcon className="w-5 h-5 text-brand-text-secondary group-hover:text-brand-accent transition-colors" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    });
-                                })()}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </Modal>
 
             {/* Stat Card Modals */}
             <Modal isOpen={selectedStatModal === 'events'} onClose={() => setSelectedStatModal(null)} title="Detail Acara Agenda">
@@ -3325,60 +2819,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                 </div>
             </Modal>
 
-            <Modal isOpen={selectedStatModal === 'team'} onClose={() => setSelectedStatModal(null)} title="Detail Tim">
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4 mb-4">
-                        <div className="p-4 bg-white/50 rounded-xl border border-brand-border/40">
-                            <p className="text-2xl font-bold text-brand-accent">{teamMembers.length}</p>
-                            <p className="text-xs text-brand-text-secondary uppercase tracking-wider mt-1">Total Tim</p>
-                        </div>
-                        <div className="p-4 bg-white/50 rounded-xl border border-brand-border/40">
-                            <p className="text-2xl font-bold text-brand-accent">{stats.teamStats?.length.toString() || '0'}</p>
-                            <p className="text-xs text-brand-text-secondary uppercase tracking-wider mt-1">Tim Aktif Bulan Ini</p>
-                        </div>
-                    </div>
-                    
-                    <h4 className="font-semibold text-brand-text-light mb-3">Semua Anggota Tim</h4>
-                    <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
-                        {teamMembers.length === 0 ? (
-                            <p className="text-sm text-brand-text-secondary italic text-center py-4">Tidak ada anggota tim terdaftar.</p>
-                        ) : (
-                            teamMembers.map(member => {
-                                const memberStats = stats.teamStats?.find(s => s.member.id === member.id);
-                                const eventCount = memberStats?.eventCount || 0;
-                                
-                                return (
-                                    <div
-                                        key={member.id}
-                                        onClick={() => {
-                                            setSelectedStatModal(null);
-                                            setSelectedTeamMember(member);
-                                        }}
-                                        className="p-3 rounded-xl bg-white/50 border border-brand-border/40 cursor-pointer hover:bg-white transition-colors"
-                                    >
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex items-center gap-3 flex-1">
-                                                <div className="w-10 h-10 rounded-full overflow-hidden bg-brand-accent/10 flex items-center justify-center text-brand-accent font-bold text-sm border border-brand-accent/20">
-                                                    {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="w-full h-full object-cover"  loading="lazy" decoding="async" /> : getInitials(member.name)}
-                                                </div>
-                                                <div>
-                                                    <p className="font-semibold text-brand-text-light text-sm">{member.name}</p>
-                                                    <p className="text-xs text-brand-text-secondary">{member.role}</p>
-                                                </div>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="font-bold text-brand-accent text-lg">{eventCount}</p>
-                                                <p className="text-[9px] text-brand-text-secondary uppercase tracking-wider">Acara</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        )}
-                    </div>
-                </div>
-            </Modal>
-
             <Modal isOpen={isInfoModalOpen} onClose={() => setIsInfoModalOpen(false)} title="Panduan Halaman Kalender">
                 <div className="space-y-4 text-sm text-brand-text-primary max-h-[70vh] overflow-y-auto">
                     <p>Halaman Kalender membantu Anda memvisualisasikan semua jadwal penting dalam satu tempat.</p>
@@ -3398,7 +2838,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
                     <h4 className="font-semibold text-brand-text-light mt-4">Filter & Statistik</h4>
                     <ul className="list-disc list-inside space-y-1.5">
                         <li><strong>Statistik Bulan:</strong> Jumlah Acara Agenda, Acara Agenda internal, dan pengantin unik bulan ini.</li>
-                        <li><strong>Statistik Tim:</strong> Daftar semua anggota tim dengan jumlah acara bulan ini. Klik untuk lihat detail acara tim.</li>
                         <li><strong>Filter per Pengantin:</strong> Dropdown untuk fokus pada Acara Agenda satu pengantin tertentu.</li>
                         <li><strong>Filter Tampilan:</strong> Sembunyikan Acara Agenda pengantin atau Acara Agenda internal tertentu (Meeting, Libur, dll).</li>
                     </ul>

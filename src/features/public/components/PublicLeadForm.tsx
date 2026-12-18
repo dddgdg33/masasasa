@@ -3,11 +3,8 @@ import { Check, ArrowRight, MessageCircle } from 'lucide-react';
 import { LeadStatus, ContactChannel, PublicLeadFormProps, ViewType } from '../../../types';
 import { createLead } from '../../../services/leads';
 import { cleanPhoneNumber } from '../../../constants';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 
 const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, showNotification, addNotification }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const text = (key: string, fallback: string) => customizeUiText(`public.inquiry.${key}`, fallback, uiTextOverrides);
     const referralCode = useMemo(() => {
         const hash = window.location.hash || '';
         const parts = hash.split('/public-lead-form/');
@@ -46,7 +43,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
     const [isSubmitted, setIsSubmitted] = useState(false);
 
     useEffect(() => {
-        const title = userProfile.companyName || 'Vena Pictures';
+        const title = userProfile.companyName || 'Masa Poto';
         document.title = `Inquiry | ${title}`;
     }, [userProfile.companyName]);
 
@@ -116,7 +113,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
 
     const targetPhone = cleanPhoneNumber(userProfile.phone) || '628123456789';
     const waDirectUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(
-        `Halo ${userProfile.companyName || 'Vena Pictures'}, saya ingin konsultasi mengenai pricelist & dokumentasi acara.`
+        `Halo ${userProfile.companyName || 'Masa Poto'}, saya ingin konsultasi mengenai pricelist & dokumentasi acara.`
     )}`;
 
     // ── SUCCESS CONFIRMATION (LIGHT THEME) ──────────────────────────────────
@@ -136,7 +133,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                     <div className="space-y-2.5">
                         <a
                             href={`https://wa.me/${targetPhone}?text=${encodeURIComponent(
-                                `Halo ${userProfile.companyName || 'Vena Pictures'}, saya ${formState.name}. Saya baru saja mengisi formulir konsultasi.`
+                                `Halo ${userProfile.companyName || 'Masa Poto'}, saya ${formState.name}. Saya baru saja mengisi formulir konsultasi.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -184,10 +181,10 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                 {/* Header */}
                 <div className="pt-9 pb-6 px-6 sm:px-10 text-center">
                         <p className="text-[10px] uppercase tracking-[0.25em] text-zinc-400 font-medium mb-1.5">
-                            {text('title', 'INQUIRY')}
+                            {'INQUIRY'}
                     </p>
                     <h1 className="text-2xl text-zinc-900 tracking-wider font-normal">
-                        {userProfile.companyName || 'Vena Pictures'}
+                        {userProfile.companyName || 'Masa Poto'}
                     </h1>
                     <div className="w-10 h-px bg-stone-200 mx-auto mt-4" />
                 </div>
@@ -198,7 +195,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         {/* Name */}
                         <div>
                             <label htmlFor="name" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                {text('name', 'Nama')}
+                                {'Nama'}
                             </label>
                             <input
                                 type="text"
@@ -216,7 +213,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         {/* WhatsApp */}
                         <div>
                             <label htmlFor="whatsapp" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                {text('whatsapp', 'WhatsApp')}
+                                {'WhatsApp'}
                             </label>
                             <div className="flex rounded-lg border border-stone-300 focus-within:border-zinc-500 transition-all overflow-hidden" style={{ backgroundColor: '#ffffff' }}>
                                 <span className="px-3 py-2 text-xs text-zinc-500 bg-stone-100 border-r border-stone-300 select-none">
@@ -239,7 +236,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         {/* Service Type */}
                         <div>
                             <label htmlFor="serviceType" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                {text('category', 'Kategori Acara')}
+                                {'Kategori Acara'}
                             </label>
                             <select
                                 id="serviceType"
@@ -258,7 +255,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         {/* Sumber */}
                         <div>
                             <label htmlFor="contactChannel" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                {text('source', 'Dari mana kamu mengetahui kami')}
+                                {'Dari mana kamu mengetahui kami'}
                             </label>
                             <select
                                 id="contactChannel"
@@ -278,7 +275,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label htmlFor="eventLocation" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                    {text('location', 'Lokasi Acara')}
+                                    {'Lokasi Acara'}
                                 </label>
                                 <input
                                     type="text"
@@ -294,7 +291,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                             </div>
                             <div>
                                 <label htmlFor="eventDate" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                    {text('date', 'Tanggal Acara')}
+                                    {'Tanggal Acara'}
                                 </label>
                                 <input
                                     type="date"
@@ -313,7 +310,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                         {/* Notes */}
                         <div>
                             <label htmlFor="notes" className="block text-[10px] font-bold text-zinc-500 mb-1 uppercase tracking-widest">
-                                {text('notes', 'Catatan')}
+                                {'Catatan'}
                             </label>
                             <textarea
                                 id="notes"
@@ -334,7 +331,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                                 disabled={isSubmitting}
                                 className="w-full bg-zinc-900 hover:bg-zinc-700 text-white py-2.5 px-4 rounded-lg font-bold text-[10px] tracking-wider uppercase transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
                             >
-                                {isSubmitting ? 'Mengirim...' : text('submit', 'Kirim Pesan')}
+                                {isSubmitting ? 'Mengirim...' : 'Kirim Pesan'}
                             </button>
                         </div>
                     </form>
@@ -347,7 +344,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-700 transition-colors"
                         >
-                            <span>{text('whatsappLink', 'Atau chat via WhatsApp')}</span>
+                            <span>{'Atau chat via WhatsApp'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                         </a>
                     </div>

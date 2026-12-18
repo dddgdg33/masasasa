@@ -6,9 +6,6 @@ import {
     Profile,
     Project,
     Card,
-    TeamMember,
-    TeamProjectPayment,
-    TeamPaymentRecord,
 } from '../../types';
 
 import { PlusIcon, DownloadIcon } from '../../constants';
@@ -59,11 +56,6 @@ interface FinanceProps {
     profile: Profile;
     cards: Card[];
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
-    teamMembers: TeamMember[];
-    teamProjectPayments: TeamProjectPayment[];
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-    teamPaymentRecords: TeamPaymentRecord[];
-    setTeamPaymentRecords: React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>;
 }
 
 export type FinanceTabType =
@@ -97,10 +89,6 @@ const Finance: React.FC<FinanceProps> = ({
     profile,
     cards,
     setCards,
-    teamProjectPayments,
-    setTeamProjectPayments,
-    teamPaymentRecords,
-    setTeamPaymentRecords,
 }) => {
     const showNotification = (_message: string) => {};
 
@@ -112,10 +100,6 @@ const Finance: React.FC<FinanceProps> = ({
         cards,
         setCards,
         showNotification,
-        teamProjectPayments,
-        setTeamProjectPayments,
-        teamPaymentRecords,
-        setTeamPaymentRecords,
     );
 
     // ── Navigation & Modal State ─────────────────────────────────────────────

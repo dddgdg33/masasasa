@@ -1,17 +1,15 @@
 import React, { useState } from 'react';
-import { Client, Package, Project, Transaction, TransactionType, Profile, TeamMember, TeamPaymentRecord, TeamProjectPayment } from '../../../types';
+import { Client, Package, Project, Transaction, TransactionType, Profile } from '../../../types';
 import {
     generateInvoiceWhatsAppMessage,
     generateReceiptWhatsAppMessage
 } from '../utils/clientWhatsAppTemplates';
 import { downloadInvoicePdf, getLatestInvoicePaymentDate } from '../../finance/utils/invoicePdf';
 import { downloadReceiptPdf } from '../utils/receiptPdf';
-import { downloadPaymentSlipPdf } from '../../team/utils/paymentSlipPdf';
 
 export type DocumentToView =
     | { type: 'invoice'; project: Project }
-    | { type: 'receipt'; transaction: Transaction }
-    | { type: 'slip-gaji'; teamPaymentRecord: TeamPaymentRecord };
+    | { type: 'receipt'; transaction: Transaction };
 
 /**
  * Menyusun data klien minimal dari proyek bila data klien detail tidak tersedia,
@@ -33,8 +31,6 @@ interface UseClientDocumentActionsParams {
     projects: Project[];
     transactions: Transaction[];
     packages?: Package[];
-    teamMembers?: TeamMember[];
-    teamProjectPayments?: TeamProjectPayment[];
     showNotification: (msg: string) => void;
     onSignInvoice: (projectId: string, signatureDataUrl: string) => void;
     onSignTransaction: (transactionId: string, signatureDataUrl: string) => void;
@@ -50,8 +46,6 @@ export const useClientDocumentActions = ({
     projects,
     transactions,
     packages = [],
-    teamMembers = [],
-    teamProjectPayments = [],
     showNotification,
     onSignInvoice,
     onSignTransaction,
@@ -82,7 +76,7 @@ export const useClientDocumentActions = ({
         if (!documentToView || !clientForDetail) return;
 
         const phone = clientForDetail.whatsapp || clientForDetail.phone;
-        const companyName = userProfile?.companyName || 'Vena Pictures';
+        const companyName = userProfile?.companyName || 'Masa Poto';
 
         if (documentToView.type === 'invoice') {
             const proj = documentToView.project;
@@ -174,14 +168,6 @@ export const useClientDocumentActions = ({
                     project: tx.projectId ? projects.find(p => p.id === tx.projectId) || null : null,
                     profile: userProfile,
                     client: clientForDetail,
-                });
-            } else {
-                await downloadPaymentSlipPdf({
-                    record: documentToView.teamPaymentRecord,
-                    teamMembers,
-                    teamProjectPayments,
-                    projects,
-                    profile: userProfile,
                 });
             }
         } catch (error) {

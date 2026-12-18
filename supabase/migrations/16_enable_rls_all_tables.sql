@@ -237,12 +237,17 @@ CREATE POLICY "Allow all for calendar_events"
     USING (true) WITH CHECK (true);
 
 -- 23. CONTRACTS
-ALTER TABLE public.contracts ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow all for contracts" ON public.contracts;
-DROP POLICY IF EXISTS "Allow all operations for contracts" ON public.contracts;
-CREATE POLICY "Allow all for contracts"
-    ON public.contracts FOR ALL
-    USING (true) WITH CHECK (true);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'contracts') THEN
+    ALTER TABLE public.contracts ENABLE ROW LEVEL SECURITY;
+    DROP POLICY IF EXISTS "Allow all for contracts" ON public.contracts;
+    DROP POLICY IF EXISTS "Allow all operations for contracts" ON public.contracts;
+    CREATE POLICY "Allow all for contracts"
+        ON public.contracts FOR ALL
+        USING (true) WITH CHECK (true);
+  END IF;
+END $$;
 
 -- 24. VENDOR PROFILES (buat jika belum ada)
 CREATE TABLE IF NOT EXISTS public.vendor_profiles (

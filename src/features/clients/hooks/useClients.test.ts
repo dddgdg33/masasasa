@@ -33,7 +33,6 @@ const createProject = (id: string, clientId: string, date: string): Project => (
     totalCost: 0,
     amountPaid: 0,
     paymentStatus: PaymentStatus.BELUM_BAYAR,
-    team: [],
 });
 
 describe('useClients month filter', () => {

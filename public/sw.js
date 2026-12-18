@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Vena Pictures - Service Worker & Web Push Notification Handler
+   Masa Poto - Service Worker & Web Push Notification Handler
    Supports: iOS Safari 16.4+ (PWA Standalone), macOS Safari,
              Chrome Android, Chrome Desktop, Edge, and Firefox.
    ========================================================================== */
 
-const CACHE_NAME = 'vena-pictures-cache-v3';
+const CACHE_NAME = 'masa-poto-cache-v3';
 
 // Install event - activate immediately
 self.addEventListener('install', (event) => {
@@ -18,7 +18,7 @@ self.addEventListener('activate', (event) => {
       self.clients.claim(),
       self.registration.getNotifications().then((notifications) => {
         notifications
-          .filter((notification) => /vena\s*pictures/i.test(notification.title))
+          .filter((notification) => /masa\s*poto/i.test(notification.title))
           .forEach((notification) => notification.close());
       }),
       caches.keys().then((keys) =>
@@ -33,12 +33,12 @@ self.addEventListener('activate', (event) => {
 // Push event handler - receives push messages even when website is closed
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Vena Pictures',
+    title: 'Masa Poto',
     body: 'Notifikasi baru diterima.',
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
     url: '/',
-    tag: 'vena-pictures-push-' + Date.now(),
+    tag: 'masa-poto-push-' + Date.now(),
   };
 
   if (event.data) {

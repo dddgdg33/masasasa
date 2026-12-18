@@ -21,9 +21,6 @@ import {
     PromoCode,
     Notification,
     ClientStatus,
-    TeamMember,
-    TeamProjectPayment,
-    TeamPaymentRecord,
     TransactionType,
 } from '../../types';
 import Modal from '../../shared/ui/Modal';
@@ -88,10 +85,6 @@ interface ClientsProps {
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
     pockets: FinancialPocket[];
     setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
-    teamMembers: TeamMember[];
-    teamProjectPayments: TeamProjectPayment[];
-    setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-    teamPaymentRecords?: TeamPaymentRecord[];
     handleNavigation: (view: ViewType, action: NavigationAction) => void;
     clientFeedback: ClientFeedback[];
     promoCodes: PromoCode[];
@@ -108,7 +101,6 @@ interface ClientsProps {
         leads: number;
         discussionLeads: number;
         followUpLeads: number;
-        teamMembers: number;
         transactions: number;
         revenue: number;
         expense: number;
@@ -132,10 +124,6 @@ export const Clients: React.FC<ClientsProps> = ({
     setCards,
     pockets,
     setPockets,
-    teamMembers,
-    teamProjectPayments,
-    setTeamProjectPayments,
-    teamPaymentRecords = [],
     handleNavigation,
     promoCodes,
     setPromoCodes,
@@ -214,8 +202,6 @@ export const Clients: React.FC<ClientsProps> = ({
         projects,
         transactions,
         packages,
-        teamMembers,
-        teamProjectPayments,
         showNotification,
         onSignInvoice,
         onSignTransaction,
@@ -330,7 +316,6 @@ export const Clients: React.FC<ClientsProps> = ({
             await exportClientsToExcel(
                 filteredClientData,
                 transactions,
-                teamProjectPayments,
                 exportContext,
             );
         } catch (error) {
@@ -422,21 +407,6 @@ export const Clients: React.FC<ClientsProps> = ({
                 category: 'Saldo Pembayaran Proyek',
                 description: 'Tanpa transaksi pemasukan rinci',
                 amount: paidAmount,
-            });
-        });
-
-        teamProjectPayments.forEach(payment => {
-            const meta = projectMetaById.get(payment.projectId);
-            if (!meta) return;
-            ledgerEntries.push({
-                date: payment.date,
-                clientId: meta.clientId,
-                clientName: meta.clientName,
-                projectName: meta.projectName,
-                direction: 'Keluar',
-                category: 'Pembayaran Tim / Vendor',
-                description: payment.role ? `${payment.teamMemberName} (${payment.role})` : payment.teamMemberName,
-                amount: -payment.fee,
             });
         });
 
@@ -675,7 +645,7 @@ export const Clients: React.FC<ClientsProps> = ({
             footerNote: `Dibuat otomatis oleh sistem pada ${new Date().toLocaleString('id-ID')}.`,
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [filteredClientData, transactions, teamProjectPayments, packages, userProfile, monthFilter]);
+    }, [filteredClientData, transactions, packages, userProfile, monthFilter]);
 
     // Membuka modal preview PDF — generate blob hanya dilakukan di dalam modal.
     const handleOpenPdfPreview = useCallback(() => {
@@ -1053,10 +1023,6 @@ export const Clients: React.FC<ClientsProps> = ({
                     setProjects={setProjects}
                     setTransactions={setTransactions}
                     setCards={setCards}
-                    teamMembers={teamMembers}
-                    teamProjectPayments={teamProjectPayments}
-                    setTeamProjectPayments={setTeamProjectPayments}
-                    teamPaymentRecords={teamPaymentRecords}
                     pockets={pockets}
                     setPockets={setPockets}
                 />

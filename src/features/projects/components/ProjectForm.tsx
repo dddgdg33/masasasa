@@ -1,12 +1,8 @@
-import React, { useState, useMemo } from 'react';
-import { TeamMember, Client, TeamProjectPayment, Profile, PrintingItem, SubStatusConfig } from '../../../types';
+import React, { useState } from 'react';
+import { Client, Profile, PrintingItem, SubStatusConfig } from '../../../types';
 import Modal from '../../../shared/ui/Modal';
 import CollapsibleSection from '../../../shared/ui/CollapsibleSection';
 import { Trash2Icon } from 'lucide-react';
-
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-};
 
 export interface ProjectFormProps {
     isOpen: boolean;
@@ -16,31 +12,21 @@ export interface ProjectFormProps {
     onFormChange: (e: React.ChangeEvent<any>) => void;
     onSubStatusChange: (option: string, isChecked: boolean) => void;
     onClientChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-    onTeamChange: (member: TeamMember) => void;
-    onTeamFeeChange: (memberId: string, fee: number) => void;
-    onReplaceTeamMember?: (oldMemberId: string, newMember: TeamMember) => void;
-    onTeamSubJobChange: (memberId: string, subJob: string) => void;
-    onTeamClientPortalLinkChange: (memberId: string, link: string) => void;
     onCustomSubStatusChange: (index: number, field: 'name' | 'note', value: string) => void;
     onAddCustomSubStatus: () => void;
     onRemoveCustomSubStatus: (index: number) => void;
     onSubmit: (e: React.FormEvent) => Promise<void> | void;
     clients: Client[];
-    teamMembers: TeamMember[];
-    teamProjectPayments: TeamProjectPayment[];
     profile: Profile;
-    teamByCategory: Record<string, Record<string, TeamMember[]>>;
     showNotification: (message: string) => void;
     setFormData: React.Dispatch<React.SetStateAction<any>>;
 }
 
 export const ProjectForm: React.FC<ProjectFormProps> = ({
     isOpen, onClose, mode, formData, onFormChange, onSubStatusChange, onClientChange,
-    onTeamChange, onTeamFeeChange, onReplaceTeamMember, onTeamSubJobChange,
     onCustomSubStatusChange, onAddCustomSubStatus, onRemoveCustomSubStatus,
-    onSubmit, clients, teamMembers,
-    teamProjectPayments,
-    profile, teamByCategory,
+    onSubmit, clients,
+    profile,
 }) => {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -54,16 +40,6 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
             setIsSubmitting(false);
         }
     };
-
-    const paidMemberIdsForThisProject = useMemo(() => {
-        const projectId = formData?.id;
-        if (!projectId) return new Set<string>();
-        return new Set(
-            (teamProjectPayments || [])
-                .filter(p => p.projectId === projectId && p.status === 'Paid')
-                .map(p => p.teamMemberId)
-        );
-    }, [teamProjectPayments, formData?.id]);
 
     return (
         <Modal
@@ -203,98 +179,6 @@ export const ProjectForm: React.FC<ProjectFormProps> = ({
 
                     {/* --- RIGHT COLUMN --- */}
                     <div className="space-y-5 md:space-y-6">
-                        {/* Section 4: Team Assignment */}
-                        <section className="bg-brand-surface rounded-2xl p-4 border border-brand-border">
-                            <h4 className="text-sm md:text-base font-semibold text-gradient border-b border-brand-border pb-2 mb-4">Tugas Tim</h4>
-                            <div className="space-y-6">
-                                {(['Tim', 'Vendor'] as const).map(category => (
-                                    <div key={category} className="space-y-4">
-                                        <h5 className={`text-sm font-bold uppercase tracking-widest pb-2 border-b-2 flex items-center gap-2 ${category === 'Tim' ? 'text-blue-600 border-blue-600/20' : 'text-purple-600 border-purple-600/20'}`}>
-                                            <div className={`w-2 h-2 rounded-full flex-shrink-0 ${category === 'Tim' ? 'bg-blue-600' : 'bg-purple-600'}`}></div>
-                                            {category === 'Tim' ? 'Tim Internal' : 'Vendor / Mitra'}
-                                        </h5>
-
-                                        <div className="space-y-4">
-                                            {Object.entries(teamByCategory[category] || {}).map(([role, members]) => (
-                                                <div key={role} className="space-y-3">
-                                                    <div className="flex items-center gap-2 mb-1">
-                                                        <h6 className="text-[10px] font-bold text-brand-text-secondary uppercase tracking-tighter">{role}</h6>
-                                                        <div className="h-px flex-grow bg-brand-border/30"></div>
-                                                    </div>
-                                                    {(members as TeamMember[]).map(member => {
-                                                        const assignedMember = formData.team.find((t: any) => t.memberId === member.id);
-                                                        const isSelected = !!assignedMember;
-                                                        return (
-                                                            <div key={member.id} className={`p-4 rounded-xl transition-all ${isSelected ? 'bg-brand-accent/10 border-2 border-brand-accent' : 'bg-brand-bg border border-brand-border hover:border-brand-accent/30'}`}>
-                                                                <div className="flex items-start gap-3">
-                                                                    <label className="flex items-center gap-3 cursor-pointer flex-grow min-w-0">
-                                                                        <input type="checkbox" checked={isSelected} onChange={() => onTeamChange(member)} className="h-5 w-5 text-brand-accent rounded-lg border-brand-border bg-brand-input focus:ring-brand-accent/40 flex-shrink-0" />
-                                                                        <div className="min-w-0">
-                                                                            <p className="font-semibold text-brand-text-light truncate">{member.name}</p>
-                                                                            {isSelected && <p className="text-[10px] text-brand-text-secondary mt-0.5">Pembayaran Standar: {formatCurrency(member.standardFee)}</p>}
-                                                                        </div>
-                                                                    </label>
-                                                                </div>
-                                                                {isSelected && (
-                                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-brand-border/40">
-                                                                        <div className="sm:col-span-2 space-y-1.5">
-                                                                            <label className="block text-[10px] uppercase font-bold text-brand-text-secondary">Biaya Tim / Vendor per Acara</label>
-                                                                            <input
-                                                                                type="number"
-                                                                                value={assignedMember.fee}
-                                                                                onChange={e => onTeamFeeChange(member.id, Number(e.target.value))}
-                                                                                disabled={paidMemberIdsForThisProject.has(member.id)}
-                                                                                className="w-full px-3 py-2.5 rounded-xl border border-brand-border bg-brand-input text-brand-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all text-right font-mono disabled:opacity-50 disabled:cursor-not-allowed"
-                                                                                placeholder="0"
-                                                                            />
-                                                                        </div>
-                                                                        <div className="sm:col-span-2 space-y-1.5">
-                                                                            <label className="block text-[10px] uppercase font-bold text-brand-text-secondary">Keterangan Tugas Spesifik</label>
-                                                                            <input
-                                                                                type="text"
-                                                                                value={assignedMember.subJob || ''}
-                                                                                onChange={e => onTeamSubJobChange(member.id, e.target.value)}
-                                                                                className="w-full px-3 py-2.5 rounded-xl border border-brand-border bg-brand-input text-brand-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all"
-                                                                                placeholder="Tugas spesifik (misal: Leader, Drone Operator, dll)"
-                                                                            />
-                                                                        </div>
-                                                                        {onReplaceTeamMember && (
-                                                                            <div className="sm:col-span-2 space-y-1.5">
-                                                                                <label className="block text-[10px] uppercase font-bold text-brand-text-secondary">Ganti Personil / Freelance</label>
-                                                                                <select
-                                                                                    value=""
-                                                                                    onChange={e => {
-                                                                                        const newMember = (teamMembers || []).find(tm => tm.id === e.target.value);
-                                                                                        if (newMember) {
-                                                                                            onReplaceTeamMember(member.id, newMember);
-                                                                                        }
-                                                                                    }}
-                                                                                    className="w-full px-3 py-2.5 rounded-xl border border-brand-border bg-brand-input text-brand-text-primary text-xs focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all cursor-pointer"
-                                                                                >
-                                                                                    <option value="">-- Tetap {member.name} (atau pilih personil pengganti) --</option>
-                                                                                    {(teamMembers || [])
-                                                                                        .filter(tm => tm.id !== member.id)
-                                                                                        .map(tm => (
-                                                                                            <option key={tm.id} value={tm.id}>
-                                                                                                Ganti ke: {tm.name} ({tm.role || 'Tim'})
-                                                                                            </option>
-                                                                                        ))}
-                                                                                </select>
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        )
-                                                    })}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-
                         <CollapsibleSection
                             title="Vendor (Allpackage)"
                             defaultExpanded={false}

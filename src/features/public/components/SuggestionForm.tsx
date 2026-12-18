@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Lead, LeadStatus, ContactChannel } from '../../../types';
 import { createSuggestion } from '../../../services/suggestions';
 import { generateUUID } from '../../../utils/uuid';
-import { customizeUiText, useUiTextOverrides } from '../../../utils/uiTextCustomization';
 import Button from '../../../shared/ui/Button';
 import FormField from '../../../shared/ui/FormField';
 
@@ -11,8 +10,6 @@ interface SuggestionFormProps {
 }
 
 const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
-    const uiTextOverrides = useUiTextOverrides();
-    const text = (key: string, fallback: string) => customizeUiText(`public.suggestion.${key}`, fallback, uiTextOverrides);
     const [name, setName] = useState('');
     const [contact, setContact] = useState('');
     const [message, setMessage] = useState('');
@@ -86,8 +83,8 @@ const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
                      <div className="flex justify-center">
                         <Logo />
                     </div>
-                    <h1 className="text-2xl font-bold text-brand-text-light">{text('title', 'Formulir Saran & Masukan')}</h1>
-                    <p className="text-sm text-brand-text-secondary">Punya ide atau pertanyaan untuk Vena Pictures? Kami ingin mendengarnya dari Anda!</p>
+                    <h1 className="text-2xl font-bold text-brand-text-light">{'Formulir Saran & Masukan'}</h1>
+                    <p className="text-sm text-brand-text-secondary">Punya ide atau pertanyaan untuk Masa Poto? Kami ingin mendengarnya dari Anda!</p>
                 </div>
 
                 <form className="space-y-4 form-compact form-compact--ios-scale" onSubmit={handleSubmit}>
@@ -127,7 +124,7 @@ const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
                             variant="primary"
                             fullWidth
                         >
-                            {isSubmitting ? 'Mengirim...' : text('submit', 'Kirim Masukan')}
+                            {isSubmitting ? 'Mengirim...' : 'Kirim Masukan'}
                         </Button>
                     </div>
                 </form>

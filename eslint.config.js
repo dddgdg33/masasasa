@@ -71,7 +71,6 @@ export default tseslint.config(
       'ThemeColors.tsx',
       'Typography.tsx',
       'index-1.tsx',
-      'find_hadi.ts',
       'validate-terminology.ts',
     ],
   },

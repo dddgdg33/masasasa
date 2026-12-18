@@ -66,22 +66,22 @@ export const OfflineSyncIndicator: React.FC = () => {
         bg-brand-surface 
         border border-brand-border 
         rounded-xl 
-        shadow-lg 
+        shadow-md 
         p-3
         min-w-[280px]
-        transition-all duration-300
+        transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]
         ${!isOnline || pendingCount > 0 ? 'opacity-100' : 'opacity-0 pointer-events-none'}
       `}>
         {/* Status Header */}
         <div className="flex items-center gap-3 mb-2">
           {isOnline ? (
             isSyncing ? (
-              <RefreshCwIcon className="w-5 h-5 text-blue-500 animate-spin" />
+              <RefreshCwIcon className="w-5 h-5 text-brand-accent animate-spin" />
             ) : (
-              <CloudIcon className="w-5 h-5 text-green-500" />
+              <CloudIcon className="w-5 h-5 text-brand-success" />
             )
           ) : (
-            <CloudOffIcon className="w-5 h-5 text-red-500" />
+            <CloudOffIcon className="w-5 h-5 text-brand-danger" />
           )}
           
           <div className="flex-1">
@@ -99,10 +99,11 @@ export const OfflineSyncIndicator: React.FC = () => {
             <button
               onClick={triggerSync}
               className="
-                p-1.5 
+                inline-flex items-center justify-center
+                min-w-11 min-h-11
                 rounded-lg 
                 hover:bg-brand-input 
-                transition-colors
+                transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                 text-brand-accent
               "
               title="Sinkronkan sekarang"
@@ -121,7 +122,7 @@ export const OfflineSyncIndicator: React.FC = () => {
             </div>
             <div className="w-full bg-brand-input rounded-full h-1.5">
               <div
-                className="bg-brand-accent h-1.5 rounded-full transition-all duration-300"
+                className="bg-brand-accent h-1.5 rounded-full transition-[width] duration-[var(--dur-base)] ease-[var(--ease-out)]"
                 style={{ width: `${(syncProgress / syncTotal) * 100}%` }}
               />
             </div>
@@ -137,10 +138,10 @@ export const OfflineSyncIndicator: React.FC = () => {
 
         {/* Offline Message */}
         {!isOnline && (
-          <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <div className="mt-2 p-2 bg-modern-warning/10 border border-modern-warning/25 rounded-lg">
             <div className="flex items-start gap-2">
-              <AlertCircleIcon className="w-4 h-4 text-yellow-600 flex-shrink-0 mt-0.5" />
-              <div className="text-xs text-yellow-800">
+              <AlertCircleIcon className="w-4 h-4 text-modern-warning flex-shrink-0 mt-0.5" />
+              <div className="text-xs text-brand-text-primary">
                 Anda sedang offline. Data akan disimpan secara lokal dan disinkronkan otomatis saat online kembali.
               </div>
             </div>
@@ -149,16 +150,16 @@ export const OfflineSyncIndicator: React.FC = () => {
 
         {/* Failed Operations Warning */}
         {failedCount > 0 && (
-          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg">
+          <div className="mt-2 p-2 bg-brand-danger/5 border border-brand-danger/20 rounded-lg">
             <div className="flex items-start gap-2">
-              <AlertCircleIcon className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+              <AlertCircleIcon className="w-4 h-4 text-brand-danger flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <div className="text-xs text-red-800 mb-1">
+                <div className="text-xs text-brand-text-primary mb-1">
                   {failedCount} operasi gagal disinkronkan
                 </div>
                 <button
                   onClick={() => setShowFailedModal(true)}
-                  className="text-xs text-red-600 underline hover:text-red-700"
+                  className="text-xs text-brand-danger underline hover:text-brand-danger/80"
                 >
                   Lihat detail
                 </button>

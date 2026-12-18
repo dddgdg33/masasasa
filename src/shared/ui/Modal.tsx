@@ -51,7 +51,7 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
 
   return createPortal(
     <div
-      className="app-modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex justify-center items-center transition-all duration-300 xl:items-start"
+      className="app-modal-overlay fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex justify-center items-center transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)] xl:items-start"
       style={{
         zIndex: isOpen ? 60 : -1,
         padding: 'calc(1rem + var(--safe-area-inset-top, 0px)) calc(1rem + var(--safe-area-inset-right, 0px)) calc(1rem + var(--safe-area-inset-bottom, 0px)) calc(1rem + var(--safe-area-inset-left, 0px))',
@@ -64,11 +64,11 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
       <div
         className={`
           app-modal-dialog bg-brand-surface text-brand-text-primary 
-          rounded-2xl sm:rounded-3xl 
-          shadow-2xl 
+          rounded-xl 
+          shadow-xl 
           ${sizeClasses[size]} 
           flex flex-col 
-          transform transition-all duration-300 
+          transition-[transform,opacity] duration-[var(--dur-base)] ease-[var(--ease-out)] 
           animate-scale-in 
           border border-brand-border/50
           backdrop-blur-xl
@@ -85,7 +85,7 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
           border-b border-brand-border/50 
           flex-shrink-0
           bg-brand-surface/90 backdrop-blur-sm
-          rounded-t-xl sm:rounded-t-3xl
+          rounded-t-xl
         ">
           <h3
             id="modal-title"
@@ -103,21 +103,21 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
           <button
             onClick={onClose}
             className="
-              text-red-400
+              text-brand-danger
               hover:text-white
               active:text-white
               p-1 sm:p-2
               rounded-full 
-              bg-red-500/10
-              hover:bg-red-500
-              active:bg-red-600
-              transition-all duration-200
+              bg-brand-danger/10
+              hover:bg-brand-danger
+              active:bg-brand-danger/90
+              transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
               flex-shrink-0
               w-11 h-11 min-w-[44px] min-h-[44px]
               flex items-center justify-center
               focus:outline-none
               mobile-touch-target mobile-touch-target-icon
-              focus:ring-2 focus:ring-red-500/30
+              focus:ring-2 focus:ring-brand-danger/30
             "
             aria-label="Close modal"
             type="button"
@@ -151,7 +151,7 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
             app-modal-footer
             bg-brand-bg/50 
             border-t border-brand-border/50 
-            rounded-b-xl sm:rounded-b-3xl 
+            rounded-b-xl 
             flex-shrink-0
             backdrop-blur-sm
             gap-2 sm:gap-3
@@ -174,7 +174,7 @@ const Modal: React.FC<ModalProps> = React.memo(({ isOpen, onClose, title, childr
         }
         
         .animate-scale-in {
-          animation: scaleIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+          animation: scaleIn var(--dur-base, 220ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
         }
         
         /* ── xl: posisikan dari atas ── */

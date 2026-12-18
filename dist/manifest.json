@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Vena Pictures",
-  "short_name": "Vena Pictures",
-  "description": "Vena Pictures — manajemen pengantin, keuangan, dan penjadwalan tim untuk bisnis wedding photography profesional.",
+  "name": "Masa Poto",
+  "short_name": "Masa Poto",
+  "description": "Masa Poto — manajemen pengantin, keuangan, dan penjadwalan tim untuk bisnis wedding photography profesional.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

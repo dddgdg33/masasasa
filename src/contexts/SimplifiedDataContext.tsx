@@ -6,7 +6,6 @@ import { normalizeClient } from '../services/clients';
 import { normalizeLead } from '../services/leads';
 import { normalizePocket } from '../services/pockets';
 import { normalizeCard } from '../services/cards';
-import { normalizeTeamMember } from '../services/teamMembers';
 import { normalizePackage } from '../services/packages';
 import { normalizeAddOn } from '../services/addOns';
 import { normalizeClientFeedback } from '../services/clientFeedback';
@@ -15,7 +14,6 @@ import { normalizeProfileRow } from '../services/profile';
 import {
   useClientsQuery,
   useProjectsQuery,
-  useTeamMembersQuery,
   useTransactionsQuery,
   useLeadsQuery,
   useCardsQuery,
@@ -31,7 +29,6 @@ import { useIsPublicFormDataRoute } from '../hooks/useIsLightweightPublicRoute';
 import {
   Client,
   Project,
-  TeamMember,
   Transaction,
   Lead,
   Card,
@@ -47,7 +44,6 @@ interface SimplifiedDataContextType {
   // Domain data — single source of truth: React Query cache (server state from Supabase)
   clients: Client[] | undefined;
   projects: Project[] | undefined;
-  teamMembers: TeamMember[] | undefined;
   transactions: Transaction[] | undefined;
   leads: Lead[] | undefined;
   cards: Card[] | undefined;
@@ -62,7 +58,6 @@ interface SimplifiedDataContextType {
   loading: {
     clients: boolean;
     projects: boolean;
-    teamMembers: boolean;
     transactions: boolean;
     clientFeedback: boolean;
     totals: boolean;
@@ -73,7 +68,6 @@ interface SimplifiedDataContextType {
   refetchAll: () => Promise<void>;
   refetchClients: () => Promise<void>;
   refetchProjects: () => Promise<void>;
-  refetchTeamMembers: () => Promise<void>;
   refetchTransactions: () => Promise<void>;
   refetchClientFeedback: () => Promise<void>;
   refetchDashboardStats: () => Promise<void>;
@@ -84,7 +78,6 @@ interface SimplifiedDataContextType {
   // container). No duplicate local state.
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-  setTeamMembers: React.Dispatch<React.SetStateAction<TeamMember[]>>;
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
   setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
@@ -133,7 +126,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
   // ─── Domain queries (single source of truth) ────────────────────────────
   const { data: clients, isLoading: loadingClients, error: errorClients } = useClientsQuery(vendorOnly);
   const { data: projects, isLoading: loadingProjects, error: errorProjects } = useProjectsQuery(vendorOnly);
-  const { data: teamMembers, isLoading: loadingTeamMembers, error: errorTeamMembers } = useTeamMembersQuery(vendorOnly);
   const { data: transactions, isLoading: loadingTransactions, error: errorTransactions } = useTransactionsQuery(vendorOnly);
   const { data: leads, isLoading: loadingLeads, error: errorLeads } = useLeadsQuery(publicFormData);
   const { data: cards, isLoading: loadingCards, error: errorCards } = useCardsQuery(publicFormData);
@@ -145,13 +137,13 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
   const { data: totals, isLoading: loadingTotals, error: errorTotals } = useDashboardStats({ enabled: !isLightPublic });
 
   const isLoading =
-    loadingClients || loadingProjects || loadingTeamMembers ||
+    loadingClients || loadingProjects ||
     loadingTransactions || loadingLeads || loadingCards ||
     loadingPockets || loadingPackages || loadingAddOns ||
     loadingCalendarEvents || loadingClientFeedback || loadingTotals;
 
   const error =
-    errorClients || errorProjects || errorTeamMembers ||
+    errorClients || errorProjects ||
     errorTransactions || errorLeads || errorCards ||
     errorPockets || errorPackages || errorAddOns ||
     errorCalendarEvents || errorClientFeedback || errorTotals;
@@ -161,7 +153,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
   // ─── Cache setters (functional; replace previous stub no-ops) ──────────
   const setClients = useCallback(makeCacheSetter<Client>(queryClient, 'clients', isLightPublic), [queryClient, isLightPublic]);
   const setProjects = useCallback(makeCacheSetter<Project>(queryClient, 'projects', isLightPublic), [queryClient, isLightPublic]);
-  const setTeamMembers = useCallback(makeCacheSetter<TeamMember>(queryClient, 'teamMembers'), [queryClient]);
   const setTransactions = useCallback(makeCacheSetter<Transaction>(queryClient, 'transactions'), [queryClient]);
   const setLeads = useCallback(makeCacheSetter<Lead>(queryClient, 'leads'), [queryClient]);
   const setCards = useCallback(makeCacheSetter<Card>(queryClient, 'cards'), [queryClient]);
@@ -175,9 +166,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
   }, [queryClient]);
   const refetchProjects = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['projects'] });
-  }, [queryClient]);
-  const refetchTeamMembers = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ['teamMembers'] });
   }, [queryClient]);
   const refetchTransactions = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -193,7 +181,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
     await Promise.all([
       refetchClients(),
       refetchProjects(),
-      refetchTeamMembers(),
       refetchTransactions(),
       queryClient.invalidateQueries({ queryKey: ['leads'] }),
       queryClient.invalidateQueries({ queryKey: ['cards'] }),
@@ -205,11 +192,9 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
       refetchDashboardStats(),
       queryClient.invalidateQueries({ queryKey: ['promoCodes'] }),
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
-      queryClient.invalidateQueries({ queryKey: ['teamProjectPayments'] }),
-      queryClient.invalidateQueries({ queryKey: ['teamPaymentRecords'] }),
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
     ]);
-  }, [queryClient, refetchClients, refetchProjects, refetchTeamMembers, refetchTransactions, refetchClientFeedback, refetchDashboardStats]);
+  }, [queryClient, refetchClients, refetchProjects, refetchTransactions, refetchClientFeedback, refetchDashboardStats]);
 
   // ─── Realtime: Supabase → React Query cache (no double state) ──────────
   useEffect(() => {
@@ -308,8 +293,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
         makeHandler<FinancialPocket>('pockets', normalizePocket))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' },
         makeHandler<Lead>('leads', normalizeLead, { invalidateQueryKeys: ['dashboardStats'] }))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members' },
-        makeHandler<TeamMember>('teamMembers', normalizeTeamMember, { invalidateQueryKeys: ['projects', 'dashboardStats'] }))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'packages' },
         makeHandler<Package>('packages', normalizePackage))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'add_ons' }, (payload: any) => {
@@ -337,9 +320,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
       .on('postgres_changes', { event: '*', schema: 'public', table: 'project_add_ons' }, () => {
         scheduleInvalidation('projects');
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_team_assignments' }, () => {
-        scheduleInvalidation('projects');
-      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promo_codes' }, () => {
         scheduleInvalidation('promoCodes');
       })
@@ -351,12 +331,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
           return;
         }
         queryClient.setQueryData<Profile>(['profile'], normalizeProfileRow(row));
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_project_payments' }, () => {
-        scheduleInvalidation('teamProjectPayments');
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_payment_records' }, () => {
-        scheduleInvalidation('teamPaymentRecords');
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
         scheduleInvalidation('notifications');
@@ -377,7 +351,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
   const value = useMemo<SimplifiedDataContextType>(() => ({
     clients,
     projects,
-    teamMembers,
     transactions,
     leads,
     cards,
@@ -391,7 +364,6 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
     loading: {
       clients: loadingClients,
       projects: loadingProjects,
-      teamMembers: loadingTeamMembers,
       transactions: loadingTransactions,
       clientFeedback: loadingClientFeedback,
       totals: loadingTotals,
@@ -401,13 +373,11 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
     refetchAll,
     refetchClients,
     refetchProjects,
-    refetchTeamMembers,
     refetchTransactions,
     refetchClientFeedback,
     refetchDashboardStats,
     setClients,
     setProjects,
-    setTeamMembers,
     setTransactions,
     setLeads,
     setCards,
@@ -416,13 +386,13 @@ export const SimplifiedDataProvider: React.FC<{ children: React.ReactNode }> = (
     setAddOns,
     setClientFeedback,
   }), [
-    clients, projects, teamMembers, transactions, leads, cards, pockets,
+    clients, projects, transactions, leads, cards, pockets,
     packages, addOns, clientFeedback, calendarEvents, totals,
-    isLoading, loadingClients, loadingProjects, loadingTeamMembers, loadingTransactions,
+    isLoading, loadingClients, loadingProjects, loadingTransactions,
     loadingClientFeedback, loadingTotals, isError, error, refetchAll,
-    refetchClients, refetchProjects, refetchTeamMembers, refetchTransactions,
+    refetchClients, refetchProjects, refetchTransactions,
     refetchClientFeedback, refetchDashboardStats,
-    setClients, setProjects, setTeamMembers, setTransactions, setLeads,
+    setClients, setProjects, setTransactions, setLeads,
     setCards, setPockets, setPackages, setAddOns, setClientFeedback,
   ]);
 

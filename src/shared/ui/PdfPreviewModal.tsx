@@ -70,11 +70,11 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-2 sm:p-4"
             onClick={e => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="relative flex flex-col bg-white rounded-2xl shadow-2xl w-full max-w-4xl"
+            <div className="relative flex flex-col bg-white rounded-xl shadow-xl w-full max-w-4xl"
                 style={{ height: 'min(90vh, 860px)' }}>
 
                 {/* Header */}
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#EAEFF4] flex-shrink-0">
+                <div className="flex items-center justify-between px-5 py-3.5 border-b border-brand-border flex-shrink-0">
                     <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center flex-shrink-0">
                             {/* PDF icon */}
@@ -87,9 +87,9 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                             </svg>
                         </div>
                         <div>
-                            <h3 className="text-sm font-bold text-[#2A3547] leading-tight">{title}</h3>
+                            <h3 className="text-sm font-bold text-brand-text-primary leading-tight">{title}</h3>
                             {status === 'ready' && (
-                                <p className="text-[11px] text-[#5A6A85] leading-tight">{filename}</p>
+                                <p className="text-[11px] text-brand-text-secondary leading-tight">{filename}</p>
                             )}
                         </div>
                     </div>
@@ -98,7 +98,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                             <button
                                 type="button"
                                 onClick={handleDownload}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#5D87FF] hover:bg-[#4871e3] text-white rounded-xl transition-all shadow-sm"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-[#5D87FF] hover:bg-[#4871e3] text-white rounded-xl transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] shadow-sm"
                             >
                                 <DownloadIcon className="w-4 h-4" />
                                 Unduh PDF
@@ -107,7 +107,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                         <button
                             type="button"
                             onClick={onClose}
-                            className="w-8 h-8 flex items-center justify-center rounded-xl text-[#5A6A85] hover:text-[#2A3547] hover:bg-[#F4F6F9] transition-all"
+                            className="w-8 h-8 flex items-center justify-center rounded-xl text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]"
                         >
                             <XIcon className="w-4.5 h-4.5" />
                         </button>
@@ -115,9 +115,9 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                 </div>
 
                 {/* Body */}
-                <div className="flex-1 overflow-hidden rounded-b-2xl bg-[#F4F6F9]">
+                <div className="flex-1 overflow-hidden rounded-b-2xl bg-brand-bg">
                     {status === 'loading' && (
-                        <div className="flex flex-col items-center justify-center h-full gap-3 text-[#5A6A85]">
+                        <div className="flex flex-col items-center justify-center h-full gap-3 text-brand-text-secondary">
                             <svg className="w-8 h-8 animate-spin text-[#5D87FF]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
@@ -127,7 +127,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                     )}
 
                     {status === 'error' && (
-                        <div className="flex flex-col items-center justify-center h-full gap-3 text-[#5A6A85] p-6 text-center">
+                        <div className="flex flex-col items-center justify-center h-full gap-3 text-brand-text-secondary p-6 text-center">
                             <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
                                 <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -137,7 +137,7 @@ const PdfPreviewModal: React.FC<PdfPreviewModalProps> = ({ onGenerate, onClose, 
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="mt-1 px-4 py-2 text-xs font-bold bg-white border border-[#EAEFF4] rounded-xl hover:bg-[#F4F6F9] text-[#2A3547] transition-all"
+                                className="mt-1 px-4 py-2 text-xs font-bold bg-white border border-brand-border rounded-xl hover:bg-brand-bg text-brand-text-primary transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]"
                             >
                                 Tutup
                             </button>

@@ -4,14 +4,11 @@ import {
   ViewType,
   Client,
   Project,
-  TeamMember,
   Transaction,
   Package,
   AddOn,
-  TeamProjectPayment,
   Profile,
   FinancialPocket,
-  TeamPaymentRecord,
   Lead,
   User,
   Card,
@@ -39,9 +36,6 @@ const Leads = lazy(() =>
 );
 const Booking = lazy(() => import("../pages/booking/BookingPage"));
 const Clients = lazy(() => import("../pages/clients/ClientsPage"));
-const Freelancers = lazy(() =>
-  import("../pages/team/TeamPage").then((m) => ({ default: m.Freelancers })),
-);
 const Finance = lazy(() => import("../pages/finance/FinancePage"));
 const Packages = lazy(() => import("../features/packages/Packages"));
 const Settings = lazy(() => import("../pages/settings/SettingsPage"));
@@ -56,6 +50,7 @@ const ClientReports = lazy(() => import("../features/clients/components/ClientKP
 const PromoCodes = lazy(() => import("../features/promo/PromoCodes"));
 const GalleryUpload = lazy(() => import("../features/public/components/GalleryUpload"));
 const InvoicePage = lazy(() => import("../pages/finance/InvoicePage"));
+const PackageCatalogManager = lazy(() => import("../features/catalog/PackageCatalogManager"));
 
 export interface AuthenticatedRoutesProps {
   activeView: ViewType;
@@ -75,8 +70,6 @@ export interface AuthenticatedRoutesProps {
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   projects: Project[];
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-  teamMembers: TeamMember[];
-  setTeamMembers: React.Dispatch<React.SetStateAction<TeamMember[]>>;
   transactions: Transaction[];
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
   leads: Lead[];
@@ -100,10 +93,6 @@ export interface AuthenticatedRoutesProps {
   notifications: Notification[];
   promoCodes: PromoCode[];
   setPromoCodes: React.Dispatch<React.SetStateAction<PromoCode[]>>;
-  teamProjectPayments: TeamProjectPayment[];
-  setTeamProjectPayments: React.Dispatch<React.SetStateAction<TeamProjectPayment[]>>;
-  teamPaymentRecords: TeamPaymentRecord[];
-  setTeamPaymentRecords: React.Dispatch<React.SetStateAction<TeamPaymentRecord[]>>;
   // UI & Actions
   initialAction: NavigationAction | null;
   setInitialAction: React.Dispatch<React.SetStateAction<NavigationAction | null>>;
@@ -125,8 +114,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
   setClients,
   projects,
   setProjects,
-  teamMembers,
-  setTeamMembers,
   transactions,
   setTransactions,
   leads,
@@ -148,10 +135,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
   handleSetProfile,
   promoCodes,
   setPromoCodes,
-  teamProjectPayments,
-  setTeamProjectPayments,
-  teamPaymentRecords,
-  setTeamPaymentRecords,
   initialAction,
   setInitialAction,
   showNotification,
@@ -168,12 +151,10 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
           projects={projects}
           clients={clients}
           transactions={transactions}
-          teamMembers={teamMembers}
           cards={cards}
           pockets={pockets}
           handleNavigation={handleNavigation}
           leads={leads}
-          teamProjectPayments={teamProjectPayments}
           clientFeedback={clientFeedback}
           projectStatusConfig={profile?.projectStatusConfig ?? []}
           profile={profile}
@@ -185,7 +166,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             leads: 0,
             discussionLeads: 0,
             followUpLeads: 0,
-            teamMembers: 0,
             transactions: 0,
             revenue: 0,
             expense: 0,
@@ -226,7 +206,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             leads: 0,
             discussionLeads: 0,
             followUpLeads: 0,
-            teamMembers: 0,
             transactions: 0,
             revenue: 0,
             expense: 0,
@@ -269,11 +248,7 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             setClients={setClients}
             projects={projects}
             setProjects={setProjects}
-            teamProjectPayments={teamProjectPayments}
-            setTeamProjectPayments={setTeamProjectPayments}
-            teamPaymentRecords={teamPaymentRecords}
             leads={leads}
-            teamMembers={teamMembers}
             transactions={transactions}
             setTransactions={setTransactions}
             packages={packages}
@@ -410,57 +385,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
         </DataLoadingWrapper>
       );
 
-    case ViewType.TEAM:
-      return (
-        <DataLoadingWrapper
-          loading={appData?.loading?.teamMembers}
-          loaded={appData?.loaded?.teamMembers ?? true}
-          loadingMessage="Memuat data tim..."
-          onRetry={appData?.loadTeamMembers}
-        >
-          <Freelancers
-            teamMembers={teamMembers}
-            setTeamMembers={setTeamMembers}
-            teamProjectPayments={teamProjectPayments}
-            setTeamProjectPayments={setTeamProjectPayments}
-            teamPaymentRecords={teamPaymentRecords}
-            setTeamPaymentRecords={setTeamPaymentRecords}
-            transactions={transactions}
-            setTransactions={setTransactions}
-            userProfile={profile}
-            showNotification={showNotification}
-            initialAction={initialAction}
-            setInitialAction={setInitialAction}
-            projects={projects}
-            setProjects={setProjects}
-            pockets={pockets}
-            setPockets={setPockets}
-            cards={cards}
-            setCards={setCards}
-            onSignPaymentRecord={(rId, sig) =>
-              setTeamPaymentRecords((prev) =>
-                prev.map((r) =>
-                  r.id === rId ? { ...r, vendorSignature: sig } : r,
-                ),
-              )
-            }
-            totals={totals ?? {
-            projects: 0,
-            activeProjects: 0,
-            clients: 0,
-            activeClients: 0,
-            leads: 0,
-            discussionLeads: 0,
-            followUpLeads: 0,
-            teamMembers: 0,
-            transactions: 0,
-            revenue: 0,
-            expense: 0,
-          }}
-          />
-        </DataLoadingWrapper>
-      );
-
     case ViewType.FINANCE:
       return (
         <DataLoadingWrapper
@@ -479,11 +403,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             profile={profile}
             cards={cards}
             setCards={setCards}
-            teamMembers={teamMembers}
-            teamProjectPayments={teamProjectPayments}
-            setTeamProjectPayments={setTeamProjectPayments}
-            teamPaymentRecords={teamPaymentRecords}
-            setTeamPaymentRecords={setTeamPaymentRecords}
           />
         </DataLoadingWrapper>
       );
@@ -525,6 +444,13 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
     case ViewType.VENDOR_PROFILE:
       return <VendorProfileAdmin />;
 
+    case ViewType.PACKAGE_CATALOG:
+      return (
+        <Suspense fallback={<LoadingState />}>
+          <PackageCatalogManager showNotification={showNotification} />
+        </Suspense>
+      );
+
     case ViewType.BIO_LINKS:
       return <BioLinksAdmin />;
 
@@ -533,7 +459,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
         <CalendarView
           projects={projects}
           setProjects={setProjects}
-          teamMembers={teamMembers}
           profile={profile}
           clients={clients}
           handleNavigation={handleNavigation}
@@ -551,10 +476,7 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
           setFeedback={setClientFeedback}
           showNotification={showNotification}
           handleNavigation={handleNavigation}
-          teamMembers={teamMembers}
           packages={packages}
-          teamProjectPayments={teamProjectPayments}
-          teamPaymentRecords={teamPaymentRecords}
           transactions={transactions}
           profile={profile}
         />
@@ -593,11 +515,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             pockets={pockets}
             setPockets={setPockets}
             packages={packages}
-            teamPaymentRecords={teamPaymentRecords}
-            setTeamPaymentRecords={setTeamPaymentRecords}
-            teamMembers={teamMembers}
-            teamProjectPayments={teamProjectPayments}
-            setTeamProjectPayments={setTeamProjectPayments}
             userProfile={profile}
             showNotification={showNotification}
             handleNavigation={handleNavigation}

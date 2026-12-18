@@ -119,7 +119,7 @@ describe('profile booking template envelope', () => {
       fullName: 'Admin',
       email: 'atter@admin.com',
       phone: '081200000000',
-      companyName: 'Vena Pictures',
+      companyName: 'Masa Poto',
       address: 'Studio address',
       bankAccount: 'Business account',
       authorizedSigner: 'Admin',

@@ -120,7 +120,6 @@ The validator checks the following files:
 - `components/ClientKPI.tsx`
 - `components/Booking.tsx`
 - `components/CalendarView.tsx`
-- `components/Tim / VendorPortal.tsx`
 
 ## Usage Examples
 

@@ -51,12 +51,12 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
 
     if (!data || data.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center py-16 text-center bg-[#F4F6F9]/40 rounded-2xl border border-dashed border-[#EAEFF4]">
-                <div className="w-14 h-14 rounded-2xl bg-white border border-[#EAEFF4] flex items-center justify-center mb-3 shadow-xs">
+            <div className="flex flex-col items-center justify-center py-16 text-center bg-brand-bg/40 rounded-xl border border-dashed border-brand-border">
+                <div className="w-14 h-14 rounded-xl bg-white border border-brand-border flex items-center justify-center mb-3 shadow-xs">
                     <TrendingUp className="w-7 h-7 text-[#2563EB]" />
                 </div>
-                <p className="text-sm font-bold text-[#2A3547] mb-1">Belum Ada Data Arus Kas</p>
-                <p className="text-xs text-[#5A6A85]">Mulai catat transaksi atau jadwalkan acara untuk melihat grafik arus kas & proyeksi ke depan.</p>
+                <p className="text-sm font-bold text-brand-text-primary mb-1">Belum Ada Data Arus Kas</p>
+                <p className="text-xs text-brand-text-secondary">Mulai catat transaksi atau jadwalkan acara untuk melihat grafik arus kas & proyeksi ke depan.</p>
             </div>
         );
     }
@@ -129,10 +129,10 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
         <div className="space-y-4">
             {/* Interactive Control Header */}
             {showControls && (
-                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-[#F4F6F9]/60 rounded-xl border border-[#EAEFF4]">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-brand-bg/60 rounded-xl border border-brand-border">
                     {/* Horizon Controls */}
                     <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#5A6A85] mr-1.5 flex items-center gap-1">
+                        <span className="text-xs font-bold text-brand-text-secondary mr-1.5 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-[#2563EB]" />
                             Lihat ke depan:
                         </span>
@@ -146,10 +146,10 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                 key={opt.value}
                                 type="button"
                                 onClick={() => onProjectionMonthsChange && onProjectionMonthsChange(opt.value)}
-                                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
+                                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-[background-color,color,border-color] duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
                                     projectionMonths === opt.value
                                         ? 'bg-[#2563EB] text-white shadow-xs'
-                                        : 'bg-white text-[#5A6A85] hover:text-[#2A3547] border border-[#EAEFF4]'
+                                        : 'bg-white text-brand-text-secondary hover:text-brand-text-primary border border-brand-border'
                                 }`}
                             >
                                 {opt.label}
@@ -165,15 +165,15 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A]"></span>
-                        <span className="text-[#5A6A85]">Pemasukan</span>
+                        <span className="text-brand-text-secondary">Pemasukan</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#DB2777]"></span>
-                        <span className="text-[#5A6A85]">Pengeluaran</span>
+                        <span className="text-brand-text-secondary">Pengeluaran</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                         <span className="w-4 h-0.5 bg-[#2563EB] rounded-full"></span>
-                        <span className="text-[#5A6A85]">Saldo tercatat</span>
+                        <span className="text-brand-text-secondary">Saldo tercatat</span>
                     </div>
                     {hasProjection && (
                         <div className="flex items-center gap-1.5">
@@ -192,7 +192,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
             </div>
 
             {/* SVG Chart Container */}
-            <div className="relative bg-white border border-[#EAEFF4] rounded-2xl p-4 shadow-[0_4px_12px_rgba(0,0,0,0.03)] overflow-hidden">
+            <div className="relative bg-white border border-brand-border rounded-xl p-4 shadow-[0_4px_12px_rgba(0,0,0,0.03)] overflow-hidden">
                 <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto select-none">
                     <defs>
                         <clipPath id="cashflowClip">
@@ -212,7 +212,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                 y={padding.top}
                                 width={width - padding.right - (xScale(firstProjectedIndex) - bandWidth / 2)}
                                 height={chartHeight}
-                                fill="#F4F6F9"
+                                className="fill-brand-bg"
                                 opacity="0.65"
                                 rx="4"
                             />
@@ -247,14 +247,14 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                 y1={y}
                                 x2={width - padding.right}
                                 y2={y}
-                                stroke="#EAEFF4"
+                                className="stroke-brand-border"
                                 strokeDasharray="3 3"
                             />
                             <text
                                 x={padding.left - 10}
                                 y={y + 4}
                                 textAnchor="end"
-                                fill="#5A6A85"
+                                className="fill-brand-text-secondary"
                                 fontSize="10"
                                 fontWeight="600"
                             >
@@ -269,7 +269,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                         y1={height - padding.bottom}
                         x2={width - padding.right}
                         y2={height - padding.bottom}
-                        stroke="#EAEFF4"
+                        className="stroke-brand-border"
                         strokeWidth="1.5"
                     />
 
@@ -312,7 +312,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                         fill="#DB2777"
                                         rx="3"
                                         opacity={d.isProjected ? 0.6 : (isHovered ? 1 : 0.85)}
-                                        className="transition-all duration-300"
+                                        className="transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]"
                                     />
                                     {d.isProjected && (
                                         <rect
@@ -334,7 +334,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                         fill="#16A34A"
                                         rx="3"
                                         opacity={d.isProjected ? 0.6 : (isHovered ? 1 : 0.85)}
-                                        className="transition-all duration-300"
+                                        className="transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]"
                                     />
                                     {d.isProjected && (
                                         <rect
@@ -400,7 +400,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                         fill={d.isProjected ? '#2563EB' : '#2A3547'}
                                         stroke="#FFFFFF"
                                         strokeWidth="2"
-                                        className="transition-all duration-150"
+                                        className="transition-opacity duration-[var(--dur-fast)] ease-[var(--ease-out)]"
                                     />
                                 </g>
                             );
@@ -426,48 +426,48 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                     {tooltip && (
                         <g className="pointer-events-none" transform={`translate(${Math.min(width - 230, Math.max(10, tooltip.x - 110))}, ${Math.max(10, tooltip.y - 120)})`}>
                             <foreignObject width="220" height="150">
-                                <div className="p-3 bg-white/95 backdrop-blur-md border border-[#EAEFF4] rounded-xl shadow-xl text-xs">
-                                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EAEFF4]">
-                                        <span className="font-bold text-[#2A3547] text-xs">{tooltip.data.label}</span>
+                                <div className="p-3 bg-white/95 backdrop-blur-md border border-brand-border rounded-xl shadow-xl text-xs">
+                                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-brand-border">
+                                        <span className="font-bold text-brand-text-primary text-xs">{tooltip.data.label}</span>
                                         {tooltip.data.isProjected ? (
                                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold grad-brand text-white uppercase tracking-wider">
                                                 Proyeksi
                                             </span>
                                         ) : (
-                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F4F6F9] text-[#5A6A85] uppercase tracking-wider">
+                                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-brand-bg text-brand-text-secondary uppercase tracking-wider">
                                                 Aktual
                                             </span>
                                         )}
                                     </div>
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between text-[11px]">
-                                            <span className="flex items-center gap-1.5 text-[#5A6A85]">
+                                            <span className="flex items-center gap-1.5 text-brand-text-secondary">
                                                 <span className="w-2 h-2 rounded-full bg-[#16A34A]"></span>
                                                 Pemasukan:
                                             </span>
                                             <span className="font-bold text-[#166534]">{formatCurrency(tooltip.data.income)}</span>
                                         </div>
                                         {tooltip.data.isProjected && Boolean(tooltip.data.projectedReceivables) && (
-                                            <div className="flex items-center justify-between text-[10px] text-[#5A6A85] pl-3 italic">
+                                            <div className="flex items-center justify-between text-[10px] text-brand-text-secondary pl-3 italic">
                                                 <span>↳ Piutang Acara:</span>
                                                 <span className="font-semibold text-[#2563EB]">{formatCurrency(tooltip.data.projectedReceivables || 0)}</span>
                                             </div>
                                         )}
                                         <div className="flex items-center justify-between text-[11px]">
-                                            <span className="flex items-center gap-1.5 text-[#5A6A85]">
+                                            <span className="flex items-center gap-1.5 text-brand-text-secondary">
                                                 <span className="w-2 h-2 rounded-full bg-[#DB2777]"></span>
                                                 Pengeluaran:
                                             </span>
                                             <span className="font-bold text-[#DC2626]">{formatCurrency(tooltip.data.expense)}</span>
                                         </div>
-                                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#EAEFF4]">
-                                            <span className="text-[#5A6A85] font-semibold">Net Bulanan:</span>
+                                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-brand-border">
+                                            <span className="text-brand-text-secondary font-semibold">Net Bulanan:</span>
                                             <span className={`font-bold ${(tooltip.data.income - tooltip.data.expense) >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
                                                 {(tooltip.data.income - tooltip.data.expense) >= 0 ? '+' : ''}{formatCurrency(tooltip.data.income - tooltip.data.expense)}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[#EAEFF4]">
-                                            <span className="text-[#2A3547] font-bold">Saldo Akhir:</span>
+                                        <div className="flex items-center justify-between text-[11px] pt-1 border-t border-brand-border">
+                                            <span className="text-brand-text-primary font-bold">Saldo Akhir:</span>
                                             <span className="font-extrabold text-[#2563EB]">{formatCurrency(tooltip.data.balance)}</span>
                                         </div>
                                     </div>
@@ -480,7 +480,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
 
             {/* Decision Support Insights Footer */}
             {hasProjection && decisionInsights && (
-                <div className="bg-gradient-to-r from-[#F8FAFC] via-[#EEF2F7] to-[#F8FAFC] p-4 rounded-2xl border border-[#EAEFF4] space-y-3">
+                <div className="bg-brand-bg p-4 rounded-xl border border-brand-border space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             {decisionInsights.status === 'healthy' ? (
@@ -497,10 +497,10 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                 </div>
                             )}
                             <div>
-                                <h5 className="text-xs font-bold text-[#2A3547] uppercase tracking-wider">
+                                <h5 className="text-xs font-bold text-brand-text-primary uppercase tracking-wider">
                                     Ringkasan Perkiraan Kas ({projectionMonths} bulan)
                                 </h5>
-                                <p className="text-[11px] text-[#5A6A85] font-medium">
+                                <p className="text-[11px] text-brand-text-secondary font-medium">
                                     Estimasi dari transaksi 6 bulan terakhir dan sisa pembayaran acara
                                 </p>
                             </div>
@@ -519,14 +519,14 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
 
                     {/* 4 Decision Metrics */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-1">
-                        <div className="bg-white p-3 rounded-xl border border-[#EAEFF4]">
-                            <span className="text-[10px] uppercase font-bold text-[#5A6A85] block">Perkiraan Saldo Akhir</span>
-                            <span className="text-sm font-extrabold text-[#2A3547] mt-0.5 block truncate">
+                        <div className="bg-white p-3 rounded-xl border border-brand-border">
+                            <span className="text-[10px] uppercase font-bold text-brand-text-secondary block">Perkiraan Saldo Akhir</span>
+                            <span className="text-sm font-extrabold text-brand-text-primary mt-0.5 block truncate">
                                 {formatCurrency(decisionInsights.projectedEndBalance)}
                             </span>
                         </div>
-                        <div className="bg-white p-3 rounded-xl border border-[#EAEFF4]">
-                            <span className="text-[10px] uppercase font-bold text-[#5A6A85] block">Estimasi Net Kas</span>
+                        <div className="bg-white p-3 rounded-xl border border-brand-border">
+                            <span className="text-[10px] uppercase font-bold text-brand-text-secondary block">Estimasi Net Kas</span>
                             <span className={`text-sm font-extrabold mt-0.5 block truncate flex items-center gap-0.5 ${
                                 decisionInsights.projectedNetTotal >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'
                             }`}>
@@ -538,14 +538,14 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                                 {formatCurrency(decisionInsights.projectedNetTotal)}
                             </span>
                         </div>
-                        <div className="bg-white p-3 rounded-xl border border-[#EAEFF4]">
-                            <span className="text-[10px] uppercase font-bold text-[#5A6A85] block">Sisa Pembayaran Acara</span>
+                        <div className="bg-white p-3 rounded-xl border border-brand-border">
+                            <span className="text-[10px] uppercase font-bold text-brand-text-secondary block">Sisa Pembayaran Acara</span>
                             <span className="text-sm font-extrabold text-[#2563EB] mt-0.5 block truncate">
                                 {formatCurrency(decisionInsights.upcomingReceivablesTotal)}
                             </span>
                         </div>
-                        <div className="bg-white p-3 rounded-xl border border-[#EAEFF4]">
-                            <span className="text-[10px] uppercase font-bold text-[#5A6A85] block">Rata-rata Surplus/Bln</span>
+                        <div className="bg-white p-3 rounded-xl border border-brand-border">
+                            <span className="text-[10px] uppercase font-bold text-brand-text-secondary block">Rata-rata Surplus/Bln</span>
                             <span className={`text-sm font-extrabold mt-0.5 block truncate ${
                                 decisionInsights.avgMonthlySurplus >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'
                             }`}>
@@ -554,7 +554,7 @@ const InteractiveCashflowChart: React.FC<InteractiveCashflowChartProps> = React.
                         </div>
                     </div>
 
-                    <div className="p-3 bg-white rounded-xl border border-[#EAEFF4] text-xs text-[#2A3547] flex items-start gap-2">
+                    <div className="p-3 bg-white rounded-xl border border-brand-border text-xs text-brand-text-primary flex items-start gap-2">
                         <Calendar className="w-4 h-4 text-[#2563EB] flex-shrink-0 mt-0.5" />
                         <p className="leading-relaxed">
                             Estimasi dihitung langsung dari transaksi tersimpan. Sisa pembayaran dialokasikan ke bulan tanggal acara; jadwal pelunasan khusus tidak tersedia.

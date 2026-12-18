@@ -100,7 +100,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
     const actionsOpacity = Math.min(Math.abs(offsetX) / threshold, 1);
     
     return (
-        <div className="relative overflow-hidden rounded-2xl">
+        <div className="relative overflow-hidden rounded-xl">
             {/* Left Actions */}
             {leftActions.length > 0 && (
                 <div 
@@ -118,7 +118,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
                                 action.onAction();
                                 setOffsetX(0);
                             }}
-                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-150 ease-out active:scale-95"
+                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] active:scale-[0.97]"
                             style={{ 
                                 backgroundColor: action.bgColor,
                                 color: action.color
@@ -149,7 +149,7 @@ export const SwipeableCard: React.FC<SwipeableCardProps> = ({
                                 action.onAction();
                                 setOffsetX(0);
                             }}
-                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-150 ease-out active:scale-95"
+                            className="flex flex-col items-center justify-center w-16 h-16 rounded-xl transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)] active:scale-[0.97]"
                             style={{ 
                                 backgroundColor: action.bgColor,
                                 color: action.color
