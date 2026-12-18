@@ -17,8 +17,7 @@ import {
     Sparkles,
     Package as PackageIcon,
     Tag,
-    DollarSign,
-    Box
+    DollarSign
 } from 'lucide-react';
 
 interface PackageModalProps {
@@ -126,21 +125,18 @@ export const PackageModal: React.FC<PackageModalProps> = ({
         setFormData((prev: any) => ({ ...prev, digitalItems: list.length > 0 ? list : [''] }));
     };
 
-    // Physical Items
-    const handlePhysicalItemChange = (index: number, field: string, val: any) => {
-        const list = [...formData.physicalItems];
-        list[index] = { ...list[index], [field]: val };
-        setFormData((prev: any) => ({ ...prev, physicalItems: list }));
-    };
+    // Vendor / Fisik — ditampilkan sebagai satu catatan teks, tetap tersimpan pada data physicalItems
+    const physicalNote = (formData.physicalItems || [])
+        .map((item: any) => item?.name || '')
+        .filter(Boolean)
+        .join(', ');
 
-    const addPhysicalItem = () => {
-        setFormData((prev: any) => ({ ...prev, physicalItems: [...prev.physicalItems, { name: '', price: '' }] }));
-    };
-
-    const removePhysicalItem = (index: number) => {
-        const list = [...formData.physicalItems];
-        list.splice(index, 1);
-        setFormData((prev: any) => ({ ...prev, physicalItems: list.length > 0 ? list : [{ name: '', price: '' }] }));
+    const handlePhysicalNoteChange = (val: string) => {
+        const price = formData.physicalItems?.[0]?.price ?? '';
+        setFormData((prev: any) => ({
+            ...prev,
+            physicalItems: val.trim() ? [{ name: val, price }] : [],
+        }));
     };
 
     const hasDurationOptions = Array.isArray(formData.durationOptions) && 
@@ -478,47 +474,16 @@ export const PackageModal: React.FC<PackageModalProps> = ({
                             />
                         </div>
 
-                        {/* Physical / Vendor Items */}
-                        <div className="pt-4 border-t border-[#EAEFF4] space-y-3">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h4 className="font-bold text-sm text-[#2A3547]">{'Vendor / Allpackage & Fisik'}</h4>
-                                    <p className="text-xs text-[#5A6A85]">Item cetak fisik, album, atau vendor rekanan jika paket all-in.</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={addPhysicalItem}
-                                    className="py-1 px-3 rounded-lg bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20 font-semibold text-xs flex items-center gap-1 transition-colors"
-                                >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    <span>Tambah Vendor</span>
-                                </button>
-                            </div>
-
-                            <div className="space-y-2">
-                                {formData.physicalItems?.map((item: any, idx: number) => (
-                                    <div key={idx} className="flex items-center gap-2">
-                                        <div className="w-7 h-7 rounded-lg bg-brand-accent/10 text-brand-accent flex items-center justify-center flex-shrink-0">
-                                            <Box className="w-3.5 h-3.5" />
-                                        </div>
-                                        <input
-                                            type="text"
-                                            value={item.name}
-                                            onChange={e => handlePhysicalItemChange(idx, 'name', e.target.value)}
-                                            placeholder="Contoh: Album Magazine 20x30, Cetak Canvas 40x60, Vendor MUA..."
-                                            className="flex-1 px-3.5 py-2 rounded-xl border border-[#EAEFF4] bg-[#F4F6F9] focus:bg-white focus:border-brand-accent text-xs sm:text-sm text-[#2A3547] outline-none transition-all"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => removePhysicalItem(idx)}
-                                            className="p-2 rounded-xl text-red-500 hover:bg-red-600/10 transition-colors"
-                                            title="Hapus"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
+                        {/* Physical / Vendor Items — catatan bebas */}
+                        <div className="pt-4 border-t border-[#EAEFF4] space-y-2">
+                            <h4 className="font-bold italic text-xs text-[#5A6A85]">{'Catatan Vendor / Allpackage & Fisik'}</h4>
+                            <input
+                                type="text"
+                                value={physicalNote}
+                                onChange={e => handlePhysicalNoteChange(e.target.value)}
+                                placeholder="Contoh: Album Magazine 20x30, Cetak Canvas 40x60, Vendor MUA..."
+                                className="w-full px-3.5 py-2 rounded-xl border border-[#EAEFF4] bg-[#F4F6F9] focus:bg-white focus:border-brand-accent text-xs font-bold italic text-[#2A3547] outline-none transition-all"
+                            />
                         </div>
                     </div>
                 )}
