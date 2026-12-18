@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { ViewType, User, Profile } from '../types';
 import { Link as LinkIcon } from 'lucide-react';
 import {
@@ -7,9 +7,7 @@ import {
   CalendarIcon,
   DollarSignIcon,
   PackageIcon,
-  BriefcaseIcon,
   SettingsIcon,
-  ChevronDownIcon,
   TargetIcon,
   ClipboardListIcon,
   FileTextIcon,
@@ -29,18 +27,11 @@ interface SidebarProps {
   profile: Profile;
 }
 
-interface NavSubItem {
-  view: ViewType;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
 interface NavMenuItem {
   id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  view?: ViewType;
-  items?: NavSubItem[];
+  view: ViewType;
   section?: string;
 }
 
@@ -71,12 +62,20 @@ const NAV_MENUS: NavMenuItem[] = [
     id: 'calon_pengantin',
     label: 'Calon Pengantin',
     icon: TargetIcon,
+    view: ViewType["Calon Pengantin"],
     section: 'Bisnis & Operasional',
-    items: [
-      { view: ViewType["Calon Pengantin"], label: 'Calon Pengantin', icon: TargetIcon },
-      { view: ViewType.BOOKING, label: 'Data Booking', icon: ClipboardListIcon },
-      { view: ViewType.CLIENT_REPORTS, label: 'KPI & Testimoni', icon: ChartPieIcon },
-    ],
+  },
+  {
+    id: 'booking',
+    label: 'Data Booking',
+    icon: ClipboardListIcon,
+    view: ViewType.BOOKING,
+  },
+  {
+    id: 'client_reports',
+    label: 'KPI & Testimoni',
+    icon: ChartPieIcon,
+    view: ViewType.CLIENT_REPORTS,
   },
   {
     id: 'clients',
@@ -87,41 +86,65 @@ const NAV_MENUS: NavMenuItem[] = [
 
   // KEUANGAN
   {
-    id: 'keuangan',
-    label: 'Keuangan',
+    id: 'finance',
+    label: 'Arus Kas',
     icon: DollarSignIcon,
+    view: ViewType.FINANCE,
     section: 'Keuangan',
-    items: [
-      { view: ViewType.FINANCE, label: 'Arus Kas', icon: DollarSignIcon },
-      { view: ViewType.INVOICES, label: 'Pembayaran & Invoice', icon: FileTextIcon },
-    ],
+  },
+  {
+    id: 'invoices',
+    label: 'Pembayaran & Invoice',
+    icon: FileTextIcon,
+    view: ViewType.INVOICES,
   },
 
   // PACKAGE VEDNOR
   {
-    id: 'produk',
-    label: 'Produk & Katalog',
+    id: 'packages',
+    label: 'Paket & Layanan',
     icon: PackageIcon,
+    view: ViewType.PACKAGES,
     section: 'Produk & Katalog',
-    items: [
-      { view: ViewType.PACKAGES, label: 'Paket & Layanan', icon: PackageIcon },
-      { view: ViewType.PACKAGE_CATALOG, label: 'Katalog Paket', icon: BookOpenIcon },
-      { view: ViewType.PROMO_CODES, label: 'Promo & Katalog', icon: LightbulbIcon },
-      { view: ViewType.GALLERY, label: 'Pricelist Publik', icon: ImageIcon },
-    ],
+  },
+  {
+    id: 'package_catalog',
+    label: 'Katalog Paket',
+    icon: BookOpenIcon,
+    view: ViewType.PACKAGE_CATALOG,
+  },
+  {
+    id: 'promo_codes',
+    label: 'Promo & Katalog',
+    icon: LightbulbIcon,
+    view: ViewType.PROMO_CODES,
+  },
+  {
+    id: 'gallery',
+    label: 'Pricelist Publik',
+    icon: ImageIcon,
+    view: ViewType.GALLERY,
   },
 
   // PENGATURAN
   {
-    id: 'pengaturan',
-    label: 'Pengaturan',
-    icon: SettingsIcon,
+    id: 'vendor_profile',
+    label: 'Profil Vendor',
+    icon: UserCircleIcon,
+    view: ViewType.VENDOR_PROFILE,
     section: 'Pengaturan',
-    items: [
-      { view: ViewType.VENDOR_PROFILE, label: 'Profil Vendor', icon: UserCircleIcon },
-      { view: ViewType.BIO_LINKS, label: 'Link Publik', icon: LinkIcon },
-      { view: ViewType.SETTINGS, label: 'Pengaturan Sistem', icon: SettingsIcon },
-    ],
+  },
+  {
+    id: 'bio_links',
+    label: 'Link Publik',
+    icon: LinkIcon,
+    view: ViewType.BIO_LINKS,
+  },
+  {
+    id: 'settings',
+    label: 'Pengaturan Sistem',
+    icon: SettingsIcon,
+    view: ViewType.SETTINGS,
   },
 ];
 
@@ -133,29 +156,6 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
   currentUser,
   profile,
 }) => {
-  // Find which group currently contains the activeView
-  const activeGroupId = useMemo(() => {
-    for (const menu of NAV_MENUS) {
-      if (menu.view === activeView) {
-        return menu.id;
-      }
-      if (menu.items?.some(sub => sub.view === activeView)) {
-        return menu.id;
-      }
-    }
-    return null;
-  }, [activeView]);
-
-  // Accordion state: which accordion menu is currently expanded
-  const [openGroupId, setOpenGroupId] = useState<string | null>(() => activeGroupId);
-
-  // Automatically expand the accordion when activeView changes to one of its sub-items
-  useEffect(() => {
-    if (activeGroupId) {
-      setOpenGroupId(activeGroupId);
-    }
-  }, [activeGroupId]);
-
   // Compute user permissions (Admin gets full access, Member gets configured permissions)
   const userPermissions = useMemo(() => {
     if (!currentUser) return new Set<ViewType>();
@@ -166,42 +166,13 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
   }, [currentUser]);
 
   // Filter menus based on user role & permissions
-  const visibleMenus = useMemo(() => {
-    return NAV_MENUS.map(menu => {
-      if (menu.view) {
-        // Standalone menu
-        if (!userPermissions.has(menu.view)) return null;
-        return menu;
-      }
-      if (menu.items) {
-        // Accordion menu: only keep permitted sub-items
-        const visibleSubItems = menu.items.filter(sub => userPermissions.has(sub.view));
-        // If no sub-items are permitted, hide the whole category
-        if (visibleSubItems.length === 0) return null;
-        return {
-          ...menu,
-          items: visibleSubItems,
-        };
-      }
-      return null;
-    }).filter((menu): menu is NavMenuItem => Boolean(menu));
-  }, [userPermissions]);
+  const visibleMenus = useMemo(
+    () => NAV_MENUS.filter(menu => userPermissions.has(menu.view)),
+    [userPermissions]
+  );
 
-  // Handle standalone menu navigation
+  // Handle menu navigation
   const handleStandaloneClick = (view: ViewType) => {
-    React.startTransition(() => {
-      setActiveView(view);
-    });
-    setIsOpen(false); // Auto-close on mobile
-  };
-
-  // Handle accordion toggle
-  const handleGroupToggle = (groupId: string) => {
-    setOpenGroupId(prev => (prev === groupId ? null : groupId));
-  };
-
-  // Handle sub-item navigation
-  const handleSubItemClick = (view: ViewType) => {
     React.startTransition(() => {
       setActiveView(view);
     });
@@ -329,104 +300,48 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
               const Icon = menu.icon;
               const sectionHeader = menu.section ? (
                 <li key={`section-${menu.id}`} className={`${idx === 0 ? 'pt-0' : 'pt-4'} pb-1 px-3`}>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary/60 select-none">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary select-none">
                     {menu.section}
                   </p>
                 </li>
               ) : null;
 
-              // CASE 1: Standalone Single-view Menu (Dashboard, Kalender, Keuangan, Acara Pernikahan)
-              if (menu.view) {
-                const isActive = activeView === menu.view;
-
-                return (
-                  <React.Fragment key={menu.id}>
-                    {sectionHeader}
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => handleStandaloneClick(menu.view!)}
-                        className={`
-                          w-full flex items-center 
-                          px-3.5 sm:px-4 
-                          py-2.5 sm:py-3 
-                          text-sm font-semibold 
-                          rounded-xl 
-                          transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                          group
-                          relative
-                          overflow-hidden
-                          min-h-[44px]
-                          cursor-pointer
-                          text-left
-                          ${isActive
-                            ? 'bg-brand-accent text-white shadow-xs font-bold'
-                            : 'text-brand-text-primary hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent'
-                          }
-                        `}
-                      >
-                        {/* Icon */}
-                        <div className="w-5 sm:w-6 mr-3 flex-shrink-0 flex items-center justify-center">
-                          <Icon className={`
-                            w-5 h-5
-                            transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                            ${isActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
-                          `} />
-                        </div>
-
-                        {/* Label */}
-                        <span className="flex-1 truncate leading-tight">
-                          {menu.label}
-                        </span>
-
-                        {/* Active Indicator */}
-                        {isActive && (
-                          <div className="w-1.5 h-5 bg-white/40 rounded-full flex-shrink-0 ml-2" />
-                        )}
-                      </button>
-                    </li>
-                  </React.Fragment>
-                );
-              }
-
-              // CASE 2: Expandable Accordion Menu (Pengantin, Produk & Layanan, Pengaturan)
-              const isExpanded = openGroupId === menu.id;
-              const isParentActive = Boolean(menu.items?.some(sub => sub.view === activeView));
+              const isActive = activeView === menu.view;
 
               return (
                 <React.Fragment key={menu.id}>
                   {sectionHeader}
                   <li>
-                    {/* Parent Accordion Button */}
                     <button
                       type="button"
-                      onClick={() => handleGroupToggle(menu.id)}
-                      aria-expanded={isExpanded}
-                      aria-controls={`submenu-${menu.id}`}
+                      onClick={() => handleStandaloneClick(menu.view)}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`
-                      w-full flex items-center 
-                      px-3.5 sm:px-4 
-                      py-2.5 sm:py-3 
-                      text-sm font-semibold 
-                      rounded-xl 
-                      transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                      group
-                      min-h-[44px]
-                      cursor-pointer
-                      text-left
-                      ${isParentActive
-                          ? 'bg-brand-accent text-white border border-transparent font-bold shadow-xs'
-                          : 'text-brand-text-primary hover:bg-brand-accent/10 active:bg-brand-accent/10 hover:text-brand-accent border border-transparent'
+                        w-full flex items-center 
+                        px-3.5 sm:px-4 
+                        py-2.5 sm:py-3 
+                        text-sm font-semibold 
+                        rounded-xl 
+                        transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
+                        group
+                        relative
+                        overflow-hidden
+                        min-h-[44px]
+                        cursor-pointer
+                        text-left
+                        ${isActive
+                          ? 'bg-brand-accent-dark text-white shadow-xs font-bold'
+                          : 'text-brand-text-primary hover:bg-brand-accent/10 active:bg-brand-accent/10'
                         }
-                    `}
+                      `}
                     >
                       {/* Icon */}
                       <div className="w-5 sm:w-6 mr-3 flex-shrink-0 flex items-center justify-center">
                         <Icon className={`
-                        w-5 h-5
-                        transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                        ${isParentActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
-                      `} />
+                          w-5 h-5
+                          transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
+                          ${isActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
+                        `} />
                       </div>
 
                       {/* Label */}
@@ -434,72 +349,11 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                         {menu.label}
                       </span>
 
-                      {/* Active Parent Indicator Dot */}
-                      {isParentActive && (
-                        <span className="w-2 h-2 rounded-full bg-white flex-shrink-0 mr-2" />
+                      {/* Active Indicator */}
+                      {isActive && (
+                        <div className="w-1.5 h-5 bg-white/40 rounded-full flex-shrink-0 ml-2" />
                       )}
-
-                      {/* Expand/Collapse Chevron */}
-                      <div className="flex-shrink-0 flex items-center justify-center">
-                        <ChevronDownIcon
-                          className={`
-                          w-4 h-4 
-                          transition-transform duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                          ${isExpanded ? 'rotate-180 text-brand-text-primary' : 'text-brand-text-secondary'}
-                        `}
-                        />
-                      </div>
                     </button>
-
-                    {/* Submenu Accordion Panel */}
-                    {isExpanded && menu.items && (
-                      <ul
-                        id={`submenu-${menu.id}`}
-                        role="region"
-                        aria-label={`Submenu ${menu.label}`}
-                        className="mt-1.5 mb-2 ml-4 pl-3.5 border-l-2 border-brand-border space-y-1"
-                      >
-                        {menu.items.map((subItem) => {
-                          const isSubActive = activeView === subItem.view;
-                          const SubIcon = subItem.icon;
-
-                          return (
-                            <li key={subItem.view}>
-                              <button
-                                type="button"
-                                onClick={() => handleSubItemClick(subItem.view)}
-                                className={`
-                                w-full flex items-center gap-2.5
-                                px-3 py-2 
-                                rounded-xl
-                                text-xs sm:text-sm font-medium
-                                transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
-                                min-h-[44px]
-                                group
-                                cursor-pointer
-                                text-left
-                                ${isSubActive
-                                    ? 'bg-brand-accent text-white shadow-xs font-semibold'
-                                    : 'text-brand-text-secondary hover:text-brand-accent hover:bg-brand-accent/10'
-                                  }
-                              `}
-                              >
-                                <SubIcon className={`
-                                w-4 h-4 flex-shrink-0 transition-colors
-                                ${isSubActive ? 'text-white' : 'text-brand-text-secondary group-hover:text-brand-accent'}
-                              `} />
-                                <span className="truncate flex-1">
-                                  {subItem.label}
-                                </span>
-                                {isSubActive && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-white flex-shrink-0" />
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
                   </li>
                 </React.Fragment>
               );
@@ -510,24 +364,24 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
       </aside>
 
       <style>{`
-        /* Enhanced scrollbar for navigation */
-        nav::-webkit-scrollbar {
+        /* Enhanced scrollbar for navigation, scoped to sidebar only */
+        #sidebar nav::-webkit-scrollbar {
           width: 5px;
         }
-        nav::-webkit-scrollbar-track {
+        #sidebar nav::-webkit-scrollbar-track {
           background: transparent;
         }
-        nav::-webkit-scrollbar-thumb {
+        #sidebar nav::-webkit-scrollbar-thumb {
           background: var(--color-border, rgba(150, 150, 150, 0.2));
           border-radius: 3px;
         }
-        nav::-webkit-scrollbar-thumb:hover {
+        #sidebar nav::-webkit-scrollbar-thumb:hover {
           background: var(--color-text-secondary, rgba(150, 150, 150, 0.4));
         }
-        
+
         /* iOS momentum scrolling */
         @supports (-webkit-touch-callout: none) {
-          nav {
+          #sidebar nav {
             -webkit-overflow-scrolling: touch;
           }
         }

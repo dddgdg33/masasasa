@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Client, ClientStatus, ClientType, PaymentStatus, Project } from '../../../types';
 import { useClients } from './useClients';

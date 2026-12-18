@@ -6,18 +6,15 @@ import {
   Check,
   Trash2,
   X,
-  ExternalLink,
-  Sparkles,
+  HeartHandshake,
   CalendarCheck,
   Clock,
   DollarSign,
-  MessageSquare,
   Users,
   AlertTriangle,
   ChevronRight,
-  Filter,
 } from 'lucide-react';
-import { Notification, ViewType, NavigationAction } from '../../types';
+import { Notification, ViewType } from '../../types';
 
 export interface NotificationCenterProps {
   isOpen: boolean;
@@ -33,10 +30,8 @@ type FilterTab = 'all' | 'unread';
 
 interface CategoryConfig {
   label: string;
+  /** Chip styling: DESIGN.md section 3.2 tint + high-contrast text */
   badgeBg: string;
-  badgeText: string;
-  iconBg: string;
-  iconColor: string;
   icon: React.ReactNode;
 }
 
@@ -77,7 +72,7 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   const titleLower = (notif.title || '').toLowerCase();
   const msgLower = (notif.message || '').toLowerCase();
 
-  // 1. Leads / Calon Pengantin (Indigo)
+  // 1. Leads / Calon Pengantin (Primary)
   if (
     iconKey === 'lead' ||
     titleLower.includes('lead') ||
@@ -86,15 +81,12 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'LEADS',
-      badgeText: 'LEADS',
-      badgeBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300',
-      iconBg: 'bg-indigo-600 text-white shadow-indigo-200 dark:shadow-none',
-      iconColor: 'text-indigo-600 dark:text-indigo-400',
-      icon: <Sparkles className="w-4 h-4" />,
+      badgeBg: 'bg-modern-primary-light text-brand-text-primary',
+      icon: <HeartHandshake className="w-4 h-4" />,
     };
   }
 
-  // 2. Pembayaran / Finance (Hijau)
+  // 2. Pembayaran / Finance (Success)
   if (
     iconKey === 'payment' ||
     titleLower.includes('bayar') ||
@@ -105,15 +97,12 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'PEMBAYARAN',
-      badgeText: 'PEMBAYARAN',
-      badgeBg: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
-      iconBg: 'bg-emerald-600 text-white shadow-emerald-200 dark:shadow-none',
-      iconColor: 'text-emerald-600 dark:text-emerald-400',
+      badgeBg: 'bg-modern-success-light text-brand-text-primary',
       icon: <DollarSign className="w-4 h-4" />,
     };
   }
 
-  // 3. Booking / Acara (Biru)
+  // 3. Booking / Acara (Info)
   if (
     titleLower.includes('booking') ||
     titleLower.includes('jadwal') ||
@@ -122,15 +111,12 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'BOOKING',
-      badgeText: 'BOOKING',
-      badgeBg: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
-      iconBg: 'bg-blue-600 text-white shadow-blue-200 dark:shadow-none',
-      iconColor: 'text-blue-600 dark:text-blue-400',
+      badgeBg: 'bg-modern-secondary-light text-brand-text-primary',
       icon: <CalendarCheck className="w-4 h-4" />,
     };
   }
 
-  // 4. Pengingat / Deadline (Oranye)
+  // 4. Pengingat / Deadline (Warning)
   if (
     iconKey === 'deadline' ||
     titleLower.includes('pengingat') ||
@@ -139,15 +125,12 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'PENGINGAT',
-      badgeText: 'PENGINGAT',
-      badgeBg: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-      iconBg: 'bg-amber-600 text-white shadow-amber-200 dark:shadow-none',
-      iconColor: 'text-amber-600 dark:text-amber-400',
+      badgeBg: 'bg-modern-warning-light text-brand-text-primary',
       icon: <Clock className="w-4 h-4" />,
     };
   }
 
-  // 5. Peringatan / Warning (Merah)
+  // 5. Peringatan / Warning (Danger)
   if (
     titleLower.includes('peringatan') ||
     titleLower.includes('batal') ||
@@ -156,15 +139,12 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'PERINGATAN',
-      badgeText: 'PERINGATAN',
-      badgeBg: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300',
-      iconBg: 'bg-rose-600 text-white shadow-rose-200 dark:shadow-none',
-      iconColor: 'text-rose-600 dark:text-rose-400',
+      badgeBg: 'bg-modern-error-light text-brand-text-primary',
       icon: <AlertTriangle className="w-4 h-4" />,
     };
   }
 
-  // 6. Aktivitas Tim / Feedback / Komentar (Ungu)
+  // 6. Aktivitas Tim / Feedback / Komentar (Violet)
   if (
     iconKey === 'feedback' ||
     iconKey === 'comment' ||
@@ -174,21 +154,15 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   ) {
     return {
       label: 'TIM & ULASAN',
-      badgeText: 'TIM & ULASAN',
-      badgeBg: 'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300',
-      iconBg: 'bg-purple-600 text-white shadow-purple-200 dark:shadow-none',
-      iconColor: 'text-purple-600 dark:text-purple-400',
+      badgeBg: 'bg-modern-violet-light text-brand-text-primary',
       icon: <Users className="w-4 h-4" />,
     };
   }
 
-  // Default / Umum (Biru Netral)
+  // Default / Umum (Netral)
   return {
     label: 'INFO',
-    badgeText: 'INFO',
-    badgeBg: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300',
-    iconBg: 'bg-sky-600 text-white shadow-sky-200 dark:shadow-none',
-    iconColor: 'text-sky-600 dark:text-sky-400',
+    badgeBg: 'bg-brand-bg text-brand-text-primary',
     icon: <Bell className="w-4 h-4" />,
   };
 }
@@ -206,10 +180,6 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
   const unreadNotifications = useMemo(
     () => notifications.filter((n) => !n.isRead),
-    [notifications]
-  );
-  const readNotifications = useMemo(
-    () => notifications.filter((n) => n.isRead),
     [notifications]
   );
 
@@ -241,10 +211,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           mt-0 sm:mt-2
           w-full sm:w-[420px] max-w-[100vw] sm:max-w-none
           max-h-[calc(100dvh_-_4rem_-_var(--safe-area-inset-top))] sm:max-h-[580px]
-          bg-white dark:bg-[#1E293B]
-          border-x border-b sm:border border-slate-200/80 dark:border-slate-700/80
+          bg-brand-surface
+          border-x border-b sm:border border-brand-border
           rounded-b-2xl sm:rounded-2xl
-          shadow-2xl shadow-slate-900/20
+          shadow-2xl
           z-[75] sm:z-[65]
           flex flex-col
           overflow-hidden
@@ -256,24 +226,24 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Panel */}
-        <div className="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md flex-shrink-0">
+        <div className="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-brand-border bg-brand-surface/95 backdrop-blur-md flex-shrink-0">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25">
+              <div className="w-8 h-8 rounded-xl bg-brand-accent-dark text-white flex items-center justify-center shadow-md">
                 <Bell className="w-4 h-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                  <h3 className="text-base font-bold text-brand-text-primary tracking-tight">
                     Notifikasi
                   </h3>
                   {unreadNotifications.length > 0 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-700/60">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-accent-dark text-white">
                       {unreadNotifications.length} baru
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-brand-text-secondary">
                   Pemberitahuan aktivitas & pembaruan bisnis
                 </p>
               </div>
@@ -289,11 +259,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     inline-flex items-center gap-1.5
                     px-2.5 py-1.5
                     text-xs font-semibold
-                    text-blue-600 dark:text-blue-400
-                    hover:text-blue-700 dark:hover:text-blue-300
-                    hover:bg-blue-50 dark:hover:bg-blue-950/50
+                    text-brand-accent-dark
+                    hover:bg-brand-accent/10
                     rounded-lg
-                    transition-all
+                    transition-colors
                     cursor-pointer
                   "
                 >
@@ -308,8 +277,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 aria-label="Tutup panel notifikasi"
                 className="
                   p-1.5
-                  text-slate-400 hover:text-slate-600 dark:hover:text-slate-200
-                  hover:bg-slate-100 dark:hover:bg-slate-800
+                  text-brand-text-secondary hover:text-brand-text-primary
+                  hover:bg-brand-bg
                   rounded-lg
                   transition-colors
                   cursor-pointer
@@ -321,21 +290,21 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           </div>
 
           {/* Filter Tabs: Semua & Belum Dibaca */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl">
+          <div className="flex items-center gap-1.5 p-1 bg-brand-bg rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab('all')}
               className={`
-                flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5
+                flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5
                 ${
                   activeTab === 'all'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-brand-surface text-brand-text-primary shadow-xs'
+                    : 'text-brand-text-secondary hover:text-brand-text-primary'
                 }
               `}
             >
               <span>Semua</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200/80 dark:bg-slate-600 font-semibold">
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-brand-border font-semibold">
                 {notifications.length}
               </span>
             </button>
@@ -344,17 +313,17 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               type="button"
               onClick={() => setActiveTab('unread')}
               className={`
-                flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5
+                flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5
                 ${
                   activeTab === 'unread'
-                    ? 'bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-brand-surface text-brand-accent-dark shadow-xs'
+                    : 'text-brand-text-secondary hover:text-brand-text-primary'
                 }
               `}
             >
               <span>Belum Dibaca</span>
               {unreadNotifications.length > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-600 text-white font-bold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-brand-accent-dark text-white font-bold">
                   {unreadNotifications.length}
                 </span>
               )}
@@ -367,7 +336,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           className="
             flex-1
             overflow-y-auto
-            divide-y divide-slate-100 dark:divide-slate-800/60
+            divide-y divide-brand-border
             overscroll-contain
           "
           style={{ WebkitOverflowScrolling: 'touch' }}
@@ -375,13 +344,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
           {displayedNotifications.length === 0 ? (
             /* Empty State */
             <div className="py-12 px-6 text-center flex flex-col items-center justify-center">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3.5 shadow-inner">
+              <div className="w-14 h-14 rounded-2xl bg-brand-bg flex items-center justify-center text-brand-text-secondary mb-3.5">
                 <BellOff className="w-6 h-6 stroke-[1.75]" />
               </div>
-              <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">
+              <h4 className="text-sm font-bold text-brand-text-primary mb-1">
                 {activeTab === 'unread' ? 'Semua notifikasi sudah dibaca' : 'Belum ada notifikasi'}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
+              <p className="text-xs text-brand-text-secondary max-w-xs leading-relaxed">
                 {activeTab === 'unread'
                   ? 'Bagus! Anda telah menyelesaikan semua pembaruan notifikasi.'
                   : 'Aktivitas calon pengantin baru, booking, dan pembayaran akan muncul di sini secara otomatis.'}
@@ -390,7 +359,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('all')}
-                  className="mt-4 px-3.5 py-1.5 rounded-lg text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 transition-colors"
+                  className="mt-4 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-brand-accent-dark hover:bg-brand-accent-hover transition-colors cursor-pointer"
                 >
                   Lihat Riwayat Semua Notifikasi
                 </button>
@@ -410,28 +379,27 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     p-3.5 sm:p-4
                     flex items-start gap-3.5
                     cursor-pointer
-                    transition-all duration-150
+                    transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                     ${
                       !notif.isRead
-                        ? 'bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/80 dark:hover:bg-blue-950/40'
-                        : 'bg-white dark:bg-[#1E293B] hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                        ? 'bg-brand-surface hover:bg-brand-accent/10'
+                        : 'bg-brand-surface hover:bg-brand-bg'
                     }
                   `}
                 >
                   {/* Left Unread Indicator Accent Bar */}
                   {!notif.isRead && (
-                    <div className="absolute left-0 top-3 bottom-3 w-1 bg-blue-600 rounded-r-full" />
+                    <div className="absolute left-0 top-3 bottom-3 w-1 bg-brand-accent-dark rounded-r-full" />
                   )}
 
                   {/* Category Icon Container */}
                   <div
-                    className={`
+                    className="
                       w-9 h-9 sm:w-10 sm:h-10 rounded-xl
                       flex items-center justify-center
                       flex-shrink-0 mt-0.5
-                      shadow-xs
-                      ${cat.iconBg}
-                    `}
+                      bg-brand-accent-dark text-white
+                    "
                   >
                     {cat.icon}
                   </div>
@@ -452,7 +420,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                         {cat.label}
                       </span>
 
-                      <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                      <span className="text-[11px] font-medium text-brand-text-secondary whitespace-nowrap">
                         {relativeTime}
                       </span>
                     </div>
@@ -463,8 +431,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                         text-xs sm:text-sm leading-snug mb-1
                         ${
                           !notif.isRead
-                            ? 'font-bold text-slate-900 dark:text-white'
-                            : 'font-semibold text-slate-700 dark:text-slate-300'
+                            ? 'font-bold text-brand-text-primary'
+                            : 'font-semibold text-brand-text-secondary'
                         }
                       `}
                     >
@@ -472,13 +440,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     </h5>
 
                     {/* Notification Message (Max 2 lines) */}
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-brand-text-secondary leading-relaxed line-clamp-2">
                       {notif.message}
                     </p>
 
                     {/* Link Indicator Footer */}
                     {notif.link && (
-                      <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 group-hover:underline">
+                      <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand-accent-dark group-hover:underline">
                         <span>Buka Halaman</span>
                         <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                       </div>
@@ -490,11 +458,11 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     className="flex flex-col items-end gap-1.5 flex-shrink-0 pt-0.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {/* Unread Glow Dot */}
+                    {/* Unread Dot */}
                     {!notif.isRead ? (
                       <span
                         title="Belum dibaca"
-                        className="w-2.5 h-2.5 rounded-full bg-blue-600 ring-4 ring-blue-100 dark:ring-blue-900/50"
+                        className="w-2.5 h-2.5 rounded-full bg-brand-accent-dark ring-4 ring-brand-accent/20"
                       />
                     ) : null}
 
@@ -508,7 +476,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             onMarkAsRead(notif.id);
                           }}
                           title="Tandai dibaca"
-                          className="p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
+                          className="p-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg transition-colors cursor-pointer"
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
@@ -521,7 +489,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             onDeleteNotification(notif.id);
                           }}
                           title="Hapus notifikasi"
-                          className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                          className="p-1 rounded-md text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -535,8 +503,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
         </div>
 
         {/* Footer info */}
-        <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 text-center flex-shrink-0">
-          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="px-4 py-2.5 bg-brand-bg border-t border-brand-border text-center flex-shrink-0">
+          <p className="text-[11px] text-brand-text-secondary">
             Terhubung ke Supabase Realtime &amp; Web Push Notification
           </p>
         </div>

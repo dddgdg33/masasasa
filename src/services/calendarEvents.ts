@@ -24,6 +24,7 @@ type CalendarEventRow = {
   end_time?: string | null;
   location?: string | null;
   notes?: string | null;
+  image?: string | null;
   tasks?: { id: string; name: string; completed: boolean }[] | null;
   created_at: string;
   updated_at?: string;
@@ -56,6 +57,7 @@ function toCalendarEvent(row: CalendarEventRow): CalendarEvent {
     allDay,
     location: row.location || undefined,
     notes: row.notes || undefined,
+    image: row.image || undefined,
     tasks: row.tasks || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at || row.created_at,
@@ -147,6 +149,7 @@ export type CreateCalendarEventInput = {
   vendorId?: string;
   location?: string;
   notes?: string;
+  image?: string;
   tasks?: { id: string; name: string; completed: boolean }[];
 };
 
@@ -165,6 +168,7 @@ function toDatabasePayload(input: Partial<CreateCalendarEventInput>) {
   }
   if (input.location !== undefined) payload.location = input.location;
   if (input.notes !== undefined) payload.notes = input.notes;
+  if (input.image !== undefined) payload.image = input.image;
   if (input.tasks !== undefined) payload.tasks = input.tasks;
 
   return payload;

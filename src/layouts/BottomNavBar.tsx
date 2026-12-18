@@ -121,13 +121,14 @@ export const MoreMenuSheet: React.FC<{
                     <button
                       key={item.view}
                       onClick={() => navigate(item.view)}
+                      aria-current={isActive ? "page" : undefined}
                       className={`more-menu-item
                         flex flex-col items-center justify-center gap-1.5
                         p-3 rounded-xl
                         border transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)]
                         min-h-[72px]
                         ${isActive
-                          ? "bg-brand-accent text-white border-brand-accent shadow-xs"
+                          ? "bg-brand-accent-dark text-white border-brand-accent-dark shadow-xs"
                           : "bg-brand-bg border-brand-border text-brand-text-secondary hover:border-brand-accent/30 hover:text-brand-text-primary hover:bg-brand-accent/10 active:scale-95"
                         }
                       `}
@@ -235,6 +236,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
       />
 
       <nav
+        aria-label="Navigasi bawah"
         className="
           bottom-nav
           xl:hidden
@@ -254,6 +256,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               key={item.view}
               onClick={() => handleNavigation(item.view)}
               onMouseEnter={() => prefetchView(item.view)}
+              aria-current={activeView === item.view ? "page" : undefined}
               className={`
                 flex flex-col items-center justify-center
                 w-full h-full
@@ -264,7 +267,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
                 min-w-[52px] sm:min-w-[64px] min-h-[44px]
                 relative group overflow-visible
                 ${activeView === item.view
-                  ? "bg-brand-accent text-white shadow-xs"
+                  ? "bg-brand-accent-dark text-white shadow-xs"
                   : "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg active:bg-brand-accent/10"
                 }
               `}
@@ -294,7 +297,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               min-w-[52px] sm:min-w-[64px] min-h-[44px]
               relative group overflow-visible
               ${isMoreActive
-                ? "bg-brand-accent text-white shadow-xs"
+                ? "bg-brand-accent-dark text-white shadow-xs"
                 : "text-brand-text-secondary hover:text-brand-text-primary hover:bg-brand-bg active:bg-brand-accent/10"
               }
             `}

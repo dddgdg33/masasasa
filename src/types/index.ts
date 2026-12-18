@@ -6,13 +6,6 @@ export type NavigationAction = {
   tab?: 'info' | 'project' | 'payment' | 'invoice';
 };
 
-export interface ChatMessage {
-  id: string;
-  sender: 'vendor' | 'client';
-  text: string;
-  timestamp: string; // ISO date string
-}
-
 export interface Notification {
   id: string;
   title: string;
@@ -369,18 +362,6 @@ export interface PrintingItem {
   paymentStatus?: 'Paid' | 'Unpaid';
 }
 
-export interface TransportItem {
-  id: string;
-  description: string; // e.g., 'Transport ke Bandung', 'Parkir', 'Tol'
-  cost: number;
-  paymentStatus?: 'Paid' | 'Unpaid';
-  paymentType?: 'card' | 'pocket'; // Tipe pembayaran: kartu atau kantong
-  cardId?: string; // Kartu yang digunakan untuk pembayaran
-  pocketId?: string; // Kantong yang digunakan untuk pembayaran
-  paidAt?: string; // Tanggal pembayaran
-  notes?: string; // Catatan tambahan
-}
-
 export enum BookingStatus {
   BARU = 'Baru',
   TERKONFIRMASI = 'Terkonfirmasi',
@@ -421,7 +402,6 @@ export interface Project {
   startTime?: string;
   endTime?: string;
   image?: string; // Optional cover image URL
-  color?: string; // Custom defined color for the event
   statusHistory?: StatusHistoryEntry[];
   tasks?: { id: string; name: string; completed: boolean }[];
 
@@ -437,9 +417,6 @@ export interface Project {
   transportNote?: string;
   printingCardId?: string;
   transportCardId?: string;
-  // New: Detailed transport items tracking
-  transportDetails?: TransportItem[];
-  transportUsed?: boolean; // Apakah transport digunakan atau tidak
   // Additional operational costs captured per project (JSONB in DB)
   customCosts?: CustomCost[];
   isEditingConfirmedByClient?: boolean;
@@ -452,8 +429,6 @@ export interface Project {
   invoiceSignature?: string;
   customSubStatuses?: SubStatusConfig[];
   bookingStatus?: BookingStatus;
-  rejectionReason?: string;
-  chatHistory?: ChatMessage[];
   // Explicit duration selection and per-unit price persisted at project level
   durationSelection?: string; // e.g., '4 Jam' - label from Package.durationOptions
   unitPrice?: number; // unit price used for package at time of booking
@@ -811,6 +786,7 @@ export interface CalendarEvent {
   
   location?: string;
   notes?: string;
+  image?: string;
   tasks?: { id: string; name: string; completed: boolean }[];
   
   createdAt: string;

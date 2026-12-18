@@ -14,6 +14,7 @@ vi.mock('../../../services/galleries', () => ({
 
 vi.mock('../../../services/profile', () => ({
   getProfile: mockGetProfile,
+  getPublicContactProfile: mockGetProfile,
 }));
 
 describe('PublicGallery image loading', () => {

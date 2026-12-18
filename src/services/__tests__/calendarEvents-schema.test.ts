@@ -11,6 +11,7 @@ vi.mock('../../lib/supabaseClient', () => ({
   default: {
     from: fromMock,
   },
+  isSupabaseConfigured: false,
 }));
 
 describe('calendar event database schema mapping', () => {

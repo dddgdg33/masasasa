@@ -9,6 +9,7 @@ vi.mock('../../lib/supabaseClient', () => ({
     from: fromMock,
     auth: { getUser: getUserMock },
   },
+  isSupabaseConfigured: false,
 }));
 
 const templateEnvelope = {

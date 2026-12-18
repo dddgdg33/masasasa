@@ -2584,19 +2584,6 @@ body {
   .bottom-nav button span {
     letter-spacing: -0.01em;
   }
-
-  /* Active bottom nav item: garis indikator di atas */
-  .bottom-nav button[class*="text-brand-accent"]::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 24px;
-    height: 3px;
-    background: var(--color-accent);
-    border-radius: 0 0 4px 4px;
-  }
 }
 
 /* ── Dark Container Form Overrides ──────────────────────────────────────────

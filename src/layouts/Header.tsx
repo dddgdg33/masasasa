@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Menu as MenuIcon, Search as SearchIcon, Bell as BellIcon } from 'lucide-react';
+import { Search as SearchIcon, Bell as BellIcon } from 'lucide-react';
 import { ViewType, User, Notification, NavigationAction, Profile } from '../types';
-import { LightbulbIcon, ClockIcon, CheckSquareIcon, MessageSquareIcon, DollarSignIcon, UsersIcon, LogOutIcon, WhatsappIcon } from '../constants';
+import { LightbulbIcon, ClockIcon, CheckSquareIcon, DollarSignIcon, LogOutIcon, WhatsappIcon } from '../constants';
 
 import NotificationCenter from '../components/notifications/NotificationCenter';
 
@@ -78,8 +78,18 @@ const Header: React.FC<HeaderProps> = ({
                 setIsProfileOpen(false);
             }
         };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsNotifOpen(false);
+                setIsProfileOpen(false);
+            }
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
     }, []);
 
     const onNotificationClick = (notification: Notification) => {
@@ -271,12 +281,12 @@ const Header: React.FC<HeaderProps> = ({
                     <div className="relative" ref={profileRef}>
                         <button 
                             onClick={() => setIsProfileOpen(prev => !prev)}
-                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full bg-brand-accent border border-transparent flex items-center justify-center overflow-hidden shadow-xs hover:ring-2 hover:ring-brand-accent/30 transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
+                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full bg-brand-accent-dark border border-transparent flex items-center justify-center overflow-hidden shadow-xs hover:ring-2 hover:ring-brand-accent/30 transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
                             aria-haspopup="true"
                             aria-expanded={isProfileOpen}
                         >
                             {profile?.logoBase64 ? (
-                                <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover" decoding="async" />
+                                <img src={profile.logoBase64} alt="Logo" width="40" height="40" className="w-full h-full object-cover" decoding="async" />
                             ) : (
                                 <span className="font-extrabold text-xs sm:text-sm text-white">{getInitials(profile?.fullName || currentUser?.fullName || '')}</span>
                             )}
@@ -285,9 +295,9 @@ const Header: React.FC<HeaderProps> = ({
                         {isProfileOpen && (
                             <div className="absolute top-full right-0 mt-3 w-72 bg-white rounded-xl shadow-xl border border-brand-border z-[60] animate-slide-down overflow-hidden">
                                 <div className="p-4 bg-brand-bg border-b border-brand-border flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-brand-accent overflow-hidden flex items-center justify-center text-white font-bold text-sm shadow-xs flex-shrink-0">
+                                    <div className="w-10 h-10 rounded-full bg-brand-accent-dark overflow-hidden flex items-center justify-center text-white font-bold text-sm shadow-xs flex-shrink-0">
                                         {profile?.logoBase64 ? (
-                                            <img src={profile.logoBase64} alt="Logo" className="w-full h-full object-cover" decoding="async" />
+                                            <img src={profile.logoBase64} alt="Logo" width="40" height="40" className="w-full h-full object-cover" decoding="async" />
                                         ) : (
                                             getInitials(profile?.fullName || currentUser?.fullName || '')
                                         )}

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Modal from '../../../shared/ui/Modal';
-import { Project, Client, ChatMessage, Profile } from '../../../types';
+import { Project, Client, Profile } from '../../../types';
 import { SendIcon, WhatsappIcon } from '../../../constants';
 import { CHAT_TEMPLATES, cleanPhoneNumber } from '../../../constants';
 import { useChatTemplates } from '../../../hooks/useChatTemplates';
@@ -19,17 +19,6 @@ interface ChatModalProps {
 const ChatModal: React.FC<ChatModalProps> = ({ isOpen, onClose, project, client, onSendMessage, userProfile }) => {
     const { templates, processTemplate: processTemplateFunc } = useChatTemplates(userProfile);
     const [newMessage, setNewMessage] = useState('');
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    useEffect(() => {
-        if (isOpen) {
-            scrollToBottom();
-        }
-    }, [project.chatHistory, isOpen]);
 
     const handleSendMessage = (e: React.FormEvent) => {
         e.preventDefault();
@@ -81,23 +70,6 @@ const ChatModal: React.FC<ChatModalProps> = ({ isOpen, onClose, project, client,
         >
             <div className="flex flex-col h-full">
                 <p className="text-sm text-brand-text-secondary mb-4">Acara Pernikahan: {project.projectName}</p>
-                
-                {/* Messages */}
-                <div className="flex-grow p-4 overflow-y-auto space-y-4 chat-modal-messages bg-brand-bg/50 rounded-xl mb-4">
-                    {(project.chatHistory || []).map(msg => (
-                        <div key={msg.id} className={`flex items-end gap-2 ${msg.sender === 'vendor' ? 'justify-end' : 'justify-start'}`}>
-                            {msg.sender === 'client' && (
-                                <div className="w-8 h-8 rounded-full bg-brand-accent/20 flex items-center justify-center font-bold text-brand-accent text-sm flex-shrink-0">
-                                    {client.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()}
-                                </div>
-                            )}
-                            <div className={`max-w-[80%] p-3 rounded-2xl ${msg.sender === 'vendor' ? 'bg-brand-accent text-white rounded-br-none' : 'bg-white border border-brand-border text-brand-text-primary rounded-bl-none'}`}>
-                                <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
-                            </div>
-                        </div>
-                    ))}
-                    <div ref={messagesEndRef} />
-                </div>
 
                 {/* Input Area */}
                 <div className="p-3 border border-brand-border flex-shrink-0 bg-white rounded-xl">

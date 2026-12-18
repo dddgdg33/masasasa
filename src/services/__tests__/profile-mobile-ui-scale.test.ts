@@ -14,6 +14,7 @@ vi.mock('../../lib/supabaseClient', () => ({
     from: fromMock,
     auth: { getUser: getUserMock },
   },
+  isSupabaseConfigured: false,
 }));
 
 const MOBILE_UI_SCALE_DEFAULT = 1;

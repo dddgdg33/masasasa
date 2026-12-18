@@ -21,6 +21,7 @@ export default tseslint.config(
       '_archive/**',
       'template ui',
       'scripts/**',
+      'unused_files/**',
       'scratch/**',
       'examples/**',
       'experimental/**',

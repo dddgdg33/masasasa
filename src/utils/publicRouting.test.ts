@@ -23,8 +23,8 @@ describe('public name slugs', () => {
   it('creates clean gallery links when the title slug is unique', () => {
     const gallery = { id: 'gallery-id', public_id: 'price-list-masa-poto-2026-banten-8ef5y', title: 'Price List Masa Poto 2026 Banten' };
 
-    expect(toGalleryPublicSlug(gallery.title)).toBe('price-list-vena-pictures-2026-banten');
-    expect(getGalleryPublicRouteId(gallery, [gallery])).toBe('price-list-vena-pictures-2026-banten');
+    expect(toGalleryPublicSlug(gallery.title)).toBe('price-list-masa-poto-2026-banten');
+    expect(getGalleryPublicRouteId(gallery, [gallery])).toBe('price-list-masa-poto-2026-banten');
   });
 
   it('keeps the unique id when another gallery has the same slug', () => {

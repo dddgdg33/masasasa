@@ -25,7 +25,8 @@ export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTM
       px-4 py-3
       rounded-xl
       border-2
-      bg-white
+      bg-brand-surface
+      text-brand-text-primary
       transition-[border-color,box-shadow]
       focus:outline-none
       focus-visible:ring-4
@@ -33,11 +34,13 @@ export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTM
       touch-manipulation
     `.replace(/\s+/g, ' ').trim();
 
+    // Warna error memakai merah yang lebih gelap dari token brand-danger karena
+    // token danger (#FA896B) tidak lolos kontras AA untuk teks di atas surface.
     const normalBorder = error ? 'border-red-500' : 'border-brand-border';
-    const focusBorder = error ? 'focus:border-red-600' : 'focus:border-brand-accent';
+    const focusBorder = error ? 'focus:border-red-600' : 'focus:border-brand-accent-dark';
     const focusRing = error
       ? 'focus-visible:ring-red-500/20'
-      : 'focus-visible:ring-brand-accent/20';
+      : 'focus-visible:ring-brand-accent-dark/20';
 
     const inputClasses = `
       ${baseClasses}

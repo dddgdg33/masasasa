@@ -70,6 +70,7 @@ const calendarEventToProject = (event: CalendarEvent): Project => {
         amountPaid: 0,
         paymentStatus: PaymentStatus.BELUM_BAYAR,
         notes: event.notes,
+        image: event.image,
         startTime,
         endTime,
         tasks: event.tasks,
@@ -97,6 +98,7 @@ const calendarEventToCalendarProject = (
         startTime: event.allDay ? undefined : timeFromDateTime(event.startAt),
         endTime: event.allDay ? undefined : timeFromDateTime(event.endAt),
         location: meeting.location || event.location || '',
+        image: event.image,
         notes: [
             meeting.resultNotes,
             meeting.kind === 'zoom' && meeting.zoomUrl ? `Link Zoom: ${meeting.zoomUrl}` : '',
@@ -1336,7 +1338,7 @@ interface EventPanelProps {
     onClose: () => void;
     onSetMode: (mode: 'detail' | 'edit') => void;
     onFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
-    onFormCustomColorChange?: (color: string) => void;
+
     onSubmit: (e: React.FormEvent) => void;
     onDelete: () => void;
     onNavigateToProject?: (projectId: string) => void;
@@ -1347,19 +1349,6 @@ interface EventPanelProps {
     onTaskAdd?: (taskName: string) => void;
     onTaskDelete?: (taskId: string) => void;
 }
-
-const customColors = [
-    '#2563eb', // blue-600
-    '#dc2626', // red-600
-    '#16a34a', // green-600
-    '#ca8a04', // yellow-600
-    '#9333ea', // purple-600
-    '#db2777', // pink-600 (approx)
-    '#ea580c', // orange-600
-    '#0d9488', // teal-600
-    '#4f46e5', // indigo-600
-    '#475569'  // slate-600
-];
 
 // --- CLIENT VIEW COMPONENT ---
 interface ClientViewProps {
@@ -1453,7 +1442,7 @@ const ClientView: React.FC<ClientViewProps> = ({ projects, clients, profile, onE
     );
 };
 
-const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, eventForm, clients, profile, canDelete, onClose, onSetMode, onFormChange, onFormCustomColorChange, onSubmit, onDelete, onNavigateToProject, onNavigateToClient, canEditProjectNotes, onSaveProjectNotes, onTaskToggle, onTaskAdd, onTaskDelete }) => {
+const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, eventForm, clients, profile, canDelete, onClose, onSetMode, onFormChange, onSubmit, onDelete, onNavigateToProject, onNavigateToClient, canEditProjectNotes, onSaveProjectNotes, onTaskToggle, onTaskAdd, onTaskDelete }) => {
     const [activeTab, setActiveTab] = React.useState<'info' | 'notes'>('info');
     const [taskDraft, setTaskDraft] = React.useState('');
     const [projectNotesDraft, setProjectNotesDraft] = React.useState('');
@@ -1801,28 +1790,6 @@ const EventPanel: React.FC<EventPanelProps> = ({ isOpen, mode, selectedEvent, ev
                             <div className="grid grid-cols-2 gap-4"><div className="input-group"><input type="time" id="startTime" name="startTime" value={eventForm.startTime} onChange={onFormChange} className="input-field bg-white/80" placeholder=" " /><label htmlFor="startTime" className="input-label">Mulai</label></div><div className="input-group"><input type="time" id="endTime" name="endTime" value={eventForm.endTime} onChange={onFormChange} className="input-field bg-white/80" placeholder=" " /><label htmlFor="endTime" className="input-label">Selesai</label></div></div>
                             <div className="input-group"><input type="text" id="eventLocation" name="location" value={eventForm.location || ''} onChange={onFormChange} className="input-field bg-white/80" placeholder=" " /><label htmlFor="eventLocation" className="input-label">Lokasi (Opsional)</label></div>
                             <div className="input-group"><input type="url" id="imageUrl" name="image" value={eventForm.image} onChange={onFormChange} className="input-field bg-white/80" placeholder=" " /><label htmlFor="imageUrl" className="input-label">URL Gambar Sampul (Opsional)</label></div>
-                            <div className="input-group">
-                                <label className="input-label !static !-top-4 !text-brand-accent">Warna Acara Agenda</label>
-                                <div className="flex flex-wrap gap-2 mt-2 p-3 border border-brand-border/40 bg-white/60 rounded-xl shadow-inner">
-                                    {['#2563EB', '#DC2626', '#16A34A', '#EA580C', '#4F46E5', '#DB2777', '#7C3AED'].map(color => (
-                                        <button
-                                            key={color}
-                                            type="button"
-                                            onClick={() => onFormCustomColorChange && onFormCustomColorChange(color)}
-                                            className="flex h-10 w-10 items-center justify-center rounded-full bg-transparent p-0"
-                                            style={{ width: 40, height: 40, minWidth: 40, minHeight: 40, padding: 0 }}
-                                            aria-label={`Pilih warna ${color}`}
-                                            aria-pressed={eventForm.color === color}
-                                        >
-                                            <span
-                                                className={`block rounded-full border-2 transition-transform ${eventForm.color === color ? 'border-brand-text-primary scale-110 shadow-sm' : 'border-transparent hover:scale-110'}`}
-                                                style={{ width: 24, height: 24, backgroundColor: color }}
-                                            />
-                                        </button>
-                                    ))}
-                                </div>
-                                <p className="text-[10px] text-brand-text-secondary mt-1">Acara Agenda internal akan menggunakan warna ini. Acara Agenda pengantin akan menggunakan warna Progres Acara Agenda Pengantin (jika ada).</p>
-                            </div>
                             <div className="input-group"><textarea name="notes" id="eventNotes" value={eventForm.notes} onChange={onFormChange} className="input-field bg-white/80 custom-scrollbar" rows={3} placeholder=" "></textarea><label htmlFor="eventNotes" className="input-label">Keterangan</label></div>
                             <div className="flex justify-end gap-3 pt-6 pb-2 border-t border-brand-border/40">
                                 {selectedEvent && canDelete && (
@@ -1895,7 +1862,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
 
     const initialFormState = useMemo(() => ({
         id: '', projectName: '', projectType: (profile.eventTypes || [])[0] || 'Lainnya', date: formatLocalDate(new Date()),
-        startTime: '', endTime: '', notes: '', image: '', location: '', color: '#2563EB'
+        startTime: '', endTime: '', notes: '', image: '', location: ''
     }), [profile.eventTypes]);
 
     const [eventForm, setEventForm] = useState(initialFormState);
@@ -2103,7 +2070,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
             id: event.id, projectName: event.projectName, projectType: event.projectType, date: event.date,
             startTime: event.startTime || '', endTime: event.endTime || '', notes: event.notes || '',
             image: event.image || '', location: event.location || '',
-            color: event.color || '#2563EB',
         });
         setPanelMode('detail');
         setIsPanelOpen(true);
@@ -2141,6 +2107,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ projects, setProject
             allDay: !eventForm.startTime,
             notes: eventForm.notes || undefined,
             location: eventForm.location || undefined,
+            image: eventForm.image || undefined,
         };
 
         if (!calendarEventInput.title) {
