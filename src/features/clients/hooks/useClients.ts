@@ -105,10 +105,12 @@ export const useClients = (
             let monthMatch = true;
             if (monthFilter) {
                 const [filterYear, filterMonth] = monthFilter.split('-').map(Number);
-                monthMatch = client.projects.some(p => {
-                    const projectDate = new Date(p.date);
-                    return projectDate.getFullYear() === filterYear && projectDate.getMonth() + 1 === filterMonth;
-                });
+                const validProjectDates = client.projects
+                    .map(p => (p.date ? new Date(p.date) : null))
+                    .filter((d): d is Date => !!d && !Number.isNaN(d.getTime()));
+                // Pengantin tanpa project bertanggal valid (mis. belum ada tanggal acara) tidak digugurkan filter bulan
+                monthMatch = validProjectDates.length === 0 ||
+                    validProjectDates.some(d => d.getFullYear() === filterYear && d.getMonth() + 1 === filterMonth);
             }
 
             // Date range filter - filter berdasarkan tanggal project
