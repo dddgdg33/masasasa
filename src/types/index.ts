@@ -356,6 +356,13 @@ export interface PackageCatalogHeroImage {
   updatedAt?: string;
 }
 
+export interface PackageCatalogBookingSettings {
+  id: string;
+  whatsappNumber: string;
+  message: string;
+  updatedAt?: string;
+}
+
 // Supported regions for packages and public booking links
 export type Region = string; // allow custom region values; REGIONS below are suggestions
 export const REGIONS: { value: Region; label: string }[] = [

@@ -296,8 +296,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
   }
 
   if (r.startsWith("/katalog-paket")) {
-    const raw = r.slice("/katalog-paket".length);
-    const identifier = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/").filter(Boolean)[0] || "").trim();
     return (
       <Suspense
         fallback={
@@ -310,7 +308,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
           </div>
         }
       >
-        <PublicPackageCatalog entryIdentifier={identifier || undefined} />
+        <PublicPackageCatalog />
       </Suspense>
     );
   }

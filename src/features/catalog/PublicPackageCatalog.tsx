@@ -1,37 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, Images, MessageCircle } from 'lucide-react';
+import { CalendarCheck, ChevronLeft, ChevronRight, Images } from 'lucide-react';
 import { AddOn, PackageCatalogEntry, Profile } from '../../types';
-import { useAddOnsQuery, useCatalogHeroQuery, usePackageCatalogQuery, usePackageOrderFlowQuery } from '../../hooks/queries';
+import { useAddOnsQuery, useCatalogBookingQuery, useCatalogHeroQuery, usePackageCatalogQuery, usePackageOrderFlowQuery } from '../../hooks/queries';
 import { getPublicContactProfile } from '../../services/profile';
 import { cleanPhoneNumber } from '../../constants';
 import CatalogHero from './CatalogHero';
 import OrderFlowSection from './OrderFlowSection';
 
-interface PublicPackageCatalogProps {
-  /** ID atau slug paket. Kosong = tampilkan daftar katalog. */
-  entryIdentifier?: string;
-}
-
 const formatPrice = (value: number) => `IDR. ${Number(value || 0).toLocaleString('id-ID')}`;
 
-const toSlug = (value: string) =>
-  value
-    .trim()
-    .replace(/&/g, 'and')
-    .replace(/[^A-Za-z0-9]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase();
-
-const entrySlug = (entry: PackageCatalogEntry) => toSlug(entry.cardTitle || entry.name);
-
-/** Daftar bernomor 01, 02, ... sesuai tampilan kartu katalog. */
-const NumberedList: React.FC<{ items: string[]; className?: string }> = ({ items, className = '' }) => (
+/** Daftar butir memakai titik agar seragam dengan kartu katalog publik. */
+const BulletList: React.FC<{ items: string[]; className?: string }> = ({ items, className = '' }) => (
   <ul className={`space-y-1.5 ${className}`}>
     {items.map((item, index) => (
       <li key={`${index}-${item}`} className="flex gap-2 text-[13px] leading-relaxed text-slate-600">
-        <span className="font-bold text-slate-600 tabular-nums select-none">
-          {String(index + 1).padStart(2, '0')}
+        <span aria-hidden="true" className="font-bold text-slate-600 select-none">
+          •
         </span>
         <span>{item}</span>
       </li>
@@ -142,11 +126,12 @@ const AddOnSection: React.FC<{ addOns: AddOn[] }> = ({ addOns }) => {
   );
 };
 
-const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdentifier }) => {
+const PublicPackageCatalog: React.FC = () => {
   const { data: entries = [], isLoading, error } = usePackageCatalogQuery();
   const { data: orderFlow = [] } = usePackageOrderFlowQuery();
   const { data: addOns = [] } = useAddOnsQuery();
   const { data: heroImages = [] } = useCatalogHeroQuery();
+  const { data: booking } = useCatalogBookingQuery();
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
@@ -158,22 +143,30 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
     [entries],
   );
 
-  const activeEntry = useMemo(() => {
-    if (!entryIdentifier) return null;
-    return (
-      visibleEntries.find(entry => entry.id === entryIdentifier) ||
-      visibleEntries.find(entry => entrySlug(entry) === entryIdentifier.toLowerCase()) ||
-      null
-    );
-  }, [entryIdentifier, visibleEntries]);
+  // Kelompokkan paket per kategori agar daftar mudah dipindai (Wedding, Pre-Wedding, dst).
+  const groupedEntries = useMemo(() => {
+    const groups: { category: string; entries: PackageCatalogEntry[] }[] = [];
+    const indexByCategory = new Map<string, number>();
+    visibleEntries.forEach(entry => {
+      const category = (entry.category || '').trim() || 'Lainnya';
+      const existing = indexByCategory.get(category);
+      if (existing === undefined) {
+        indexByCategory.set(category, groups.length);
+        groups.push({ category, entries: [entry] });
+      } else {
+        groups[existing].entries.push(entry);
+      }
+    });
+    return groups;
+  }, [visibleEntries]);
 
   const whatsappHref = useMemo(() => {
-    const number = cleanPhoneNumber(profile?.phone || '');
-    const message = activeEntry
-      ? `Halo, saya tertarik dengan paket "${activeEntry.name}".`
-      : 'Halo, saya ingin bertanya tentang paket yang tersedia.';
+    // Nomor & pesan booking diatur dari dashboard katalog; profil hanya cadangan.
+    const rawNumber = (booking?.whatsappNumber || '').trim() || profile?.phone || '';
+    const number = cleanPhoneNumber(rawNumber);
+    const message = (booking?.message || '').trim() || 'Halo, saya ingin bertanya tentang paket yang tersedia.';
     return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : '';
-  }, [profile?.phone, activeEntry]);
+  }, [booking?.whatsappNumber, booking?.message, profile?.phone]);
 
   if (isLoading) {
     return (
@@ -199,92 +192,6 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
     );
   }
 
-  // ── Detail paket ─────────────────────────────────────────────────────────
-  if (entryIdentifier) {
-    if (!activeEntry) {
-      return (
-        <div className="min-h-screen bg-slate-50">
-          <div className="mx-auto max-w-md px-4 py-24 text-center">
-            <p className="text-sm font-semibold text-slate-700">Paket tidak ditemukan.</p>
-            <a
-              href="#/katalog-paket"
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 underline"
-            >
-              <ArrowLeft className="h-4 w-4" /> Kembali ke katalog
-            </a>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="min-h-screen bg-slate-50 pb-16">
-        <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-          <a
-            href="#/katalog-paket"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-slate-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Kembali ke katalog
-          </a>
-
-          <article className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <CardGallery images={activeEntry.cardImages} title={activeEntry.cardTitle || activeEntry.name} />
-
-            <div className="space-y-5 p-5 sm:p-6">
-              <div>
-                {activeEntry.category && (
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                    {activeEntry.category}
-                  </p>
-                )}
-                <h1 className="mt-1 text-xl font-bold text-slate-900">{activeEntry.cardTitle || activeEntry.name}</h1>
-                <p className="text-sm font-medium text-slate-500">{activeEntry.name}</p>
-                {activeEntry.duration && (
-                  <p className="mt-1 text-sm text-slate-600">{activeEntry.duration}</p>
-                )}
-              </div>
-
-              {activeEntry.description && (
-                <p className="text-sm leading-relaxed text-slate-600">{activeEntry.description}</p>
-              )}
-
-              {activeEntry.packageContents.length > 0 && (
-                <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                    Isi Paket
-                  </h2>
-                  <NumberedList items={activeEntry.packageContents} />
-                </section>
-              )}
-
-              {activeEntry.workSop.length > 0 && (
-                <section>
-                  <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                    SOP Kerja
-                  </h2>
-                  <NumberedList items={activeEntry.workSop} />
-                </section>
-              )}
-
-              <div className="border-t border-slate-100 pt-4">
-                <p className="text-lg font-extrabold text-slate-900">{formatPrice(activeEntry.price)}</p>
-              </div>
-
-              <a
-                href={whatsappHref || '#/public-booking'}
-                target={whatsappHref ? '_blank' : undefined}
-                rel={whatsappHref ? 'noopener noreferrer' : undefined}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-              >
-                <MessageCircle className="h-4 w-4" /> Booking Sekarang
-              </a>
-            </div>
-          </article>
-        </div>
-      </div>
-    );
-  }
-
   // ── Daftar katalog ───────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
@@ -303,60 +210,63 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
             <p className="text-sm text-slate-500">Belum ada paket pada katalog.</p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleEntries.map(entry => (
-              <article
-                key={entry.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-              >
-                <a href={`#/katalog-paket/${encodeURIComponent(entrySlug(entry) || entry.id)}`}>
-                  <CardGallery images={entry.cardImages} title={entry.cardTitle || entry.name} />
-                </a>
-
-                <div className="flex flex-1 flex-col gap-4 p-5">
-                  <div>
-                    {entry.category && (
-                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-                        {entry.category}
-                      </p>
-                    )}
-                    <a
-                      href={`#/katalog-paket/${encodeURIComponent(entrySlug(entry) || entry.id)}`}
-                      className="mt-1 block text-lg font-bold text-slate-900 transition hover:text-slate-600"
-                    >
-                      {entry.cardTitle || entry.name}
-                    </a>
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{entry.name}</p>
-                    {entry.duration && <p className="mt-0.5 text-sm text-slate-600">{entry.duration}</p>}
-                  </div>
-
-                  {entry.description && (
-                    <p className="text-[13px] leading-relaxed text-slate-600">{entry.description}</p>
-                  )}
-
-                  {entry.packageContents.length > 0 && (
-                    <section>
-                      <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        Isi Paket
-                      </h3>
-                      <NumberedList items={entry.packageContents} />
-                    </section>
-                  )}
-
-                  {entry.workSop.length > 0 && (
-                    <section>
-                      <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-                        SOP Kerja
-                      </h3>
-                      <NumberedList items={entry.workSop} />
-                    </section>
-                  )}
-
-                  <div className="mt-auto border-t border-slate-100 pt-4">
-                    <p className="text-lg font-extrabold text-slate-900">{formatPrice(entry.price)}</p>
-                  </div>
+          <div className="space-y-10">
+            {groupedEntries.map(group => (
+              <section key={group.category}>
+                <div className="mb-4 flex items-baseline gap-2.5">
+                  <h2 className="text-lg font-bold text-slate-900 sm:text-xl">{group.category}</h2>
+                  <span className="text-xs font-medium text-slate-400">
+                    {group.entries.length} paket
+                  </span>
                 </div>
-              </article>
+
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.entries.map(entry => (
+                    <article
+                      key={entry.id}
+                      className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                    >
+                      <CardGallery images={entry.cardImages} title={entry.cardTitle || entry.name} />
+
+                      <div className="flex flex-1 flex-col gap-4 p-5">
+                        <div>
+                          <p className="text-lg font-bold text-slate-900">
+                            {entry.cardTitle || entry.name}
+                          </p>
+                          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{entry.name}</p>
+                          {entry.duration && <p className="mt-0.5 text-sm text-slate-600">{entry.duration}</p>}
+                        </div>
+
+                        {entry.description && (
+                          <p className="text-[13px] leading-relaxed text-slate-600">{entry.description}</p>
+                        )}
+
+                        {entry.packageContents.length > 0 && (
+                          <section>
+                            <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                              Isi Paket
+                            </h3>
+                            <BulletList items={entry.packageContents} />
+                          </section>
+                        )}
+
+                        {entry.workSop.length > 0 && (
+                          <section>
+                            <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                              SOP Kerja
+                            </h3>
+                            <BulletList items={entry.workSop} />
+                          </section>
+                        )}
+
+                        <div className="mt-auto border-t border-slate-100 pt-4">
+                          <p className="text-lg font-extrabold text-slate-900">{formatPrice(entry.price)}</p>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}
@@ -368,14 +278,6 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
 
       {/* Tombol aksi mengambang → WhatsApp admin */}
       <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
-        <a
-          href={whatsappHref || '#/public-booking'}
-          target={whatsappHref ? '_blank' : undefined}
-          rel={whatsappHref ? 'noopener noreferrer' : undefined}
-          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-black/25 transition hover:brightness-95"
-        >
-          <MessageCircle className="h-5 w-5" /> Chat WA
-        </a>
         <a
           href={whatsappHref || '#/public-booking'}
           target={whatsappHref ? '_blank' : undefined}

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Copy,
@@ -27,6 +27,7 @@ import Modal from '../../shared/ui/Modal';
 import FormField from '../../shared/ui/FormField';
 import OrderFlowEditor from './OrderFlowEditor';
 import CatalogHeroEditor from './CatalogHeroEditor';
+import CatalogBookingEditor from './CatalogBookingEditor';
 
 interface PackageCatalogManagerProps {
   showNotification: (message: string, duration?: number) => void;
@@ -95,52 +96,35 @@ const toSlug = (value: string) =>
 
 const entrySlug = (entry: PackageCatalogEntry) => toSlug(entry.cardTitle || entry.name);
 
-/** Editor daftar bernomor untuk "Isi paket" dan "SOP kerja". */
+/** Editor satu kolom: setiap baris (Enter) otomatis menjadi butir poin. */
 const TextListEditor: React.FC<{
   items: string[];
   onChange: (items: string[]) => void;
   placeholder: string;
-  addLabel: string;
-}> = ({ items, onChange, placeholder, addLabel }) => {
-  const update = (index: number, value: string) => {
-    onChange(items.map((item, i) => (i === index ? value : item)));
-  };
-  const remove = (index: number) => {
-    const next = items.filter((_, i) => i !== index);
-    onChange(next.length ? next : ['']);
+  hint: string;
+}> = ({ items, onChange, placeholder, hint }) => {
+  const [text, setText] = useState(() => items.join('\n'));
+
+  // Selaraskan saat form dibuka untuk paket lain; nilai sama tidak mengganggu kursor.
+  useEffect(() => {
+    setText(items.join('\n'));
+  }, [items]);
+
+  const handleChange = (value: string) => {
+    setText(value);
+    onChange(value.split('\n'));
   };
 
   return (
     <div className="space-y-2">
-      {items.map((item, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <span className="w-6 flex-shrink-0 text-xs font-semibold tabular-nums text-brand-text-secondary">
-            {String(index + 1).padStart(2, '0')}
-          </span>
-          <input
-            type="text"
-            value={item}
-            placeholder={placeholder}
-            onChange={event => update(index, event.target.value)}
-            className="min-h-[42px] w-full flex-1 rounded-lg border border-brand-border bg-white px-3 py-2 text-sm text-brand-text-primary outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20"
-          />
-          <button
-            type="button"
-            onClick={() => remove(index)}
-            aria-label="Hapus baris"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-brand-danger transition hover:bg-brand-danger/10"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() => onChange([...items, ''])}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-brand-border px-3 py-2 text-xs font-semibold text-brand-text-secondary transition hover:border-brand-accent hover:text-brand-accent"
-      >
-        <Plus className="h-3.5 w-3.5" /> {addLabel}
-      </button>
+      <textarea
+        value={text}
+        placeholder={placeholder}
+        onChange={event => handleChange(event.target.value)}
+        rows={Math.min(12, Math.max(5, text.split('\n').length + 1))}
+        className="w-full resize-y rounded-lg border border-brand-border bg-white px-3 py-2 text-sm leading-relaxed text-brand-text-primary outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20"
+      />
+      <p className="text-xs text-brand-text-secondary">{hint}</p>
     </div>
   );
 };
@@ -440,6 +424,8 @@ const PackageCatalogManager: React.FC<PackageCatalogManagerProps> = ({ showNotif
 
       <CatalogHeroEditor showNotification={showNotification} />
 
+      <CatalogBookingEditor showNotification={showNotification} />
+
       <OrderFlowEditor showNotification={showNotification} />
 
       <Modal
@@ -567,8 +553,8 @@ const PackageCatalogManager: React.FC<PackageCatalogManagerProps> = ({ showNotif
             <TextListEditor
               items={form.packageContents}
               onChange={items => updateForm('packageContents', items)}
-              placeholder="1 Photographer"
-              addLabel="Tambah isi paket"
+              placeholder={'2 Photographer + 2 Videographer\nAlbum collage 15 lembar + Flashdisk 64GB'}
+              hint="Tulis langsung, tekan Enter untuk menambah poin baru. Setiap baris jadi butir 01, 02, 03, ..."
             />
           </div>
 
@@ -577,8 +563,8 @@ const PackageCatalogManager: React.FC<PackageCatalogManagerProps> = ({ showNotif
             <TextListEditor
               items={form.workSop}
               onChange={items => updateForm('workSop', items)}
-              placeholder="DP 50% diterima, lalu tanggal sesi dikunci."
-              addLabel="Tambah langkah SOP"
+              placeholder={'DP 50% diterima, lalu tanggal sesi dikunci.\nConcept & meeting setelah DP dikonfirmasi.'}
+              hint="Tulis langsung, tekan Enter untuk menambah poin baru. Setiap baris jadi butir 01, 02, 03, ..."
             />
           </div>
         </form>

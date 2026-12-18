@@ -9,6 +9,7 @@ import { listPackages } from '../services/packages';
 import { listPackageCatalog } from '../services/packageCatalog';
 import { listPackageOrderFlow } from '../services/packageOrderFlow';
 import { listCatalogHeroImages } from '../services/catalogHero';
+import { getCatalogBookingSettings } from '../services/catalogBooking';
 import { listAddOns } from '../services/addOns';
 import { listCalendarEvents } from '../services/calendarEvents';
 import { listPromoCodes } from '../services/promoCodes';
@@ -114,6 +115,14 @@ export const usePackageOrderFlowQuery = (options: DomainQueryOptions = {}) => us
 export const useCatalogHeroQuery = (options: DomainQueryOptions = {}) => useQuery({
   queryKey: ['catalogHero'],
   queryFn: () => listCatalogHeroImages(),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+// Pengaturan tombol "Booking Sekarang" di halaman katalog paket publik.
+export const useCatalogBookingQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['catalogBooking'],
+  queryFn: () => getCatalogBookingSettings(),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
 });
