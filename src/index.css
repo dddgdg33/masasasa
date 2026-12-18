@@ -625,8 +625,9 @@ summary {
   }
 }
 
-/* Tombol "Lihat Syarat dan Ketentuan" pada kartu paket publik */
-.package-terms-button {
+/* Tombol "Lihat Syarat dan Ketentuan" / "Lihat Workflow" pada kartu paket publik */
+.package-terms-button,
+.package-workflow-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -647,12 +648,14 @@ summary {
     background-color var(--dur-fast, 180ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
-.package-terms-button:active {
+.package-terms-button:active,
+.package-workflow-button:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .package-terms-button:hover {
+  .package-terms-button:hover,
+  .package-workflow-button:hover {
     border-color: var(--color-accent);
     color: var(--color-accent);
     background-color: var(--color-surface);
@@ -1339,7 +1342,8 @@ html {
     min-height: 52px !important;
   }
 
-  .package-terms-button {
+  .package-terms-button,
+  .package-workflow-button {
     min-height: 38px !important;
     max-height: none !important;
     height: auto !important;
@@ -1349,7 +1353,8 @@ html {
     border-radius: 8px !important;
   }
 
-  .package-terms-button svg {
+  .package-terms-button svg,
+  .package-workflow-button svg {
     width: 14px !important;
     height: 14px !important;
     max-width: 14px !important;
@@ -1975,7 +1980,7 @@ body {
   }
 
   /* ── 4. BUTTONS, ICON BUTTONS & ACTIONS (Kecil 1 Tingkat Proporsional) ── */
-  button:not(.workflow-trigger):not(.client-payment-toggle):not(.finance-add-pocket-card):not(.finance-add-account-card):not(.vendor-portfolio-card):not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.package-booking-button):not(.rounded-full):not([class*="rounded-full"]):not(.bottom-nav button):not([class*="w-7"]):not([class*="w-8"]):not([class*="h-7"]):not([class*="h-8"]):not([class*="w-6"]):not([class*="h-6"]),
+  button:not(.workflow-trigger):not(.client-payment-toggle):not(.finance-add-pocket-card):not(.finance-add-account-card):not(.vendor-portfolio-card):not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.package-workflow-button):not(.package-booking-button):not(.rounded-full):not([class*="rounded-full"]):not(.bottom-nav button):not([class*="w-7"]):not([class*="w-8"]):not([class*="h-7"]):not([class*="h-8"]):not([class*="w-6"]):not([class*="h-6"]),
   input[type="button"],
   input[type="submit"],
   [role="button"]:not(.bottom-nav *):not(.calendar-event-entry),
@@ -2007,7 +2012,7 @@ body {
   }
 
   /* Compact button icons - proportional to 0.58rem text */
-  button:not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.bottom-nav button) svg,
+  button:not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.package-workflow-button):not(.bottom-nav button) svg,
   .button-primary svg,
   .button-secondary svg,
   .button-danger svg,

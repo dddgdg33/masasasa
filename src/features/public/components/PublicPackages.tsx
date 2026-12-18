@@ -174,6 +174,7 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [promoFeedback, setPromoFeedback] = useState({ type: '', message: '' });
     const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+    const [isWorkflowModalOpen, setIsWorkflowModalOpen] = useState(false);
     const [isWorkflowOpen, setIsWorkflowOpen] = useState(false);
     const [isTermsOpen, setIsTermsOpen] = useState(false);
     const [openWorkflowId, setOpenWorkflowId] = useState<string | null>(null);
@@ -311,6 +312,43 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
             </p>
         );
     }, [activePackageTerms, formattedTerms]);
+
+    const workflowContent = useMemo(() => {
+        if (activeWorkflows && activeWorkflows.length > 0) {
+            return activeWorkflows.map((wf, wfIdx) => (
+                <div key={wf.id || wfIdx} className="border border-brand-border rounded-xl overflow-hidden bg-brand-bg/40">
+                    <div className="w-full flex justify-between items-center text-left p-3 workflow-trigger">
+                        <div className="flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-md bg-brand-accent/20 text-brand-accent flex items-center justify-center text-xs font-bold">
+                                {wfIdx + 1}
+                            </span>
+                            <h4 className="font-semibold text-brand-text-light text-sm workflow-label">
+                                {wf.title}
+                            </h4>
+                        </div>
+                        <span className="text-[10px] bg-brand-surface text-brand-text-secondary px-2 py-0.5 rounded-full border border-brand-border workflow-meta">
+                            {wf.timeline.length} Tahapan
+                        </span>
+                    </div>
+                    <div className="p-3 pt-1 space-y-2 border-t border-brand-border/60">
+                        {wf.timeline.map((item, itemIdx) => (
+                            <div key={itemIdx} className="flex items-start gap-2.5 text-sm text-brand-text-secondary workflow-copy">
+                                <span className="w-4 h-4 rounded-full bg-brand-accent/15 text-brand-accent flex items-center justify-center text-[10px] font-bold mt-0.5 shrink-0">
+                                    {itemIdx + 1}
+                                </span>
+                                <span className="leading-snug">{item}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ));
+        }
+        return (
+            <p className="text-brand-text-secondary text-center py-8">
+                Workflow layanan belum diatur oleh vendor.
+            </p>
+        );
+    }, [activeWorkflows]);
 
     const whatsappUrl = useMemo(() => {
         if (!bookingModal.pkg || !isSubmitted) return '';
@@ -1169,6 +1207,14 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
                                                         </button>
                                                         <button
                                                             type="button"
+                                                            onClick={() => setIsWorkflowModalOpen(true)}
+                                                            className="package-workflow-button w-full text-center"
+                                                        >
+                                                            <ListOrdered className="w-4 h-4" />
+                                                            Lihat Workflow
+                                                        </button>
+                                                        <button
+                                                            type="button"
                                                             onClick={() => handleOpenBookingModal(pkg)}
                                                             className="package-booking-button button-primary w-full text-center"
                                                         >
@@ -1781,6 +1827,11 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({ userProfile: initialUse
                 <Modal isOpen={isTermsModalOpen} onClose={() => setIsTermsModalOpen(false)} title="Syarat & Ketentuan Paket">
                     <div className="space-y-3">
                         {packageTermsContent}
+                    </div>
+                </Modal>
+                <Modal isOpen={isWorkflowModalOpen} onClose={() => setIsWorkflowModalOpen(false)} title="Workflow & Timeline Layanan">
+                    <div className="space-y-3">
+                        {workflowContent}
                     </div>
                 </Modal>
             </div>
