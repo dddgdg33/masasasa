@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Images, MessageCircle } from 'lucide-react';
-import { PackageCatalogEntry, Profile } from '../../types';
-import { usePackageCatalogQuery } from '../../hooks/queries';
+import { ArrowLeft, CalendarCheck, ChevronLeft, ChevronRight, Images, MessageCircle } from 'lucide-react';
+import { AddOn, PackageCatalogEntry, Profile } from '../../types';
+import { useAddOnsQuery, useCatalogHeroQuery, usePackageCatalogQuery, usePackageOrderFlowQuery } from '../../hooks/queries';
 import { getPublicContactProfile } from '../../services/profile';
 import { cleanPhoneNumber } from '../../constants';
+import CatalogHero from './CatalogHero';
+import OrderFlowSection from './OrderFlowSection';
 
 interface PublicPackageCatalogProps {
   /** ID atau slug paket. Kosong = tampilkan daftar katalog. */
@@ -28,7 +30,7 @@ const NumberedList: React.FC<{ items: string[]; className?: string }> = ({ items
   <ul className={`space-y-1.5 ${className}`}>
     {items.map((item, index) => (
       <li key={`${index}-${item}`} className="flex gap-2 text-[13px] leading-relaxed text-slate-600">
-        <span className="text-slate-400 tabular-nums select-none">
+        <span className="font-bold text-slate-600 tabular-nums select-none">
           {String(index + 1).padStart(2, '0')}
         </span>
         <span>{item}</span>
@@ -39,11 +41,22 @@ const NumberedList: React.FC<{ items: string[]; className?: string }> = ({ items
 
 const CardGallery: React.FC<{ images: string[]; title: string }> = ({ images, title }) => {
   const [active, setActive] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const safeImages = images.filter(Boolean);
 
   useEffect(() => {
     setActive(0);
   }, [title]);
+
+  // Slideshow otomatis; berhenti saat di-hover dan saat prefers-reduced-motion aktif
+  useEffect(() => {
+    if (safeImages.length <= 1 || isPaused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActive(prev => (prev + 1) % safeImages.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [safeImages.length, isPaused]);
 
   if (safeImages.length === 0) {
     return (
@@ -58,7 +71,11 @@ const CardGallery: React.FC<{ images: string[]; title: string }> = ({ images, ti
   };
 
   return (
-    <div className="relative h-56 w-full overflow-hidden bg-slate-100 sm:h-64">
+    <div
+      className="relative h-56 w-full overflow-hidden bg-slate-100 sm:h-64"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+    >
       <img
         src={safeImages[active]}
         alt={title}
@@ -92,8 +109,44 @@ const CardGallery: React.FC<{ images: string[]; title: string }> = ({ images, ti
   );
 };
 
+/** Daftar layanan tambahan (add-on) global di halaman katalog. */
+const AddOnSection: React.FC<{ addOns: AddOn[] }> = ({ addOns }) => {
+  const items = useMemo(
+    () => [...addOns].sort((a, b) => a.name.localeCompare(b.name, 'id')),
+    [addOns],
+  );
+
+  if (items.length === 0) return null;
+
+  return (
+    <section className="mt-10">
+      <h2 className="text-lg font-bold text-slate-900 sm:text-xl">Layanan Tambahan</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Add-on opsional yang dapat ditambahkan pada paket pilihan Anda.
+      </p>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map(addOn => (
+          <div
+            key={addOn.id}
+            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <span className="min-w-0 text-sm font-semibold text-slate-800">{addOn.name}</span>
+            <span className="flex-shrink-0 text-sm font-bold tabular-nums text-slate-900">
+              {formatPrice(addOn.price)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
 const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdentifier }) => {
   const { data: entries = [], isLoading, error } = usePackageCatalogQuery();
+  const { data: orderFlow = [] } = usePackageOrderFlowQuery();
+  const { data: addOns = [] } = useAddOnsQuery();
+  const { data: heroImages = [] } = useCatalogHeroQuery();
   const [profile, setProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
@@ -235,6 +288,8 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
   // ── Daftar katalog ───────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
+      <CatalogHero images={heroImages} />
+
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         <div className="mb-5">
           <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Katalog Paket</h1>
@@ -299,18 +354,36 @@ const PublicPackageCatalog: React.FC<PublicPackageCatalogProps> = ({ entryIdenti
 
                   <div className="mt-auto border-t border-slate-100 pt-4">
                     <p className="text-lg font-extrabold text-slate-900">{formatPrice(entry.price)}</p>
-                    <a
-                      href={`#/katalog-paket/${encodeURIComponent(entrySlug(entry) || entry.id)}`}
-                      className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-slate-900 hover:text-white"
-                    >
-                      Lihat Detail
-                    </a>
                   </div>
                 </div>
               </article>
             ))}
           </div>
         )}
+
+        <AddOnSection addOns={addOns} />
+
+        <OrderFlowSection steps={orderFlow} />
+      </div>
+
+      {/* Tombol aksi mengambang → WhatsApp admin */}
+      <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+        <a
+          href={whatsappHref || '#/public-booking'}
+          target={whatsappHref ? '_blank' : undefined}
+          rel={whatsappHref ? 'noopener noreferrer' : undefined}
+          className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-black/25 transition hover:brightness-95"
+        >
+          <MessageCircle className="h-5 w-5" /> Chat WA
+        </a>
+        <a
+          href={whatsappHref || '#/public-booking'}
+          target={whatsappHref ? '_blank' : undefined}
+          rel={whatsappHref ? 'noopener noreferrer' : undefined}
+          className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-black/25 transition hover:bg-slate-800"
+        >
+          <CalendarCheck className="h-5 w-5" /> Booking Sekarang
+        </a>
       </div>
     </div>
   );

@@ -25,6 +25,8 @@ import { useSupabaseRealtimeRefresh } from '../../hooks/useSupabaseRealtimeRefre
 import { copyToClipboard } from '../../utils/publicRouting';
 import Modal from '../../shared/ui/Modal';
 import FormField from '../../shared/ui/FormField';
+import OrderFlowEditor from './OrderFlowEditor';
+import CatalogHeroEditor from './CatalogHeroEditor';
 
 interface PackageCatalogManagerProps {
   showNotification: (message: string, duration?: number) => void;
@@ -435,6 +437,10 @@ const PackageCatalogManager: React.FC<PackageCatalogManagerProps> = ({ showNotif
           </div>
         )}
       </div>
+
+      <CatalogHeroEditor showNotification={showNotification} />
+
+      <OrderFlowEditor showNotification={showNotification} />
 
       <Modal
         isOpen={isFormOpen}

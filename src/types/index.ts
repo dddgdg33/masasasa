@@ -335,6 +335,27 @@ export interface PackageCatalogEntry {
   updatedAt?: string;
 }
 
+// Langkah "Alur Pemesanan" global yang tampil di halaman publik katalog.
+export interface PackageOrderFlowStep {
+  id: string;
+  stepOrder: number;
+  title: string;
+  description: string;
+  detailTitle: string;
+  detail: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+// Gambar hero (banner full-width) yang tampil di atas halaman publik katalog.
+export interface PackageCatalogHeroImage {
+  id: string;
+  imageUrl: string;
+  sortOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 // Supported regions for packages and public booking links
 export type Region = string; // allow custom region values; REGIONS below are suggestions
 export const REGIONS: { value: Region; label: string }[] = [

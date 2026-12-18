@@ -7,6 +7,8 @@ import { listCards, normalizeCard } from '../services/cards';
 import { listPockets } from '../services/pockets';
 import { listPackages } from '../services/packages';
 import { listPackageCatalog } from '../services/packageCatalog';
+import { listPackageOrderFlow } from '../services/packageOrderFlow';
+import { listCatalogHeroImages } from '../services/catalogHero';
 import { listAddOns } from '../services/addOns';
 import { listCalendarEvents } from '../services/calendarEvents';
 import { listPromoCodes } from '../services/promoCodes';
@@ -96,6 +98,22 @@ export const usePackagesQuery = (options: DomainQueryOptions = {}) => useQuery({
 export const usePackageCatalogQuery = (options: DomainQueryOptions = {}) => useQuery({
   queryKey: ['packageCatalog'],
   queryFn: () => listPackageCatalog(),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+// Alur pemesanan global (halaman publik /katalog-paket + pengelolanya).
+export const usePackageOrderFlowQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['packageOrderFlow'],
+  queryFn: () => listPackageOrderFlow(),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+// Gambar hero halaman katalog paket publik (/katalog-paket + pengelolanya).
+export const useCatalogHeroQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['catalogHero'],
+  queryFn: () => listCatalogHeroImages(),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
 });
