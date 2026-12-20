@@ -24,68 +24,70 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
 
     return (
         <section
-            className="widget-animate relative w-full overflow-hidden bg-black aspect-video sm:aspect-auto sm:h-[100svh]"
+            className="widget-animate relative flex w-full flex-col overflow-hidden bg-black aspect-video sm:aspect-auto sm:h-[100svh]"
             aria-label="Hero gallery"
         >
-            {failedImages[currentIndex] ? (
-                <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/80">
-                    Gambar tidak dapat dimuat.
-                </div>
-            ) : (
-                <img
-                    key={currentImage}
-                    src={currentImage}
-                    alt={`Foto utama ${currentIndex + 1} dari ${images.length}`}
-                    width={1920}
-                    height={1018}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    loading="eager"
-                    decoding="async"
-                    onError={() => setFailedImages((prev) => ({ ...prev, [currentIndex]: true }))}
-                />
-            )}
+            <div className="relative min-h-0 flex-1">
+                {failedImages[currentIndex] ? (
+                    <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/80">
+                        Gambar tidak dapat dimuat.
+                    </div>
+                ) : (
+                    <img
+                        key={currentImage}
+                        src={currentImage}
+                        alt={`Foto utama ${currentIndex + 1} dari ${images.length}`}
+                        width={1920}
+                        height={1018}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="eager"
+                        decoding="async"
+                        onError={() => setFailedImages((prev) => ({ ...prev, [currentIndex]: true }))}
+                    />
+                )}
+
+                {images.length > 1 && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={showPrevious}
+                            aria-label="Foto sebelumnya"
+                            className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-8"
+                        >
+                            <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={showNext}
+                            aria-label="Foto berikutnya"
+                            className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-8"
+                        >
+                            <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                    </>
+                )}
+
+                <span className="absolute right-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white sm:right-8 sm:top-6">
+                    {currentIndex + 1} / {images.length}
+                </span>
+            </div>
 
             {images.length > 1 && (
-                <>
-                    <button
-                        type="button"
-                        onClick={showPrevious}
-                        aria-label="Foto sebelumnya"
-                        className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-8"
-                    >
-                        <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={showNext}
-                        aria-label="Foto berikutnya"
-                        className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-8"
-                    >
-                        <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <div
-                        className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-1.5 sm:rounded-full sm:bg-black/40 sm:px-2.5 sm:py-1.5"
-                        aria-label="Pilih foto"
-                    >
-                        {images.map((image, index) => (
-                            <button
-                                key={`${image}-${index}`}
-                                type="button"
-                                onClick={() => setActiveIndex(index)}
-                                aria-label={`Tampilkan foto ${index + 1}`}
-                                aria-current={index === currentIndex}
-                                className={`h-2 rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.45)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
-                                    index === currentIndex ? 'w-5 bg-white' : 'w-2 bg-white/60 hover:bg-white'
-                                }`}
-                            />
-                        ))}
-                    </div>
-                </>
+                <div className="flex items-center justify-center gap-1.5 py-3">
+                    {images.map((image, index) => (
+                        <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            onClick={() => setActiveIndex(index)}
+                            aria-label={`Tampilkan foto ${index + 1}`}
+                            aria-current={index === currentIndex}
+                            className={`h-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black ${
+                                index === currentIndex ? 'w-5 bg-white' : 'w-2 bg-white/60 hover:bg-white'
+                            }`}
+                        />
+                    ))}
+                </div>
             )}
-
-            <span className="absolute right-4 top-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white sm:right-8 sm:top-6">
-                {currentIndex + 1} / {images.length}
-            </span>
         </section>
     );
 };

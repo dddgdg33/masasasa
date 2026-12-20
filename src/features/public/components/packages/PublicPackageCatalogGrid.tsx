@@ -118,18 +118,6 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                                 >
                                     <ChevronRight className="w-5 h-5" />
                                 </button>
-                                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-10">
-                                    {images.map((_, idx) => (
-                                        <button
-                                            key={idx}
-                                            type="button"
-                                            onClick={() => setCurrentImageIndex(idx)}
-                                            className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
-                                                idx === currentImageIndex ? 'bg-white scale-125' : 'bg-white/50 hover:bg-white/75'
-                                            }`}
-                                        />
-                                    ))}
-                                </div>
                             </>
                         )}
                     </>
@@ -139,6 +127,22 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                     </div>
                 )}
             </div>
+            {images.length > 1 && (
+                <div className="flex items-center justify-center gap-2 border-b border-brand-border/60 py-3">
+                    {images.map((_, idx) => (
+                        <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setCurrentImageIndex(idx)}
+                            aria-label={`Tampilkan foto ${idx + 1}`}
+                            aria-current={idx === currentImageIndex}
+                            className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 ${
+                                idx === currentImageIndex ? 'w-5 bg-brand-accent' : 'w-2.5 bg-brand-border hover:bg-brand-text-secondary/40'
+                            }`}
+                        />
+                    ))}
+                </div>
+            )}
             <div className="p-5 md:p-6 flex flex-col flex-grow space-y-4">
                 <h4 className="package-card-title text-lg md:text-xl font-semibold text-brand-text-light leading-snug">{pkg.name}</h4>
                 {pkg.durationOptions?.length ? (
