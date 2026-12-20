@@ -86,7 +86,7 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                 </div>
             )}
             <div
-                className="package-card-cover w-full h-48 sm:h-56 bg-brand-bg relative overflow-hidden group"
+                className="package-card-cover w-full aspect-[4/3] sm:aspect-auto sm:h-56 bg-brand-bg relative overflow-hidden group"
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
             >
@@ -128,7 +128,7 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                 )}
             </div>
             {images.length > 1 && (
-                <div className="flex items-center justify-center gap-2 border-b border-brand-border/60 py-3">
+                <div className="hidden items-center justify-center gap-2 border-b border-brand-border/60 py-3 sm:flex">
                     {images.map((_, idx) => (
                         <button
                             key={idx}

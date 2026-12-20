@@ -73,7 +73,7 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
             </div>
 
             {images.length > 1 && (
-                <div className="flex items-center justify-center gap-1.5 py-3">
+                <div className="hidden items-center justify-center gap-1.5 py-3 sm:flex">
                     {images.map((image, index) => (
                         <button
                             key={`${image}-${index}`}
