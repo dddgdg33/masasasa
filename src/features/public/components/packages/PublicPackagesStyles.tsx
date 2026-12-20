@@ -158,7 +158,7 @@ export const PublicPackagesStyles: React.FC = () => (
                 font-size: 0.875rem !important;
                 line-height: 1.5 !important;
             }
-            .template-wrapper .package-card-cover { height: 160px !important; }
+            .template-wrapper .package-card-cover { aspect-ratio: 4 / 3 !important; height: auto !important; }
             .template-wrapper .package-category-title {
                 font-size: 1.5rem !important;
                 line-height: 1.25 !important;
@@ -206,12 +206,13 @@ export const PublicPackagesStyles: React.FC = () => (
             .template-wrapper .package-duration-label {
                 font-size: 0.8rem !important;
                 font-weight: 600 !important;
-                line-height: 1.15 !important;
+                line-height: 1.25 !important;
                 min-width: 0 !important;
                 max-width: 100% !important;
-                white-space: nowrap !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
+                white-space: normal !important;
+                overflow: visible !important;
+                text-overflow: clip !important;
+                overflow-wrap: anywhere !important;
                 display: block !important;
                 text-align: center !important;
             }
