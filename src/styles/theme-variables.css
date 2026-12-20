@@ -1,0 +1,158 @@
+/* Custom CSS variables and styles */
+:root {
+  /* Modernize Dashboard Colors */
+  --color-bg: #f4f6f9; /* Modernize light slate background */
+  --color-surface: #ffffff;
+  --color-text-light: #2a3547; /* Modernize dark navy charcoal */
+  --color-text-primary: #2a3547; /* Modernize charcoal */
+  --color-text-secondary: #5a6a85; /* Modernize muted text */
+  --color-accent: #5d87ff; /* Modernize signature primary blue */
+  --color-accent-hover: #4570ea;
+  --color-accent-light: #ecf2ff; /* Modernize soft primary tint */
+  --color-accent-dark: #3a68e8;
+  --color-accent-hsl: 224 100% 68%;
+  --color-border: #eaeff4; /* Modernize soft clean border */
+  --color-input-bg: #ffffff; /* Surface inputs */
+  --color-success: #13deb9; /* Modernize teal */
+  --color-danger: #fa896b; /* Modernize coral */
+  --color-warning: #ffae1f; /* Modernize amber */
+  
+  /* Public Pages (Portals, Forms) High-Contrast Defaults */
+  --public-bg: #f4f6f9;
+  --public-surface: #ffffff;
+  --public-border: #eaeff4;
+  --public-text-primary: #2a3547;
+  --public-text-secondary: #5a6a85;
+  --public-accent: #5d87ff;
+  --public-accent-hover: #4570ea;
+  --public-accent-hsl: 224 100% 68%;
+  
+  /* Motion & Interaction Tokens (standar emil-design-eng / apple-design) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* masuk / feedback: mulai cepat */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* pergerakan di layar */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); /* bottom sheet / drawer gaya iOS */
+  --dur-press: 140ms; /* feedback tekan tombol */
+  --dur-fast: 180ms; /* dropdown, tooltip, hover */
+  --dur-base: 220ms; /* transisi umum UI */
+  --dur-slow: 320ms; /* modal, sheet, drawer */
+
+  /* iOS Safe Area Variables */
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  
+  color-scheme: light;
+}
+
+/* Keep legacy hard-coded brand utilities in sync with the profile accent color. */
+:root [class~="text-[#5D87FF]"] {
+  color: var(--color-accent) !important;
+}
+
+:root [class~="bg-[#5D87FF]"] {
+  background-color: var(--color-accent) !important;
+}
+
+:root [class~="border-[#5D87FF]"] {
+  border-color: var(--color-accent) !important;
+}
+
+:root [class~="bg-[#ECF2FF]"],
+:root [class~="bg-[#5D87FF]/10"] {
+  background-color: var(--color-accent-light) !important;
+}
+
+:root [class~="bg-[#5D87FF]/20"] {
+  background-color: color-mix(in srgb, var(--color-accent) 20%, transparent) !important;
+}
+
+:root [class~="border-[#5D87FF]/20"] {
+  border-color: color-mix(in srgb, var(--color-accent) 20%, transparent) !important;
+}
+
+:root [class~="border-[#5D87FF]/30"] {
+  border-color: color-mix(in srgb, var(--color-accent) 30%, transparent) !important;
+}
+
+:root [class~="border-[#5D87FF]/40"] {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root [class~="hover:text-[#5D87FF]"]:hover {
+    color: var(--color-accent) !important;
+  }
+
+  :root [class~="hover:bg-[#5D87FF]"]:hover {
+    background-color: var(--color-accent-hover) !important;
+  }
+
+  :root [class~="hover:bg-[#4570EA]"]:hover,
+  :root [class~="hover:bg-[#4871e3]"]:hover {
+    background-color: var(--color-accent-hover) !important;
+  }
+
+  :root [class~="hover:bg-[#ECF2FF]"]:hover,
+  :root [class~="hover:bg-[#d8e6ff]"]:hover,
+  :root [class~="hover:bg-[#dbe6ff]"]:hover,
+  :root [class~="hover:bg-[#DCE8FF]"]:hover {
+    background-color: var(--color-accent-light) !important;
+  }
+}
+
+:root [class~="focus:border-[#5D87FF]"]:focus {
+  border-color: var(--color-accent) !important;
+}
+
+:root [class~="focus:ring-[#5D87FF]"]:focus {
+  --tw-ring-color: var(--color-accent) !important;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Manrope', 'sans-serif';
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Optimize scrolling for mobile */
+  -webkit-overflow-scrolling: touch;
+  /* Prevent horizontal scroll & hide vertical scrollbar */
+  overflow-x: hidden;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;  /* IE and Edge */
+}
+
+/* Hide scrollbar for Chrome, Safari, and Opera */
+::-webkit-scrollbar {
+  display: none;
+}
+
+.vendor-gallery-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-secondary) transparent;
+}
+
+.vendor-gallery-scroll::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+
+.vendor-gallery-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vendor-gallery-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+.vendor-gallery-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-secondary);
+}

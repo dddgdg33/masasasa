@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Modal from '../../../shared/ui/Modal';
 import { AddOn } from '../../../types';
 import { Copy, Loader2, MapPin, Plus } from 'lucide-react';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface DuplicateAddOnModalProps {
     addOn: AddOn | null;
@@ -32,7 +33,7 @@ export const DuplicateAddOnModal: React.FC<DuplicateAddOnModalProps> = ({
             onClose();
         } catch (error) {
             console.error('[AddOns.duplicate] Failed to duplicate add-on:', error);
-            alert('Gagal menduplikasi Add-On ke database. Silakan coba lagi.');
+            appAlert('Gagal menduplikasi Add-On ke database. Silakan coba lagi.');
         } finally {
             setIsSubmitting(false);
         }

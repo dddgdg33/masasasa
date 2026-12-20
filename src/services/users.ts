@@ -66,7 +66,7 @@ export async function deleteUser(userId: string): Promise<void> {
   await invokeAdminUsers({ action: 'delete', targetUserId: userId });
 }
 
-export async function getUserByEmail(email: string): Promise<User | null> {
+async function getUserByEmail(email: string): Promise<User | null> {
   const { data, error } = await supabase
     .from(TABLE)
     .select('id,email,full_name,company_name,role,permissions,restricted_cards')

@@ -75,7 +75,7 @@ export const CardWidget: React.FC<CardWidgetProps> = ({ card, onEdit, onDelete, 
                                 <ChipIcon />}
                         <div className="relative flex items-center gap-1 non-printable sm:absolute sm:top-3 sm:right-3 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300 z-20">
                             <button type="button" title="Edit Kartu" aria-label="Edit Kartu" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded-full p-2 shadow-sm"><PencilIcon className="w-4 h-4" /></button>
-                            <button type="button" title="Hapus Kartu" aria-label="Hapus Kartu" onClick={(e) => { e.stopPropagation(); if (window.confirm('Apakah Anda yakin ingin menghapus kartu ini?')) onDelete(); }} className="rounded-full p-2 shadow-sm"><Trash2Icon className="w-4 h-4" /></button>
+                            <button type="button" title="Hapus Kartu" aria-label="Hapus Kartu" onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded-full p-2 shadow-sm"><Trash2Icon className="w-4 h-4" /></button>
                         </div>
                     </div>
                 </div>

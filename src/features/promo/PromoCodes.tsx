@@ -4,11 +4,9 @@ import PageHeader from '../../layouts/PageHeader';
 import Modal from '../../shared/ui/Modal';
 import { PlusIcon, PencilIcon, Trash2Icon, PackageIcon, DollarSignIcon, CalendarIcon } from '../../constants';
 import { createPromoCode, updatePromoCode, deletePromoCode } from '../../services/promoCodes';
-import { MobileExpandableExtra } from '../../components/ui/MobileProgressiveDisclosure';
-
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-}
+import { MobileExpandableExtra } from '../../shared/ui/MobileProgressiveDisclosure';
+import { formatCurrency } from '../../utils/currency';
+import { appAlert, confirmDialog } from '../../shared/ui/ConfirmDialog';
 
 const emptyFormState = {
     code: '',
@@ -94,7 +92,7 @@ const PromoCodes: React.FC<PromoCodesProps> = ({ promoCodes, setPromoCodes, proj
                 showNotification(`Kode promo "${updated.code}" berhasil diperbarui.`);
             }
         } catch (err) {
-            alert('Gagal menyimpan kode promo ke database. Coba lagi.');
+            appAlert('Gagal menyimpan kode promo ke database. Coba lagi.');
             return;
         }
         handleCloseModal();
@@ -106,13 +104,13 @@ const PromoCodes: React.FC<PromoCodesProps> = ({ promoCodes, setPromoCodes, proj
             showNotification('Kode promo tidak dapat dihapus karena sedang digunakan pada Acara Pernikahan.');
             return;
         }
-        if (!window.confirm("Apakah Anda yakin ingin menghapus kode promo ini?")) return;
+        if (!(await confirmDialog("Apakah Anda yakin ingin menghapus kode promo ini?"))) return;
         try {
             await deletePromoCode(codeId);
             setPromoCodes(prev => prev.filter(c => c.id !== codeId));
             showNotification('Kode promo berhasil dihapus.');
         } catch (err) {
-            alert('Gagal menghapus kode promo di database. Coba lagi.');
+            appAlert('Gagal menghapus kode promo di database. Coba lagi.');
         }
     };
 

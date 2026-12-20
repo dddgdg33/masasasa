@@ -1,8 +1,5 @@
 import React, { useState } from 'react';
-
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-};
+import { formatCurrency } from '../../utils/currency';
 
 interface DonutChartProps {
   data: { label: string; value: number; color: string }[];

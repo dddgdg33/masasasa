@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, Pencil, X, Sparkles, Zap, Gift } from 'lucide-react';
+import { Plus, Trash2, Pencil, X, Gift, ReceiptText } from 'lucide-react';
 import { useExtraChargeTemplates, ExtraChargeTemplate } from '../../../hooks/useExtraChargeTemplates';
 import { formatCurrency } from '../../../utils/currency';
 
@@ -56,7 +56,7 @@ const ManageTemplatesModal: React.FC<ManageTemplatesModalProps> = ({ onClose }) 
         <div className="flex justify-between items-center pb-4 mb-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl solid-orange text-white flex items-center justify-center">
-              <Sparkles className="w-4 h-4" />
+              <ReceiptText className="w-4 h-4" />
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-800">Kelola Template Biaya</h2>

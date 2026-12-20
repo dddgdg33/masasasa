@@ -12,7 +12,7 @@ const DB_NAME = 'weddfin_offline_db';
 const DB_VERSION = 2;
 
 // Store names
-export const STORES = {
+const STORES = {
   PENDING_OPERATIONS: 'pending_operations',
   CACHED_DATA: 'cached_data',
   SYNC_STATUS: 'sync_status',
@@ -29,14 +29,14 @@ export interface PendingOperation {
   error?: string;
 }
 
-export interface CachedData {
+interface CachedData {
   key: string;
   data: any;
   timestamp: number;
   expiresAt?: number;
 }
 
-export interface SyncStatus {
+interface SyncStatus {
   lastSync: number;
   pendingCount: number;
   failedCount: number;

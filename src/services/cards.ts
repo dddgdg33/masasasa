@@ -32,6 +32,25 @@ export async function listCards(): Promise<CardRow[]> {
   return data || [];
 }
 
+/** Minimal non-sensitive card metadata for public booking destination lookup. */
+export async function listPublicDestinationCards(): Promise<CardRow[]> {
+  const { data, error } = await supabase
+    .from('cards')
+    .select('id, card_holder_name, bank_name, card_type, last_four_digits, color_gradient')
+    .order('bank_name');
+  if (error) throw error;
+  return (data || []).map((row): CardRow => ({
+    id: row.id,
+    card_holder_name: row.card_holder_name,
+    bank_name: row.bank_name,
+    card_type: row.card_type,
+    last_four_digits: row.last_four_digits,
+    color_gradient: row.color_gradient,
+    expiry_date: null,
+    balance: 0,
+  }));
+}
+
 export async function findCardIdByMeta(bankName: string, lastFourDigits: string): Promise<string | null> {
   const { data, error } = await supabase
     .from('cards')

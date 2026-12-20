@@ -28,7 +28,7 @@ interface ClientQrShareModalsProps {
     showNotification: (message: string) => void;
 }
 
-export const ClientQrShareModals: React.FC<ClientQrShareModalsProps> = ({
+const ClientQrShareModals: React.FC<ClientQrShareModalsProps> = ({
     qrModalContent,
     onCloseQrModal,
     sharePreview,

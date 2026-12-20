@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { ViewType } from "./types";
@@ -23,6 +23,20 @@ import { persistQueryCache } from "./lib/queryCachePersistence";
 
 import PublicRoutes, { isPublicRoutePath } from "./routes/PublicRoutes";
 import AuthenticatedRoutes from "./routes/AuthenticatedRoutes";
+
+const EMPTY_LIST: never[] = [];
+const EMPTY_TOTALS = {
+  projects: 0,
+  activeProjects: 0,
+  clients: 0,
+  activeClients: 0,
+  leads: 0,
+  discussionLeads: 0,
+  followUpLeads: 0,
+  transactions: 0,
+  revenue: 0,
+  expense: 0,
+};
 
 function App() {
   const queryClient = useQueryClient();
@@ -96,6 +110,43 @@ function App() {
     },
   });
 
+  const handleBackToDashboard = useCallback(
+    () => React.startTransition(() => routing.handleNavigation(ViewType.DASHBOARD)),
+    [routing.handleNavigation],
+  );
+
+  const resolvedTotals = data.totals || EMPTY_TOTALS;
+  const appData = useMemo(() => ({
+    totals: resolvedTotals,
+    loading: {
+      clients: data.loading.clients,
+      projects: data.loading.projects,
+      transactions: data.loading.transactions,
+    },
+    loaded: {
+      clients: !data.loading.clients,
+      projects: !data.loading.projects,
+      transactions: !data.loading.transactions,
+      leads: data.leads !== undefined,
+    },
+    loadTotals: data.refetchDashboardStats,
+    loadClientFeedback: data.refetchClientFeedback,
+    loadClients: data.refetchClients,
+    loadProjects: data.refetchProjects,
+    loadTransactions: data.refetchTransactions,
+  }), [
+    resolvedTotals,
+    data.loading.clients,
+    data.loading.projects,
+    data.loading.transactions,
+    data.leads,
+    data.refetchDashboardStats,
+    data.refetchClientFeedback,
+    data.refetchClients,
+    data.refetchProjects,
+    data.refetchTransactions,
+  ]);
+
   // ─── Public & External Route Dispatcher ─────────────────────────────────
   if (isPublicRoutePath(routing.route)) {
     return (
@@ -118,16 +169,16 @@ function App() {
             profile={auxData.profile}
             showNotification={auxData.showNotification}
             addNotification={auxData.addNotification}
-            clients={data.clients}
-            projects={data.projects}
-            transactions={data.transactions}
-            cards={data.cards}
-            leads={data.leads}
-            pockets={data.pockets}
+            clients={data.clients || EMPTY_LIST}
+            projects={data.projects || EMPTY_LIST}
+            transactions={data.transactions || EMPTY_LIST}
+            cards={data.cards || EMPTY_LIST}
+            leads={data.leads || EMPTY_LIST}
+            pockets={data.pockets || EMPTY_LIST}
             promoCodes={auxData.promoCodes}
-            packages={data.packages}
-            addOns={data.addOns}
-            clientFeedback={data.clientFeedback}
+            packages={data.packages || EMPTY_LIST}
+            addOns={data.addOns || EMPTY_LIST}
+            clientFeedback={data.clientFeedback || EMPTY_LIST}
             notifications={auxData.notifications}
             setClients={data.setClients}
             setProjects={data.setProjects}
@@ -239,21 +290,19 @@ function App() {
                   activeView={routing.activeView}
                   hasPermission={auth.hasPermission}
                   handleNavigation={routing.handleNavigation}
-                  onBackToDashboard={() =>
-                    React.startTransition(() => routing.handleNavigation(ViewType.DASHBOARD))
-                  }
+                  onBackToDashboard={handleBackToDashboard}
                   currentUser={auth.currentUser}
                   users={auth.users}
                   setUsers={auth.setUsers}
-                  clients={data.clients || []}
-                  projects={data.projects || []}
-                  transactions={data.transactions || []}
-                  leads={data.leads || []}
-                  cards={data.cards || []}
-                  pockets={data.pockets || []}
-                  packages={data.packages || []}
-                  addOns={data.addOns || []}
-                  clientFeedback={data.clientFeedback || []}
+                  clients={data.clients || EMPTY_LIST}
+                  projects={data.projects || EMPTY_LIST}
+                  transactions={data.transactions || EMPTY_LIST}
+                  leads={data.leads || EMPTY_LIST}
+                  cards={data.cards || EMPTY_LIST}
+                  pockets={data.pockets || EMPTY_LIST}
+                  packages={data.packages || EMPTY_LIST}
+                  addOns={data.addOns || EMPTY_LIST}
+                  clientFeedback={data.clientFeedback || EMPTY_LIST}
                   setClients={data.setClients}
                   setProjects={data.setProjects}
                   setTransactions={data.setTransactions}
@@ -263,48 +312,8 @@ function App() {
                   setPackages={data.setPackages}
                   setAddOns={data.setAddOns}
                   setClientFeedback={data.setClientFeedback}
-                  totals={data.totals || {
-                    projects: 0,
-                    activeProjects: 0,
-                    clients: 0,
-                    activeClients: 0,
-                    leads: 0,
-                    discussionLeads: 0,
-                    followUpLeads: 0,
-                    transactions: 0,
-                    revenue: 0,
-                    expense: 0,
-                  }}
-                  appData={{
-                    totals: data.totals || {
-                      projects: 0,
-                      activeProjects: 0,
-                      clients: 0,
-                      activeClients: 0,
-                      leads: 0,
-                      discussionLeads: 0,
-                      followUpLeads: 0,
-                      transactions: 0,
-                      revenue: 0,
-                      expense: 0,
-                    },
-                    loading: {
-                      clients: data.loading.clients,
-                      projects: data.loading.projects,
-                      transactions: data.loading.transactions,
-                    },
-                    loaded: {
-                      clients: !data.loading.clients,
-                      projects: !data.loading.projects,
-                      transactions: !data.loading.transactions,
-                      leads: data.leads !== undefined,
-                    },
-                    loadTotals: data.refetchDashboardStats,
-                    loadClientFeedback: data.refetchClientFeedback,
-                    loadClients: data.refetchClients,
-                    loadProjects: data.refetchProjects,
-                    loadTransactions: data.refetchTransactions,
-                  }}
+                  totals={resolvedTotals}
+                  appData={appData}
                   profile={auxData.profile}
                   setProfile={auxData.setProfile}
                   handleSetProfile={auxData.handleSetProfile}
@@ -358,8 +367,8 @@ function App() {
       <GlobalSearch
         isOpen={routing.isSearchOpen}
         onClose={() => routing.setIsSearchOpen(false)}
-        clients={data.clients}
-        projects={data.projects}
+        clients={data.clients || EMPTY_LIST}
+        projects={data.projects || EMPTY_LIST}
         handleNavigation={routing.handleNavigation}
       />
 

@@ -16,7 +16,7 @@ interface ClientFilterBarProps {
     isExporting?: boolean;
 }
 
-export const ClientFilterBar: React.FC<ClientFilterBarProps> = ({
+const ClientFilterBar: React.FC<ClientFilterBarProps> = ({
     searchTerm,
     setSearchTerm,
     dateFrom,

@@ -3,7 +3,7 @@ import { Search, Plus, FileText, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
 
-export interface TransactionTableProps {
+interface TransactionTableProps {
     transactions: Transaction[];
     onEdit?: (transaction: Transaction) => void;
     onDelete?: (transactionId: string) => void;

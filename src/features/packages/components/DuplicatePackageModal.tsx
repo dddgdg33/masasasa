@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Modal from '../../../shared/ui/Modal';
 import { Package } from '../../../types';
 import { Copy, MapPin, Check, Plus, Loader2 } from 'lucide-react';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface DuplicatePackageModalProps {
     packageToCopy: Package | null;
@@ -25,7 +26,7 @@ export const DuplicatePackageModal: React.FC<DuplicatePackageModalProps> = ({
     const handleConfirm = async () => {
         const finalRegion = (targetRegion === '__custom__' ? customRegion : targetRegion).trim().toLowerCase();
         if (!finalRegion) {
-            alert('Silakan pilih atau masukkan nama wilayah tujuan.');
+            appAlert('Silakan pilih atau masukkan nama wilayah tujuan.');
             return;
         }
 
@@ -35,7 +36,7 @@ export const DuplicatePackageModal: React.FC<DuplicatePackageModalProps> = ({
             onClose();
         } catch (err) {
             console.error(err);
-            alert('Gagal menduplikasi paket ke database. Silakan coba lagi.');
+            appAlert('Gagal menduplikasi paket ke database. Silakan coba lagi.');
         } finally {
             setIsSubmitting(false);
         }

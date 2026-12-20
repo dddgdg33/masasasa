@@ -31,7 +31,7 @@ interface WebPushNotificationPanelProps {
   currentUser: User | null;
 }
 
-export const WebPushNotificationPanel: React.FC<WebPushNotificationPanelProps> = ({
+const WebPushNotificationPanel: React.FC<WebPushNotificationPanelProps> = ({
   profile,
   currentUser,
 }) => {

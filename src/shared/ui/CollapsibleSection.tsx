@@ -10,7 +10,7 @@ interface CollapsibleSectionProps {
     icon?: React.ReactNode;
 }
 
-export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
+const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
     title,
     children,
     defaultExpanded = false,

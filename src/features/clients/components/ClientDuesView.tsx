@@ -12,7 +12,7 @@ interface ClientDuesViewProps {
     onBillingClick: (client: ClientWithSummary) => void;
 }
 
-export const ClientDuesView: React.FC<ClientDuesViewProps> = ({
+const ClientDuesView: React.FC<ClientDuesViewProps> = ({
     clientsWithDues,
     monthFilter,
     setMonthFilter,

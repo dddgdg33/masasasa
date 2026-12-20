@@ -1,5 +1,8 @@
 import React from 'react';
+import { formatCurrency, formatDateId } from '../../../utils/formatters';
 import { Project, Profile, Package, Client, PaymentStatus, PhysicalItem } from '../../../types';
+import { getInvoiceDocumentStyles } from './invoiceDocumentStyles';
+import { InvoiceItemsTable } from './InvoiceItemsTable';
 
 interface InvoiceDocumentProps {
   project: Project;
@@ -18,7 +21,7 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
   client,
   issuedDate,
   invoiceNumber,
-  id = "invoice-document"
+  id = 'invoice-document',
 }) => {
   const safeProfile = profile || ({} as Partial<Profile>);
   const safePackages = packages || [];
@@ -27,28 +30,9 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
   React.useEffect(() => {
     setLogoError(false);
   }, [safeProfile.logoBase64]);
-  // Helper to format currency (Indonesian Rupiah)
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
-  // Helper to format date (Indonesian style)
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return 'Tanpa Tanggal';
-    try {
-      return new Date(dateString).toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      });
-    } catch (e) {
-      return dateString;
-    }
-  };
+  const formatDate = (dateString?: string) =>
+    formatDateId(dateString, { day: 'numeric', month: 'long', year: 'numeric' }, 'Tanpa Tanggal');
 
   const eventDateLabel = formatDate(project.date);
   const projectNameWithoutPrefix = (project.projectName || '').replace(/^Acara Pernikahan\s+/i, '').trim();
@@ -68,7 +52,6 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
   const balanceDue = Math.max(0, (Number(project.totalCost) || 0) - paidAmount);
   const isFullyPaid = balanceDue <= 0;
 
-  // Find the package description
   const mainPackage = safePackages.find(p => p.id === project.packageId || p.name === project.packageName);
   let displayTeam = '';
   let displayDigitalItems: string[] = [];
@@ -78,7 +61,6 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
     displayTeam = selectedOption?.photographers?.trim()
       || [mainPackage.photographers, mainPackage.videographers].filter(Boolean).join(' & ');
 
-    // Try to get from selected option first
     if (selectedOption) {
       if (selectedOption.digitalItems && selectedOption.digitalItems.length > 0) {
         displayDigitalItems = selectedOption.digitalItems;
@@ -88,16 +70,22 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
       }
     }
 
-    // Fallback to main package digital items
     if (displayDigitalItems.length === 0 && mainPackage.digitalItems && mainPackage.digitalItems.length > 0) {
       displayDigitalItems = mainPackage.digitalItems;
     }
 
-    // Fallback to main package physical items
     if (displayPhysicalItems.length === 0 && mainPackage.physicalItems && mainPackage.physicalItems.length > 0) {
       displayPhysicalItems = mainPackage.physicalItems;
     }
   }
+
+  const proofEntries = [
+    ...(project.dpProofUrl ? [{ url: project.dpProofUrl, label: 'Bukti Transfer DP' }] : []),
+    ...(project.paymentProofs || []).map((proof, index) => ({
+      url: proof.url,
+      label: `Bukti Pembayaran ${index + 1}${proof.amount ? ` - ${formatCurrency(proof.amount)}` : ''}`,
+    })),
+  ];
 
   return (
     <div id={id} className="invoice-container invoice-document-mobile bg-white rounded-none border border-slate-200 shadow-xl overflow-visible print:shadow-none print:border-none print:bg-white print:rounded-none mx-auto w-full min-w-0 font-sans text-slate-900">
@@ -170,132 +158,17 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
           </div>
         </div>
 
-        {/* Professional Item Table */}
-        <div className="invoice-table-wrapper mb-2.5 sm:mb-6">
-          <table className="invoice-table-tight w-full text-left">
-            <colgroup>
-              <col style={{ width: '8%' }} />
-              <col style={{ width: '68%' }} />
-              <col style={{ width: '24%' }} />
-            </colgroup>
-            <thead>
-              <tr className="bg-slate-100 border-b border-black print:bg-slate-50">
-                <th className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-[7px] sm:text-[10px] font-black text-black uppercase tracking-widest border-r border-black">No</th>
-                <th className="px-1.5 py-1 sm:px-3 sm:py-2 text-[7px] sm:text-[10px] font-black text-black uppercase tracking-widest border-r border-black">Deskripsi Produk / Layanan</th>
-                <th className="px-1.5 py-1 sm:px-3 sm:py-2 text-right text-[7px] sm:text-[10px] font-black text-black uppercase tracking-widest">Total Harga</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black print:divide-black text-[8px] sm:text-[12px]">
-              <tr className="align-top bg-white">
-                <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-slate-800 font-medium border-r border-black align-top">1</td>
-                <td className="px-1.5 py-1 sm:px-3 sm:py-2 border-r border-black align-top">
-                  <div className="invoice-desc-box m-0 p-0 block">
-                    <p className="invoice-item-title invoice-item-title-main font-bold text-slate-800 text-[8.5px] sm:text-[13px] print:text-black m-0 p-0">{project.packageName}</p>
-                    {displayTeam && (
-                      <p className="invoice-item-sub text-[7px] sm:text-[10px] text-slate-500 leading-tight flex items-start gap-1">
-                        <span className="shrink-0">•</span>
-                        <span>{displayTeam}</span>
-                      </p>
-                    )}
-                    {displayDigitalItems.length > 0 ? (
-                      <div className="mt-0.5 sm:mt-1 space-y-0 sm:space-y-0.5">
-                        {displayDigitalItems.map((item, idx) => (
-                          <p key={idx} className="invoice-item-sub text-[7px] sm:text-[10px] text-slate-500 leading-tight flex items-start gap-1">
-                            <span className="shrink-0">•</span>
-                            <span>{item}</span>
-                          </p>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="invoice-item-sub text-[7px] sm:text-[10px] text-slate-500 mt-0.5 italic">Package utama layanan profesional</p>
-                    )}
-
-                    {displayPhysicalItems.length > 0 && (
-                      <div className="mt-1 pt-1 sm:mt-1.5 sm:pt-1.5 border-t border-slate-200 space-y-0 sm:space-y-0.5">
-                        <p className="invoice-item-tag text-[6.5px] sm:text-[9px] font-black text-slate-500 uppercase tracking-wider mb-0.5">Vendor (Allpackage):</p>
-                        {displayPhysicalItems.map((item, idx) => (
-                          <p key={idx} className="invoice-item-sub text-[7px] sm:text-[10px] text-slate-500 leading-tight flex items-start gap-1">
-                            <span className="shrink-0">•</span>
-                            <span>{item.name}</span>
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-right font-bold text-slate-800 text-[8px] sm:text-[12px] whitespace-nowrap print:text-black align-top">{formatCurrency(packagePrice)}</td>
-              </tr>
-              {safeAdditionalPackages.map((packageItem, idx) => {
-                const additionalPackage = safePackages.find(item => item.id === packageItem.id || item.name === packageItem.name);
-                const deliverables = [
-                  ...(additionalPackage?.digitalItems || []),
-                  ...(additionalPackage?.physicalItems || []).map(item => item.name),
-                ].filter(Boolean);
-
-                return (
-                  <tr key={packageItem.id || `additional-package-${idx}`} className="align-top bg-white">
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-slate-800 font-medium border-r border-black align-top">{2 + idx}</td>
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 border-r border-black align-top">
-                      <div className="invoice-desc-box m-0 p-0 block">
-                        <p className="invoice-item-title invoice-item-title-main font-bold text-slate-800 text-[8.5px] sm:text-[13px] print:text-black m-0 p-0">{packageItem.name || additionalPackage?.name}</p>
-                        {deliverables.length > 0 && (
-                          <div className="mt-0.5 sm:mt-1 space-y-0 sm:space-y-0.5">
-                            {deliverables.map((item, itemIndex) => (
-                              <p key={`${packageItem.id}-${itemIndex}`} className="invoice-item-sub text-[7px] sm:text-[10px] text-slate-500 leading-tight flex items-start gap-1">
-                                <span className="shrink-0">•</span>
-                                <span>{item}</span>
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-right font-medium text-slate-800 text-[8px] sm:text-[12px] whitespace-nowrap print:text-black align-top">{formatCurrency(Number(packageItem.price) || 0)}</td>
-                  </tr>
-                );
-              })}
-              {safeAddOns.map((addon, idx) => (
-                <tr key={addon.id || idx} className="align-top bg-white">
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-slate-800 font-medium border-r border-black align-top">{2 + safeAdditionalPackages.length + idx}</td>
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 border-r border-black align-top">
-                    <div className="invoice-desc-box m-0 p-0 block">
-                      <p className="invoice-item-title font-medium text-slate-800 text-[8px] sm:text-[12px] print:text-black m-0 p-0">{addon.name}</p>
-                      <span className="invoice-item-tag block text-[6.5px] sm:text-[9px] text-slate-500 uppercase font-bold tracking-tight mt-0.5">Add-on Item</span>
-                    </div>
-                  </td>
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-right font-medium text-slate-800 text-[8px] sm:text-[12px] whitespace-nowrap print:text-black align-top">{formatCurrency(addon.price)}</td>
-                </tr>
-              ))}
-              {Number(project.transportCost) > 0 && (
-                <tr className="align-top bg-white">
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-slate-800 font-medium border-r border-black align-top">{safeAdditionalPackages.length + safeAddOns.length + 2}</td>
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 border-r border-black align-top">
-                    <div className="invoice-desc-box m-0 p-0 block">
-                      <p className="invoice-item-title font-medium text-slate-800 text-[8px] sm:text-[12px] print:text-black m-0 p-0">Biaya Transport</p>
-                      <span className="invoice-item-tag block text-[6.5px] sm:text-[9px] text-slate-500 uppercase font-bold tracking-tight mt-0.5">Logistik & Operasional</span>
-                    </div>
-                  </td>
-                  <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-right font-medium text-slate-800 text-[8px] sm:text-[12px] whitespace-nowrap print:text-black align-top">{formatCurrency(Number(project.transportCost))}</td>
-                </tr>
-              )}
-              {safeCustomCosts.map((cost, idx) => {
-                const transportOffset = (project.transportCost && Number(project.transportCost) > 0) ? 1 : 0;
-                const rowNo = 2 + safeAdditionalPackages.length + safeAddOns.length + transportOffset + idx;
-                return (
-                  <tr key={cost.id || idx} className="align-top bg-white">
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-center text-slate-800 font-medium border-r border-black align-top">{rowNo}</td>
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 border-r border-black align-top">
-                      <div className="invoice-desc-box m-0 p-0 block">
-                        <p className="invoice-item-title font-medium text-slate-800 text-[8px] sm:text-[12px] print:text-black m-0 p-0">{cost.description}</p>
-                      </div>
-                    </td>
-                    <td className="px-1.5 py-1 sm:px-3 sm:py-2 text-right font-medium text-slate-800 text-[8px] sm:text-[12px] whitespace-nowrap print:text-black align-top">{formatCurrency(cost.amount)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <InvoiceItemsTable
+          project={project}
+          safePackages={safePackages}
+          safeAddOns={safeAddOns}
+          safeAdditionalPackages={safeAdditionalPackages}
+          safeCustomCosts={safeCustomCosts}
+          packagePrice={packagePrice}
+          displayTeam={displayTeam}
+          displayDigitalItems={displayDigitalItems}
+          displayPhysicalItems={displayPhysicalItems}
+        />
 
         {/* Summary Section */}
         <div className="invoice-totals avoid-break flex flex-row justify-between items-start gap-2 sm:gap-4 border-t border-slate-100 pt-2.5 sm:pt-4 print:border-slate-200">
@@ -361,10 +234,7 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
         </div>
       </div>
 
-      {[...(project.dpProofUrl ? [{ url: project.dpProofUrl, label: 'Bukti Transfer DP' }] : []), ...(project.paymentProofs || []).map((proof, index) => ({
-        url: proof.url,
-        label: `Bukti Pembayaran ${index + 1}${proof.amount ? ` - ${formatCurrency(proof.amount)}` : ''}`,
-      }))].map((proof, index) => (
+      {proofEntries.map((proof, index) => (
         <section key={proof.url} className={`invoice-proof-appendix mx-auto w-full max-w-[800px] border-t border-slate-200 bg-white p-4 sm:p-6 print:border-0 ${index > 0 || project.dpProofUrl ? 'print:break-before-page' : ''}`}>
           <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-slate-700 print:text-black">{proof.label}</h3>
           <a href={proof.url} target="_blank" rel="noopener noreferrer" className="block">
@@ -373,443 +243,7 @@ const InvoiceDocument: React.FC<InvoiceDocumentProps> = ({
         </section>
       ))}
 
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        /* Explicitly style and protect the invoice document from outside index.css pollution */
-        #${id}, .invoice-container {
-          width: 100% !important;
-          max-width: 800px;
-          box-sizing: border-box !important;
-          background-color: #ffffff !important;
-          color: #0f172a !important;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
-          -webkit-font-smoothing: antialiased !important;
-          overflow: visible !important;
-        }
-        .force-desktop,
-        .html2pdf__container #${id},
-        .html2pdf__container .invoice-container {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          margin: 0 !important;
-          box-shadow: none !important;
-          border-left: none !important;
-          border-right: none !important;
-          overflow: visible !important;
-        }
-        #${id} *, .invoice-container * {
-          box-sizing: border-box !important;
-        }
-        #${id} .invoice-table-wrapper, .invoice-container .invoice-table-wrapper {
-          page-break-inside: auto !important;
-          break-inside: auto !important;
-          overflow: visible !important;
-          border: none !important;
-        }
-        #${id} table, .invoice-container table {
-          border-collapse: collapse !important;
-          border: 1.5px solid #000000 !important;
-          width: 100% !important;
-          table-layout: fixed !important;
-          background-color: #ffffff !important;
-          page-break-inside: auto !important;
-          break-inside: auto !important;
-        }
-        #${id} thead, .invoice-container thead {
-          display: table-header-group !important;
-          page-break-inside: avoid !important;
-          break-inside: avoid !important;
-        }
-        #${id} thead tr, .invoice-container thead tr {
-          background-color: #f8fafc !important;
-          border-bottom: 1.5px solid #000000 !important;
-          page-break-inside: avoid !important;
-          break-inside: avoid !important;
-        }
-        #${id} thead th, .invoice-container thead th {
-          background-color: #f8fafc !important;
-          border: 1px solid #000000 !important;
-          border-top: none !important;
-          padding: 7px 10px !important;
-          font-size: 10px !important;
-          font-weight: 800 !important;
-          text-transform: uppercase !important;
-          letter-spacing: 0.05em !important;
-          color: #000000 !important;
-          vertical-align: top !important;
-        }
-        #${id} tbody, .invoice-container tbody {
-          page-break-inside: auto !important;
-          break-inside: auto !important;
-        }
-        #${id} tbody tr, .invoice-container tbody tr {
-          background-color: #ffffff !important;
-          border-bottom: 1px solid #000000 !important;
-          page-break-inside: avoid !important;
-          break-inside: avoid !important;
-          vertical-align: top !important;
-        }
-        #${id} tbody tr:nth-child(even), .invoice-container tbody tr:nth-child(even) {
-          background-color: #ffffff !important;
-        }
-        #${id} {
-          width: 100% !important;
-          max-width: 800px;
-          box-sizing: border-box !important;
-          background-color: #ffffff !important;
-        }
-        .force-desktop,
-        .html2pdf__container #${id} {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          margin: 0 !important;
-          box-shadow: none !important;
-        }
-        #${id} tbody td, .invoice-container tbody td {
-          border: 1px solid #000000 !important;
-          padding: 6px 10px !important;
-          padding-top: 6px !important;
-          padding-bottom: 6px !important;
-          background-color: #ffffff !important;
-          vertical-align: top !important;
-          color: #000000 !important;
-          line-height: 1.15 !important;
-        }
-        #${id} p, .invoice-container p {
-          margin: 0 !important;
-          line-height: 1.35 !important;
-        }
-        #${id} tbody td .invoice-desc-box,
-        .invoice-container tbody td .invoice-desc-box {
-          margin: 0 !important;
-          padding: 0 !important;
-          display: block !important;
-        }
-        #${id} tbody td .invoice-item-title,
-        .invoice-container tbody td .invoice-item-title {
-          margin: 0 !important;
-          padding: 0 !important;
-          line-height: 1.15 !important;
-          display: block !important;
-        }
-        #${id} tbody td .invoice-item-title-main,
-        .invoice-container tbody td .invoice-item-title-main {
-          line-height: 1.08 !important;
-        }
-        #${id} tbody td .invoice-item-sub,
-        .invoice-container tbody td .invoice-item-sub {
-          margin: 0 !important;
-          padding: 0 !important;
-          line-height: 1.25 !important;
-        }
-        #${id} tbody td .invoice-item-tag,
-        .invoice-container tbody td .invoice-item-tag {
-          margin-top: 2px !important;
-          margin-bottom: 0 !important;
-          padding: 0 !important;
-          line-height: 1.15 !important;
-          display: block !important;
-        }
-        @media (max-width: 768px) {
-          #${id}:not(.force-desktop) {
-            overflow: hidden !important;
-          }
-          #${id}:not(.force-desktop) .invoice-header {
-            padding: 10px 12px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-header-content {
-            display: flex !important;
-            flex-direction: row !important;
-            justify-content: space-between !important;
-            align-items: flex-start !important;
-            gap: 8px !important;
-            width: 100% !important;
-          }
-          #${id}:not(.force-desktop) .invoice-brand-panel {
-            flex: 1 1 0% !important;
-            min-width: 0 !important;
-            width: auto !important;
-            max-width: 56% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: flex-start !important;
-          }
-          #${id}:not(.force-desktop) .invoice-meta-panel {
-            flex: 0 0 auto !important;
-            width: auto !important;
-            max-width: 44% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: flex-end !important;
-            text-align: right !important;
-          }
-          #${id}:not(.force-desktop) .invoice-body {
-            padding: 10px 12px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-logo {
-            display: block !important;
-            height: 32px !important;
-            max-height: 32px !important;
-            width: auto !important;
-            max-width: 120px !important;
-            object-fit: contain !important;
-            object-position: left center !important;
-            margin-bottom: 2px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-title {
-            font-size: 14px !important;
-            line-height: 1.1 !important;
-            color: var(--color-accent, #3b82f6) !important;
-            text-align: right !important;
-            margin-bottom: 3px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-meta-badge {
-            font-size: 7px !important;
-            padding: 2px 6px !important;
-            white-space: nowrap !important;
-            margin-bottom: 3px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-company-meta {
-            width: 100% !important;
-            max-width: 100% !important;
-            overflow-wrap: break-word !important;
-            word-break: break-word !important;
-          }
-          #${id}:not(.force-desktop) .invoice-company-meta p {
-            font-size: 7px !important;
-            line-height: 1.35 !important;
-            white-space: normal !important;
-            overflow-wrap: break-word !important;
-            word-break: break-word !important;
-          }
-          #${id}:not(.force-desktop) .invoice-meta-text {
-            text-align: right !important;
-            width: 100% !important;
-          }
-          #${id}:not(.force-desktop) .invoice-meta-text p,
-          #${id}:not(.force-desktop) .invoice-meta-text span {
-            font-size: 7px !important;
-            line-height: 1.35 !important;
-            white-space: nowrap !important;
-            text-align: right !important;
-          }
-          #${id}:not(.force-desktop) .invoice-section {
-            display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 10px !important;
-            padding-bottom: 8px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-section > div {
-            min-width: 0 !important;
-            overflow-wrap: break-word !important;
-            word-break: break-word !important;
-          }
-          #${id}:not(.force-desktop) .invoice-party-meta p,
-          #${id}:not(.force-desktop) .invoice-party-meta span {
-            font-size: 7px !important;
-            line-height: 1.3 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-section-label {
-            font-size: 6.5px !important;
-            line-height: 1.2 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-party-name {
-            font-size: 9.5px !important;
-            line-height: 1.25 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-table-wrapper {
-            overflow-x: hidden !important;
-            display: block !important;
-            width: 100% !important;
-            margin-bottom: 10px !important;
-          }
-          #${id}:not(.force-desktop) table {
-            table-layout: fixed !important;
-            min-width: 0 !important;
-            width: 100% !important;
-            font-size: 7.5px !important;
-            border: 1px solid #000000 !important;
-          }
-          #${id}:not(.force-desktop) thead th,
-          #${id}:not(.force-desktop) tbody td {
-            font-size: 7.5px !important;
-            padding: 3.5px 5px !important;
-            padding-top: 3.5px !important;
-            padding-bottom: 3.5px !important;
-            line-height: 1.15 !important;
-            vertical-align: top !important;
-          }
-          #${id}:not(.force-desktop) thead th {
-            font-size: 7px !important;
-            letter-spacing: 0.03em !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-item-title {
-            font-size: 8px !important;
-            line-height: 1.15 !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-item-title-main {
-            line-height: 1.1 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-item-sub {
-            font-size: 6.5px !important;
-            line-height: 1.25 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-item-tag {
-            font-size: 6px !important;
-            line-height: 1.15 !important;
-          }
-          #${id}:not(.force-desktop) tbody td:first-child {
-            width: 8% !important;
-          }
-          #${id}:not(.force-desktop) tbody td:nth-child(2) {
-            width: 66% !important;
-          }
-          #${id}:not(.force-desktop) tbody td:nth-child(3) {
-            width: 26% !important;
-            white-space: nowrap !important;
-            text-align: right !important;
-            font-size: 7.5px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-totals {
-            display: flex !important;
-            flex-direction: row !important;
-            justify-content: space-between !important;
-            align-items: flex-start !important;
-            gap: 10px !important;
-            padding: 8px 0 0 0 !important;
-            background: transparent !important;
-            border-left: none !important;
-            border-right: none !important;
-            border-bottom: none !important;
-            border-radius: 0 !important;
-            margin-bottom: 0 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-payment-box {
-            padding: 6px 8px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-bank-text {
-            font-size: 7.5px !important;
-            line-height: 1.25 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-payment-note {
-            font-size: 6.5px !important;
-            line-height: 1.25 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-terms {
-            font-size: 6px !important;
-            line-height: 1.25 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-total-panel {
-            width: 43% !important;
-            min-width: 132px !important;
-            max-width: 165px !important;
-          }
-          #${id}:not(.force-desktop) .invoice-total-row,
-          #${id}:not(.force-desktop) .invoice-grand-total,
-          #${id}:not(.force-desktop) .invoice-balance-due {
-            display: flex !important;
-            flex-direction: row !important;
-            justify-content: space-between !important;
-            align-items: center !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-total-row,
-          #${id}:not(.force-desktop) .invoice-total-row span {
-            font-size: 7px !important;
-            line-height: 1.2 !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-total-label {
-            font-size: 6.5px !important;
-            line-height: 1.15 !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-grand-val {
-            font-size: 8.5px !important;
-            line-height: 1.15 !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-balance-val {
-            font-size: 8px !important;
-            line-height: 1.15 !important;
-            white-space: nowrap !important;
-          }
-          #${id}:not(.force-desktop) .invoice-signature-section {
-            display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-            gap: 8px !important;
-            padding: 8px 0 0 0 !important;
-            box-shadow: none !important;
-            border-left: none !important;
-            border-right: none !important;
-            border-bottom: none !important;
-            border-radius: 0 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-signature-box {
-            height: 36px !important;
-            min-height: 36px !important;
-            width: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-          }
-          #${id}:not(.force-desktop) .invoice-signature-img {
-            display: block !important;
-            height: 32px !important;
-            max-height: 32px !important;
-            width: auto !important;
-            max-width: 100% !important;
-            object-fit: contain !important;
-            margin: 0 auto !important;
-          }
-          #${id}:not(.force-desktop) .invoice-signer-name {
-            font-size: 7.5px !important;
-            line-height: 1.2 !important;
-          }
-          #${id}:not(.force-desktop) .invoice-footer-note {
-            font-size: 6px !important;
-            line-height: 1.2 !important;
-          }
-        }
-        .avoid-break {
-          page-break-inside: avoid !important;
-          break-inside: avoid !important;
-        }
-        .html2pdf-pad-row td {
-          border: none !important;
-          padding: 0 !important;
-          margin: 0 !important;
-          background: transparent !important;
-        }
-
-        @media print {
-          @page {
-            margin: 6mm 8mm !important;
-            size: A4 portrait;
-          }
-          body * { 
-            visibility: hidden !important; 
-          }
-          #${id}, #${id} * { 
-            visibility: visible !important; 
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-          #${id} {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
-            border: none !important;
-            box-shadow: none !important;
-          }
-        }
-      `}} />
+      <style dangerouslySetInnerHTML={{ __html: getInvoiceDocumentStyles(id) }} />
     </div>
   );
 };

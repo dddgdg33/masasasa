@@ -4,7 +4,6 @@ import StatCard from '../../../shared/ui/StatCard';
 import TransactionTable from './TransactionTable';
 import { ArrowUpIcon, ArrowDownIcon, DollarSignIcon } from '../../../constants';
 import { formatCurrency } from '../../../utils/currency';
-import { isProductionCostCategory } from './FinanceReportsTab';
 
 interface ClientProfitabilityReportProps {
     transactions: Transaction[];

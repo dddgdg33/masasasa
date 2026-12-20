@@ -18,6 +18,7 @@ import {
   useNotificationsQuery,
 } from "./queries";
 import { generateUUID } from "../utils/uuid";
+import { logger } from "../utils/logger";
 
 export interface UseAuxiliaryDataProps {
   appDataClientFeedback?: ClientFeedback[];
@@ -201,7 +202,7 @@ export function useAuxiliaryData({
           }
           window.localStorage.setItem(FLAG, "yes");
           queryClient.invalidateQueries({ queryKey: ['clients'] });
-          console.info("[Migration] clients migrated to Supabase.");
+          logger.info("[Migration] clients migrated to Supabase.");
         } catch (err) {
           console.warn("[Migration] clients migration failed.", err);
         }
@@ -248,4 +249,3 @@ export function useAuxiliaryData({
   };
 }
 
-export default useAuxiliaryData;

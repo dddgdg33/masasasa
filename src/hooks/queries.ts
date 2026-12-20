@@ -3,13 +3,9 @@ import { listClients } from '../services/clients';
 import { listProjectsWithRelations, listProjectPackageIds } from '../services/projects';
 import { listTransactions, listTransactionsByProjectIds } from '../services/transactions';
 import { listLeads } from '../services/leads';
-import { listCards, normalizeCard } from '../services/cards';
+import { listCards, listPublicDestinationCards, normalizeCard } from '../services/cards';
 import { listPockets } from '../services/pockets';
 import { listPackages } from '../services/packages';
-import { listPackageCatalog } from '../services/packageCatalog';
-import { listPackageOrderFlow } from '../services/packageOrderFlow';
-import { listCatalogHeroImages } from '../services/catalogHero';
-import { getCatalogBookingSettings } from '../services/catalogBooking';
 import { listAddOns } from '../services/addOns';
 import { listCalendarEvents } from '../services/calendarEvents';
 import { listPromoCodes } from '../services/promoCodes';
@@ -73,8 +69,8 @@ export const useLeadsQuery = (options: DomainQueryOptions = {}) => useQuery({
 });
 
 export const useCardsQuery = (options: DomainQueryOptions = {}) => useQuery({
-  queryKey: ['cards'],
-  queryFn: () => listCards().then(res => res.map(normalizeCard)),
+  queryKey: options.publicData ? ['publicCards'] : ['cards'],
+  queryFn: () => (options.publicData ? listPublicDestinationCards() : listCards()).then(res => res.map(normalizeCard)),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
 });
@@ -91,38 +87,6 @@ export const usePocketsQuery = (options: DomainQueryOptions = {}) => useQuery({
 export const usePackagesQuery = (options: DomainQueryOptions = {}) => useQuery({
   queryKey: ['packages'],
   queryFn: () => listPackages(),
-  staleTime: REALTIME_STALE_TIME,
-  enabled: options.enabled !== false,
-});
-
-// Katalog paket (halaman publik /katalog-paket + pengelolanya).
-export const usePackageCatalogQuery = (options: DomainQueryOptions = {}) => useQuery({
-  queryKey: ['packageCatalog'],
-  queryFn: () => listPackageCatalog(),
-  staleTime: REALTIME_STALE_TIME,
-  enabled: options.enabled !== false,
-});
-
-// Alur pemesanan global (halaman publik /katalog-paket + pengelolanya).
-export const usePackageOrderFlowQuery = (options: DomainQueryOptions = {}) => useQuery({
-  queryKey: ['packageOrderFlow'],
-  queryFn: () => listPackageOrderFlow(),
-  staleTime: REALTIME_STALE_TIME,
-  enabled: options.enabled !== false,
-});
-
-// Gambar hero halaman katalog paket publik (/katalog-paket + pengelolanya).
-export const useCatalogHeroQuery = (options: DomainQueryOptions = {}) => useQuery({
-  queryKey: ['catalogHero'],
-  queryFn: () => listCatalogHeroImages(),
-  staleTime: REALTIME_STALE_TIME,
-  enabled: options.enabled !== false,
-});
-
-// Pengaturan tombol "Booking Sekarang" di halaman katalog paket publik.
-export const useCatalogBookingQuery = (options: DomainQueryOptions = {}) => useQuery({
-  queryKey: ['catalogBooking'],
-  queryFn: () => getCatalogBookingSettings(),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
 });
@@ -167,7 +131,7 @@ export const useNotificationsQuery = (options: DomainQueryOptions = {}) => useQu
 });
 
 export const useProjectTransactionsQuery = (projectIds: string[] | undefined) => {
-  const uniqueIds = [...new Set(projectIds || [])];
+  const uniqueIds = [...new Set(projectIds || [])].sort();
   return useQuery({
     queryKey: ['transactionsByProjectIds', uniqueIds],
     queryFn: () => listTransactionsByProjectIds(uniqueIds),

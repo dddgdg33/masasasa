@@ -104,7 +104,7 @@ export function getPublicBookingRegionOptions(
   return options;
 }
 
-export function publicNameFromSlug(slug: string): string {
+function publicNameFromSlug(slug: string): string {
   return slug.trim().replace(/-and-/gi, ' & ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
@@ -123,7 +123,7 @@ export function publicNamePatternsFromSlug(slug: string): string[] | null {
   }, ['']);
 }
 
-export function resolveCanonicalRoute(pathname?: string, hash?: string, search?: string): string {
+function resolveCanonicalRoute(pathname?: string, hash?: string, search?: string): string {
   if (typeof window === 'undefined') return '#/home';
 
   const rawPath = (pathname !== undefined ? pathname : window.location.pathname) || '/';
@@ -183,8 +183,6 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
     if (path.startsWith('/public-booking/')) return `#/public-booking/${path.slice('/public-booking/'.length)}${rawSearch}`;
     if (path === '/packages' || path === '/public-packages') return `#/public-packages${rawSearch}`;
     if (path.startsWith('/public-packages/')) return `#/public-packages/${path.slice('/public-packages/'.length)}${rawSearch}`;
-    if (path === '/katalog-paket') return `#/katalog-paket${rawSearch}`;
-    if (path.startsWith('/katalog-paket/')) return `#/katalog-paket/${path.slice('/katalog-paket/'.length)}${rawSearch}`;
     if (path === '/public-lead-form' || path === '/form-prospek') return `#/public-lead-form${rawSearch}`;
     if (path.startsWith('/public-lead-form/')) return `#/public-lead-form/${path.slice('/public-lead-form/'.length)}${rawSearch}`;
     if (path === '/feedback') return `#/feedback${rawSearch}`;
@@ -219,7 +217,7 @@ export function resolveCanonicalRoute(pathname?: string, hash?: string, search?:
  * Checks whether a given canonical route is a public-facing route
  * that does not require an active dashboard user session.
  */
-export function isPublicRoute(route: string): boolean {
+function isPublicRoute(route: string): boolean {
   if (!route) return false;
 
   if (route === '#' || route === '#/' || route.startsWith('#/?') || route.startsWith('#?')) {
@@ -235,7 +233,6 @@ export function isPublicRoute(route: string): boolean {
     '#/gallery',
     '#/public-booking',
     '#/public-packages',
-    '#/katalog-paket',
     '#/public-lead-form',
     '#/feedback',
     '#/suggestion-form',
@@ -255,7 +252,7 @@ export function isPublicRoute(route: string): boolean {
  * and hash format (https://domain.com/#/portal/xxx).
  */
 export function buildPublicShareUrl(
-  type: 'portal' | 'invoice' | 'receipt' | 'gallery' | 'booking' | 'packages' | 'lead' | 'feedback' | 'public' | 'catalog',
+  type: 'portal' | 'invoice' | 'receipt' | 'gallery' | 'booking' | 'packages' | 'lead' | 'feedback' | 'public',
   identifier?: string,
   options: { cleanUrl?: boolean; query?: Record<string, string> } = {}
 ): string {
@@ -282,9 +279,6 @@ export function buildPublicShareUrl(
       break;
     case 'packages':
       pathPart = id ? `public-packages/${id}` : 'public-packages';
-      break;
-    case 'catalog':
-      pathPart = id ? `katalog-paket/${id}` : 'katalog-paket';
       break;
     case 'lead':
       pathPart = id ? `public-lead-form/${id}` : 'public-lead-form';
@@ -316,34 +310,4 @@ export function buildPublicShareUrl(
   return `${origin}/#/${pathPart}${queryString}`;
 }
 
-/**
- * Copies a link to clipboard with fallback.
- */
-export async function copyToClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (e) {
-    console.warn('[copyToClipboard] navigator.clipboard failed, using fallback:', e);
-  }
-
-  // Fallback using textarea
-  try {
-    const textArea = document.createElement('textarea');
-    textArea.value = text;
-    textArea.style.position = 'fixed';
-    textArea.style.left = '-999999px';
-    textArea.style.top = '-999999px';
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    const successful = document.execCommand('copy');
-    document.body.removeChild(textArea);
-    return successful;
-  } catch (err) {
-    console.error('[copyToClipboard] fallback copy failed:', err);
-    return false;
-  }
-}
+export { copyToClipboard } from './clipboard';

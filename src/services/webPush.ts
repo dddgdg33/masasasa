@@ -1,10 +1,10 @@
 import supabase from '../lib/supabaseClient';
 import { PushNotificationPayload, PushSubscriptionRecord } from '../types';
 
-export const DEFAULT_VAPID_PUBLIC_KEY =
+const DEFAULT_VAPID_PUBLIC_KEY =
   'BJX_NFnL_PHk-4FzDZFa6x7HjcGudIIoUTr91w3lKoygm0YvJoBnAgwBrgsSSvCOvAhfz_3pyhl0eWDGPwi_ZoU';
 
-export function getVapidPublicKey(): string {
+function getVapidPublicKey(): string {
   const envKey = (import.meta as any).env?.VITE_VAPID_PUBLIC_KEY;
   return (envKey && typeof envKey === 'string' && envKey.trim().length > 20)
     ? envKey.trim()
@@ -14,7 +14,7 @@ export function getVapidPublicKey(): string {
 /**
  * Convert URL-safe base64 public key to Uint8Array for PushManager
  */
-export function urlBase64ToUint8Array(base64String: string): Uint8Array {
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
   const rawData = window.atob(base64);
@@ -81,7 +81,7 @@ export function getNotificationPermission(): NotificationPermission | 'unsupport
 /**
  * Register the Service Worker
  */
-export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
+async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!isPushSupported()) return null;
   try {
     const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });

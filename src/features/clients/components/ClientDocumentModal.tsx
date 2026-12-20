@@ -1,4 +1,5 @@
 import React from 'react';
+import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
 import Modal from '../../../shared/ui/Modal';
 import SignaturePad from '../../../shared/ui/SignaturePad';
 import InvoiceDocument from '../../finance/components/InvoiceDocument';
@@ -24,7 +25,7 @@ interface ClientDocumentModalProps {
     onShareDocumentWA: () => void;
 }
 
-export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
+const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
     documentToView,
     onClose,
     clientForDetail,
@@ -87,7 +88,7 @@ export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
             return (
                 <ClientReceiptDocument
                     transaction={transaction}
-                    project={relatedProject}
+                    project={relatedProject ?? null}
                     profile={userProfile}
                     client={effectiveClient}
                 />
@@ -136,8 +137,8 @@ export const ClientDocumentModal: React.FC<ClientDocumentModalProps> = ({
                     {documentToView && hasSignature && onRemoveSignature && (
                         <button
                             type="button"
-                            onClick={() => {
-                                if (window.confirm('Hapus tanda tangan dari dokumen ini?')) {
+                            onClick={async () => {
+                                if (await confirmDialog('Hapus tanda tangan dari dokumen ini?')) {
                                     onRemoveSignature();
                                 }
                             }}

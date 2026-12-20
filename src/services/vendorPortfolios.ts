@@ -2,11 +2,12 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { canonicalizeStorageAssetUrls, compressImage } from './storage';
 import { VendorPortfolio, PortfolioImage } from '../types';
 import { generateUUID } from '../utils/uuid';
+import { fileToBase64 } from '../utils/file';
 
 const YOUTUBE_URLS_CACHE_KEY = 'weddfin-portfolio-youtube-urls';
 const LOCAL_STORAGE_PORTFOLIOS_KEY = 'weddfin-vendor-portfolios';
 
-export const DEFAULT_PORTFOLIOS: VendorPortfolio[] = [
+const DEFAULT_PORTFOLIOS: VendorPortfolio[] = [
     {
         id: 'portfolio-sample-1',
         user_id: 'default-user',
@@ -95,15 +96,6 @@ function saveStoredPortfolios(portfolios: VendorPortfolio[]) {
     } catch {}
 }
 
-const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
-    });
-};
-
 export const createVendorPortfolio = async (portfolioData: Omit<VendorPortfolio, 'id' | 'created_at' | 'updated_at'>): Promise<VendorPortfolio> => {
     const newId = `portfolio-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const nowIso = new Date().toISOString();
@@ -127,11 +119,12 @@ export const createVendorPortfolio = async (portfolioData: Omit<VendorPortfolio,
 
     try {
         const payload = { ...portfolioData, user_id: null as string | null };
-        let { data, error } = await supabase
+        const { data: initialData, error } = await supabase
             .from('vendor_portfolios')
             .insert([payload])
             .select()
             .single();
+        let data = initialData;
 
         if (error && error.code === 'PGRST204' && (error.message.includes('youtube_url') || error.message.includes('column'))) {
             const { youtube_url, ...withoutYoutube } = payload;
@@ -249,12 +242,13 @@ export const updateVendorPortfolio = async (id: string, updates: Partial<VendorP
 
     if (isSupabaseConfigured) {
         try {
-            let { data, error } = await supabase
+            const { data: initialData, error } = await supabase
                 .from('vendor_portfolios')
                 .update(updates)
                 .eq('id', id)
                 .select()
                 .single();
+            let data = initialData;
 
             if (error && error.code === 'PGRST204' && (error.message.includes('youtube_url') || error.message.includes('column'))) {
                 const { youtube_url, ...withoutYoutube } = updates;

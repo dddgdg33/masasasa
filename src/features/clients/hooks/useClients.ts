@@ -4,6 +4,8 @@ import { createClient, updateClient, deleteClient } from '../../../services/clie
 import { createProject, updateProject, deleteProject } from '../../../services/projects';
 import { ensureOnlineOrNotify } from '../utils/clientHelpers';
 import { formatCurrency } from '../../../utils/currency';
+import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
+import { dedupeById } from '../utils/clientScope';
 
 export interface ClientWithSummary extends Client {
     projects: Project[];
@@ -45,7 +47,11 @@ export const useClients = (
             mostRecentProjectTime: number;
         }>();
 
-        projects.forEach(project => {
+        const uniqueProjects = dedupeById(projects);
+        const uniqueClients = dedupeById(clients);
+
+        uniqueProjects.forEach(project => {
+            if (!project.clientId) return;
             let summary = projectsByClient.get(project.clientId);
             if (!summary) {
                 summary = {
@@ -62,13 +68,14 @@ export const useClients = (
             summary.totalValue += project.totalCost;
             summary.totalPaid += project.amountPaid;
             const projectTime = new Date(project.date).getTime();
-            if (!summary.mostRecentProject || projectTime > summary.mostRecentProjectTime) {
+            const safeTime = Number.isNaN(projectTime) ? Number.NEGATIVE_INFINITY : projectTime;
+            if (!summary.mostRecentProject || safeTime > summary.mostRecentProjectTime) {
                 summary.mostRecentProject = project;
-                summary.mostRecentProjectTime = projectTime;
+                summary.mostRecentProjectTime = safeTime;
             }
         });
 
-        return clients.map(client => {
+        return uniqueClients.map(client => {
             const summary = projectsByClient.get(client.id);
             const clientProjects = summary?.projects ?? [];
             const mostRecentProject = summary?.mostRecentProject ?? null;
@@ -155,7 +162,7 @@ export const useClients = (
     }, [allClientData, totals]);
 
     const handleDeleteClient = useCallback(async (clientId: string) => {
-        if (!window.confirm('Menghapus pengantin akan menghapus semua Acara Pernikahan dan transaksi terkait. Apakah Anda yakin?')) return;
+        if (!(await confirmDialog('Menghapus pengantin akan menghapus semua Acara Pernikahan dan transaksi terkait. Apakah Anda yakin?'))) return;
 
         if (!ensureOnlineOrNotify(showNotification)) return;
         try {

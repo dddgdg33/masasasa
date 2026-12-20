@@ -1,15 +1,16 @@
 import React from 'react';
 import { Transaction, Project, Profile, Client, TransactionType } from '../../../types';
 import { formatCurrency } from '../utils/clientHelpers';
+import { formatDateId } from '../../../utils/formatters';
 
-export interface ClientReceiptDocumentProps {
+interface ClientReceiptDocumentProps {
     transaction: Transaction;
     project: Project | null;
     profile: Profile;
     client: Client;
 }
 
-export const ClientReceiptDocument: React.FC<ClientReceiptDocumentProps> = ({
+const ClientReceiptDocument: React.FC<ClientReceiptDocumentProps> = ({
     transaction,
     project,
     profile,
@@ -20,8 +21,7 @@ export const ClientReceiptDocument: React.FC<ClientReceiptDocumentProps> = ({
     const signer = safeProfile.authorizedSigner || companyName;
     const signature = transaction.vendorSignature || safeProfile.signatureBase64;
 
-    const formatDate = (dateString: string) =>
-        new Date(dateString).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+    const formatDate = (dateString: string) => formatDateId(dateString);
 
     const isExpense = transaction.type === TransactionType.EXPENSE;
     const documentTitle = isExpense ? 'Bukti Pengeluaran' : 'Tanda Terima';

@@ -5,6 +5,7 @@ import { getPublicGallery } from '../../../services/galleries';
 import { getPublicContactProfile } from '../../../services/profile';
 import { cleanPhoneNumber } from '../../../constants';
 import { useSupabaseRealtimeRefresh } from '../../../hooks/useSupabaseRealtimeRefresh';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface PublicGalleryProps {
     galleryId: string;
@@ -171,7 +172,7 @@ const PublicGallery: React.FC<PublicGalleryProps> = ({ galleryId }) => {
             window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
         } catch (downloadError) {
             console.error('Error downloading gallery PDF:', downloadError);
-            alert('Gagal mengunduh PDF. Silakan coba lagi.');
+            appAlert('Gagal mengunduh PDF. Silakan coba lagi.');
         } finally {
             setIsDownloadingPdf(false);
         }

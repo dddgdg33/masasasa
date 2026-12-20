@@ -4,6 +4,7 @@ import StatCardModal from '../../../shared/ui/StatCardModal';
 import { UsersIcon, TrendingUpIcon, AlertCircleIcon, MapPinIcon } from '../../../constants';
 import { Client, Project, ClientStatus } from '../../../types';
 import { formatCurrency } from '../utils/clientHelpers';
+import { dedupeById } from '../utils/clientScope';
 
 export type StatModalType = 'total' | 'active' | 'receivables' | 'location' | null;
 
@@ -20,13 +21,16 @@ interface ClientStatsCardsProps {
     projects: Project[];
 }
 
-export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
+const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
     clientStats,
     activeStatModal,
     setActiveStatModal,
     clients,
     projects,
 }) => {
+    const uniqueClients = React.useMemo(() => dedupeById(clients), [clients]);
+    const uniqueProjects = React.useMemo(() => dedupeById(projects), [projects]);
+
     return (
         <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
@@ -81,8 +85,8 @@ export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
             >
                 <div className="space-y-3">
                     <h4 className="font-bold text-[#2A3547] border-b border-[#EAEFF4] pb-2 text-sm">Daftar Pengantin</h4>
-                    {clients.slice(0, 10).map(client => {
-                        const clientProjects = projects.filter(p => p.clientId === client.id);
+                    {uniqueClients.slice(0, 10).map(client => {
+                        const clientProjects = uniqueProjects.filter(p => p.clientId === client.id);
                         return (
                             <div key={client.id} className="p-3 bg-[#F4F6F9] hover:bg-brand-accent/10 rounded-xl border border-[#EAEFF4] transition-colors">
                                 <div className="flex justify-between items-start mb-1">
@@ -104,8 +108,8 @@ export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
                             </div>
                         );
                     })}
-                    {clients.length > 10 && (
-                        <p className="text-xs text-[#5A6A85] text-center pt-2">Dan {clients.length - 10} pengantin lainnya...</p>
+                    {uniqueClients.length > 10 && (
+                        <p className="text-xs text-[#5A6A85] text-center pt-2">Dan {uniqueClients.length - 10} pengantin lainnya...</p>
                     )}
                 </div>
             </StatCardModal>
@@ -122,10 +126,10 @@ export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
             >
                 <div className="space-y-3">
                     <h4 className="font-bold text-[#2A3547] border-b border-[#EAEFF4] pb-2 text-sm">Pengantin dengan Acara Pernikahan Aktif</h4>
-                    {clients
-                        .filter(c => projects.some(p => p.clientId === c.id && p.status !== 'Selesai' && p.status !== 'Dibatalkan'))
+                    {uniqueClients
+                        .filter(c => uniqueProjects.some(p => p.clientId === c.id && p.status !== 'Selesai' && p.status !== 'Dibatalkan'))
                         .map(client => {
-                            const activeProjects = projects.filter(
+                            const activeProjects = uniqueProjects.filter(
                                 p => p.clientId === client.id && p.status !== 'Selesai' && p.status !== 'Dibatalkan'
                             );
                             return (
@@ -160,9 +164,9 @@ export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
             >
                 <div className="space-y-3">
                     <h4 className="font-bold text-[#2A3547] border-b border-[#EAEFF4] pb-2 text-sm">Pengantin dengan Piutang</h4>
-                    {clients
+                    {uniqueClients
                         .map(client => {
-                            const clientProjects = projects.filter(p => p.clientId === client.id);
+                            const clientProjects = uniqueProjects.filter(p => p.clientId === client.id);
                             const totalReceivable = clientProjects.reduce((sum, p) => sum + (p.totalCost - p.amountPaid), 0);
                             if (totalReceivable <= 0) return null;
                             return (
@@ -194,8 +198,8 @@ export const ClientStatsCards: React.FC<ClientStatsCardsProps> = ({
                 <div className="space-y-3">
                     <h4 className="font-bold text-[#2A3547] border-b border-[#EAEFF4] pb-2 text-sm">Distribusi Lokasi Pengantin</h4>
                     {Object.entries(
-                        clients.reduce((acc, c) => {
-                            const clientProjects = projects.filter(p => p.clientId === c.id);
+                        uniqueClients.reduce((acc, c) => {
+                            const clientProjects = uniqueProjects.filter(p => p.clientId === c.id);
                             const loc = clientProjects.length > 0 && clientProjects[0].location ? clientProjects[0].location : 'Tidak Diketahui';
                             acc[loc] = (acc[loc] || 0) + 1;
                             return acc;

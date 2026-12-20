@@ -81,11 +81,11 @@ const eventLines = (event: IcsEvent, timestamp: string) => {
   ];
 };
 
-async function loadAllRows(client: any, table: string) {
+async function loadAllRows(client: any, table: string, columns: string) {
   const rows: Record<string, any>[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.from(table).select("*").range(offset, offset + pageSize - 1);
+    const { data, error } = await client.from(table).select(columns).range(offset, offset + pageSize - 1);
     if (error) throw error;
     rows.push(...(data || []));
     if (!data || data.length < pageSize) return rows;
@@ -113,10 +113,18 @@ serve(async req => {
     if (!feed) return new Response("Not found", { status: 404 });
 
     const [projects, calendarEvents, assignments, teamMembers] = await Promise.all([
-      loadAllRows(client, "projects"),
-      loadAllRows(client, "calendar_events"),
-      loadAllRows(client, "project_team_assignments"),
-      loadAllRows(client, "team_members"),
+      loadAllRows(
+        client,
+        "projects",
+        "id,project_name,client_name,project_type,status,date,start_time,end_time,deadline_date,address,location,notes",
+      ),
+      loadAllRows(
+        client,
+        "calendar_events",
+        "id,title,date,start_time,end_time,event_type,status,location,team,team_member_id,tasks,notes",
+      ),
+      loadAllRows(client, "project_team_assignments", "project_id,member_name,member_role"),
+      loadAllRows(client, "team_members", "id,name"),
     ]);
     const assignmentsByProject = new Map<string, string[]>();
     assignments.forEach(assignment => {
@@ -214,6 +222,7 @@ serve(async req => {
         "Content-Type": "text/calendar; charset=utf-8",
         "Content-Disposition": "inline; filename=vena-pindah-calendar.ics",
         "Cache-Control": "no-store, no-cache, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   } catch (error) {

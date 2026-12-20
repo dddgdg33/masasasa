@@ -3,6 +3,7 @@ import { Check, ArrowRight, MessageCircle } from 'lucide-react';
 import { LeadStatus, ContactChannel, PublicLeadFormProps, ViewType } from '../../../types';
 import { createLead } from '../../../services/leads';
 import { cleanPhoneNumber } from '../../../constants';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, showNotification, addNotification }) => {
     const referralCode = useMemo(() => {
@@ -105,7 +106,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
             showNotification('Terima kasih, pesan Anda telah kami terima.');
         } catch (err: any) {
             console.error('Submit error:', err);
-            alert('Gagal mengirim formulir. Silakan coba lagi atau hubungi via WhatsApp.');
+            appAlert('Gagal mengirim formulir. Silakan coba lagi atau hubungi via WhatsApp.');
         } finally {
             setIsSubmitting(false);
         }

@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
-import { lazyWithRetry as lazy } from "./lazyWithRetry";
+import { Navigate } from "react-router-dom";
+import { lazyWithRetry as lazy } from "../utils/lazyWithRetry";
 import {
   Client,
   Project,
@@ -27,7 +28,6 @@ const VendorPublicProfile = lazy(() => import("../pages/public/VendorPublicProfi
 const BioLinkPage = lazy(() => import("../pages/public/BioLinkPage"));
 const PortfolioDetailPage = lazy(() => import("../pages/public/PortfolioDetailPage"));
 const PublicPackages = lazy(() => import("../features/public/components/PublicPackages"));
-const PublicPackageCatalog = lazy(() => import("../features/catalog/PublicPackageCatalog"));
 const PublicBookingForm = lazy(() => import("../features/public/components/PublicBookingForm"));
 const PublicLeadForm = lazy(() => import("../features/public/components/PublicLeadForm"));
 const PublicFeedbackForm = lazy(() => import("../features/public/components/PublicFeedbackForm"));
@@ -37,6 +37,29 @@ const PublicRouter = lazy(() => import("../features/public/components/PublicRout
 const PublicInvoice = lazy(() => import("../features/public/components/PublicInvoice"));
 const PublicReceipt = lazy(() => import("../features/public/components/PublicReceipt"));
 const ClientPortal = lazy(() => import("../features/clients/components/ClientPortal"));
+
+const PublicPageFallback: React.FC<{ message?: string; compact?: boolean }> = ({
+  message,
+  compact = false,
+}) => {
+  if (compact) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4 text-center">
+      <div className="relative flex justify-center items-center mb-4">
+        <div className="absolute border-4 border-brand-accent/20 rounded-full w-12 h-12" />
+        <div className="animate-spin border-4 border-transparent border-t-brand-accent rounded-full w-12 h-12" />
+      </div>
+      {message && <p className="text-sm font-medium text-slate-600">{message}</p>}
+    </div>
+  );
+};
 
 /**
  * Route yang sudah dipakai halaman lain sehingga tidak boleh diperlakukan
@@ -66,7 +89,7 @@ const RESERVED_ROOT_SLUGS = new Set<string>([
  * Mendukung link publik singkat di root, contoh: /#/link-bisnis
  * (sebelumnya harus /#/link/link-bisnis).
  */
-export function resolveBioLinkSlugFromRoot(route: string): string | null {
+function resolveBioLinkSlugFromRoot(route: string): string | null {
   const r = route.startsWith("#") ? route.slice(1) : route;
   const path = r.split(/[?#]/)[0];
   const segments = path.split("/").filter(Boolean);
@@ -92,7 +115,6 @@ export function isPublicRoutePath(route: string): boolean {
     r.startsWith("/link/") ||
     r.startsWith("/portfolio/") ||
     r.startsWith("/public-packages") ||
-    r.startsWith("/katalog-paket") ||
     r.startsWith("/public-booking") ||
     r.startsWith("/public-lead-form") ||
     r.startsWith("/feedback") ||
@@ -107,7 +129,7 @@ export function isPublicRoutePath(route: string): boolean {
   );
 }
 
-export interface PublicRoutesProps {
+interface PublicRoutesProps {
   route: string;
   isAuthenticated: boolean;
   users: User[];
@@ -139,7 +161,7 @@ export interface PublicRoutesProps {
   setClientFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
 }
 
-export const PublicRoutes: React.FC<PublicRoutesProps> = ({
+const PublicRoutes: React.FC<PublicRoutesProps> = ({
   route,
   isAuthenticated,
   users,
@@ -181,25 +203,17 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
           !last.startsWith("#/home") &&
           `#${r}` !== last
         ) {
-          window.location.hash = last;
-          return null;
+          return <Navigate to={last.slice(1)} replace />;
         }
       } catch (e) {
         console.warn("[Routing] Failed to read last route from localStorage:", e);
       }
 
-      window.location.hash = "#/dashboard";
-      return null;
+      return <Navigate to="/dashboard" replace />;
     }
 
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback compact />}>
         <VendorPublicProfile />
       </Suspense>
     );
@@ -207,8 +221,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
 
   if (r.startsWith("/home")) {
     if (isAuthenticated) {
-      window.location.hash = "#/dashboard";
-      return null;
+      return <Navigate to="/dashboard" replace />;
     }
 
     return <Homepage />;
@@ -220,13 +233,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
 
   if (r.startsWith("/profile")) {
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback compact />}>
         <VendorPublicProfile />
       </Suspense>
     );
@@ -235,13 +242,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
   if (r === "/link" || r.startsWith("/link/")) {
     const slug = r.startsWith("/link/") ? r.slice("/link/".length) : undefined;
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback compact />}>
         <BioLinkPage slug={slug} />
       </Suspense>
     );
@@ -250,13 +251,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
   const bioLinkSlugFromRoot = resolveBioLinkSlugFromRoot(r);
   if (bioLinkSlugFromRoot) {
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback compact />}>
         <BioLinkPage slug={bioLinkSlugFromRoot} />
       </Suspense>
     );
@@ -264,13 +259,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
 
   if (r.startsWith("/portfolio/")) {
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-accent"></div>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback compact />}>
         <PortfolioDetailPage />
       </Suspense>
     );
@@ -292,24 +281,6 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
         setPromoCodes={setPromoCodes}
         leads={leads}
       />
-    );
-  }
-
-  if (r.startsWith("/katalog-paket")) {
-    return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4 text-center">
-            <div className="relative flex justify-center items-center mb-6">
-              <div className="absolute border-4 border-slate-200 rounded-full w-16 h-16"></div>
-              <div className="animate-spin border-4 border-transparent border-t-brand-accent rounded-full w-16 h-16"></div>
-            </div>
-            <p className="text-sm font-medium text-slate-600">Memuat katalog paket...</p>
-          </div>
-        }
-      >
-        <PublicPackageCatalog />
-      </Suspense>
     );
   }
 
@@ -374,17 +345,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
     const raw = r.slice("/public/".length);
     const slug = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/")[0] || "").trim();
     return (
-      <Suspense
-        fallback={
-          <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-4 text-center">
-            <div className="relative flex justify-center items-center mb-6">
-              <div className="absolute border-4 border-indigo-200 rounded-full w-16 h-16"></div>
-              <div className="animate-spin border-4 border-transparent border-t-indigo-600 rounded-full w-16 h-16"></div>
-            </div>
-            <p className="text-sm font-medium text-slate-600">Memuat halaman publik...</p>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback message="Memuat halaman publik..." />}>
         <PublicRouter
           slug={slug}
           clients={clients}
@@ -427,17 +388,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
       : r.split("/invoice/")[1] || "";
     const projectId = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/")[0] || "").trim();
     return (
-      <Suspense
-        fallback={
-          <div className="flex flex-col items-center justify-center py-20 min-h-screen">
-            <div className="relative flex justify-center items-center">
-              <div className="absolute border-4 border-brand-accent/20 rounded-full w-12 h-12"></div>
-              <div className="animate-spin border-4 border-transparent border-t-brand-accent rounded-full w-12 h-12"></div>
-            </div>
-            <p className="mt-4 text-sm font-medium text-slate-600">Memuat Invoice...</p>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback message="Memuat Invoice..." />}>
         <PublicInvoice projectId={projectId} />
       </Suspense>
     );
@@ -449,17 +400,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({
       : r.split("/receipt/")[1] || "";
     const transactionId = decodeURIComponent((raw.split(/[?#]/)[0] || "").split("/")[0] || "").trim();
     return (
-      <Suspense
-        fallback={
-          <div className="flex flex-col items-center justify-center py-20 min-h-screen">
-            <div className="relative flex justify-center items-center">
-              <div className="absolute border-4 border-brand-accent/20 rounded-full w-12 h-12"></div>
-              <div className="animate-spin border-4 border-transparent border-t-brand-accent rounded-full w-12 h-12"></div>
-            </div>
-            <p className="mt-4 text-sm font-medium text-slate-600">Memuat Kuitansi...</p>
-          </div>
-        }
-      >
+      <Suspense fallback={<PublicPageFallback message="Memuat Kuitansi..." />}>
         <PublicReceipt transactionId={transactionId} />
       </Suspense>
     );

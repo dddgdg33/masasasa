@@ -1,14 +1,26 @@
 import { mobileUiScaleReady } from './init';
 import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
+import { HashRouter } from 'react-router-dom';
 import App from './App';
 import ErrorBoundary from './shared/ui/ErrorBoundary';
+import { ConfirmDialogHost } from './shared/ui/ConfirmDialog';
 import { SimplifiedDataProvider } from './contexts/SimplifiedDataContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getCurrentCacheScope, restoreQueryCache } from './lib/queryCachePersistence';
 import './index.css';
-import '../app/index.css';
-import './styles/print.css';
+import './styles/base-legacy.css';
+import './styles/app-core.css';
+import printCssUrl from './styles/print.css?url';
+
+if (typeof document !== 'undefined' && !document.querySelector('link[data-print-css]')) {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.media = 'print';
+  link.href = printCssUrl;
+  link.setAttribute('data-print-css', 'true');
+  document.head.appendChild(link);
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -72,7 +84,10 @@ async function startApp() {
                 </div>
               }
             >
-              <App />
+              <HashRouter>
+                <App />
+              </HashRouter>
+              <ConfirmDialogHost />
             </Suspense>
           </ErrorBoundary>
         </SimplifiedDataProvider>

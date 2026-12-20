@@ -29,7 +29,7 @@ type ResolvedTarget =
   | { type: 'transaction'; id: string }
   | null;
 
-export const PublicRouter: React.FC<PublicRouterProps> = ({
+const PublicRouter: React.FC<PublicRouterProps> = ({
   slug,
   clients = [],
   projects = [],

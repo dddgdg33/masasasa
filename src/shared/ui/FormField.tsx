@@ -18,7 +18,7 @@ interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement | HT
  * - Proper easing and timing
  * - Accessible labels and errors
  */
-export const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, FormFieldProps>(
+const FormField = forwardRef<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, FormFieldProps>(
   ({ label, error, hint, icon, as = 'input', className, children, ...props }, ref) => {
     const baseClasses = `
       w-full

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { WorkflowItem, Profile } from '../../../types';
-import { DEFAULT_WORKFLOWS } from '../workflows';
+import { WorkflowItem, Profile, PublicPageConfig } from '../../../types';
+import { getWorkflows } from '../workflows';
+import { getProfile } from '../../../services/profile';
 import {
     List,
     X,
@@ -9,12 +10,12 @@ import {
     Trash2,
     Copy,
     Check,
-    Sparkles,
     Calendar,
     ArrowRight
 } from 'lucide-react';
+import { appAlert, confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
-export { DEFAULT_WORKFLOWS } from '../workflows';
+;
 
 interface WorkflowModalProps {
     isOpen: boolean;
@@ -42,29 +43,30 @@ export const WorkflowModal: React.FC<WorkflowModalProps> = ({
     useEffect(() => {
         if (!isOpen) return;
 
-        if (profile.publicPageConfig?.workflows && profile.publicPageConfig.workflows.length > 0) {
-            setWorkflows(profile.publicPageConfig.workflows);
+        let cancelled = false;
+
+        const applyConfig = (config?: PublicPageConfig) => {
+            if (cancelled) return;
+            setWorkflows(getWorkflows(config));
+        };
+
+        if (
+            profile.publicPageConfig?.workflows?.length ||
+            profile.publicPageConfig?.weddingWorkflow?.title ||
+            profile.publicPageConfig?.smallEventWorkflow?.title
+        ) {
+            applyConfig(profile.publicPageConfig);
         } else {
-            const list: WorkflowItem[] = [];
-            if (profile.publicPageConfig?.weddingWorkflow?.title) {
-                list.push({
-                    id: 'wf-wedding',
-                    title: profile.publicPageConfig.weddingWorkflow.title,
-                    timeline: profile.publicPageConfig.weddingWorkflow.timeline || []
-                });
-            }
-            if (profile.publicPageConfig?.smallEventWorkflow?.title) {
-                list.push({
-                    id: 'wf-small-event',
-                    title: profile.publicPageConfig.smallEventWorkflow.title,
-                    timeline: profile.publicPageConfig.smallEventWorkflow.timeline || []
-                });
-            }
-            setWorkflows(list.length > 0 ? list : DEFAULT_WORKFLOWS);
+            getProfile()
+                .then((fresh) => applyConfig(fresh?.publicPageConfig))
+                .catch(() => applyConfig(undefined));
         }
 
         setEditingWorkflowId(null);
         setErrorMsg('');
+        return () => {
+            cancelled = true;
+        };
     }, [isOpen, profile.publicPageConfig]);
 
     if (!isOpen) return null;
@@ -93,12 +95,12 @@ export const WorkflowModal: React.FC<WorkflowModalProps> = ({
         showNotification(`Workflow "${newWf.title}" berhasil diduplikasi.`);
     };
 
-    const handleDelete = (wfId: string, title: string) => {
+    const handleDelete = async (wfId: string, title: string) => {
         if (workflows.length <= 1) {
-            alert('Minimal harus memiliki 1 workflow template.');
+            appAlert('Minimal harus memiliki 1 workflow template.');
             return;
         }
-        if (window.confirm(`Hapus workflow "${title}"?`)) {
+        if (await confirmDialog(`Hapus workflow "${title}"?`)) {
             setWorkflows(prev => prev.filter(w => w.id !== wfId));
             if (editingWorkflowId === wfId) {
                 setEditingWorkflowId(null);
@@ -153,7 +155,7 @@ export const WorkflowModal: React.FC<WorkflowModalProps> = ({
 
     const handleSaveAll = async () => {
         if (workflows.length === 0) {
-            alert('Minimal harus ada 1 workflow.');
+            appAlert('Minimal harus ada 1 workflow.');
             return;
         }
 
@@ -164,7 +166,7 @@ export const WorkflowModal: React.FC<WorkflowModalProps> = ({
             onClose();
         } catch (err) {
             console.error('Error saving workflows:', err);
-            alert('Gagal menyimpan workflow. Silakan coba lagi.');
+            appAlert('Gagal menyimpan workflow. Silakan coba lagi.');
         } finally {
             setIsSaving(false);
         }
@@ -209,7 +211,7 @@ export const WorkflowModal: React.FC<WorkflowModalProps> = ({
                         <div className="bg-[#FAFBFD] p-4 sm:p-5 rounded-2xl border-2 border-brand-accent/30 space-y-4 animate-fade-in">
                             <div className="flex items-center justify-between border-b border-[#EAEFF4] pb-2.5">
                                 <span className="text-xs font-bold text-[#2A3547] uppercase tracking-wider flex items-center gap-1.5">
-                                    <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
+                                    <List className="w-3.5 h-3.5 text-brand-accent" />
                                     {editingWorkflowId === 'new' ? 'Tambah Workflow Baru' : 'Edit Template Workflow'}
                                 </span>
                                 <button

@@ -1,6 +1,6 @@
 {
-  "name": "Masa Poto",
-  "description": "Masa Poto — manajemen pengantin, keuangan, dan penjadwalan tim untuk bisnis wedding photography profesional.",
+  "name": "Remix masapoto",
+  "description": "Imported from GitHub",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

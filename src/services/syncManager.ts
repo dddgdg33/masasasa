@@ -5,10 +5,11 @@
 
 import { supabase } from '../lib/supabaseClient';
 import { offlineStorage, PendingOperation } from './offlineStorage';
+import { logger } from '../utils/logger';
 
 const ONLINE_ONLY_SOFT = true;
 
-export type SyncEventType = 'sync-start' | 'sync-progress' | 'sync-complete' | 'sync-error';
+type SyncEventType = 'sync-start' | 'sync-progress' | 'sync-complete' | 'sync-error';
 
 export interface SyncEvent {
   type: SyncEventType;
@@ -94,7 +95,7 @@ class SyncManager {
   async sync(): Promise<void> {
     // Queue sync request if already syncing
     if (this.isSyncing) {
-      console.log('[SyncManager] Sync already in progress, queueing request');
+      logger.log('[SyncManager] Sync already in progress, queueing request');
       return new Promise((resolve, reject) => {
         this.syncQueue.push(async () => {
           try {
@@ -109,7 +110,7 @@ class SyncManager {
     }
 
     if (!navigator.onLine) {
-      console.log('[SyncManager] Offline, skipping sync');
+      logger.log('[SyncManager] Offline, skipping sync');
       return;
     }
 
@@ -152,7 +153,7 @@ class SyncManager {
         return;
       }
 
-      console.log(`[SyncManager] Syncing ${operations.length} operations`);
+      logger.log(`[SyncManager] Syncing ${operations.length} operations`);
       
       let successCount = 0;
       let failedCount = 0;

@@ -21,7 +21,7 @@ interface ClientTransactionEditModalProps {
     cards: Card[];
 }
 
-export const ClientTransactionEditModal: React.FC<ClientTransactionEditModalProps> = ({
+const ClientTransactionEditModal: React.FC<ClientTransactionEditModalProps> = ({
     isOpen,
     onClose,
     txFormData,

@@ -5,7 +5,7 @@ import { deleteTransaction } from '../../../services/transactions';
 
 // ─── Unified document types ────────────────────────────────────────────────
 
-export type InvoiceDocKind = 'invoice' | 'receipt';
+type InvoiceDocKind = 'invoice' | 'receipt';
 
 export interface InvoiceDoc {
   id: string;               // project.id for invoice, transaction.id for receipt

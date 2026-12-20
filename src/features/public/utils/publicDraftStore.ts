@@ -12,12 +12,12 @@ const STORAGE_PREFIX = 'vena:public-draft';
 export interface PublicPackagesDraft {
     packageId: string;
     optionalPackages: { id: string; name: string; price: number; selectedDuration?: string }[];
-    form: Record<string, any>;
+    form: Record<string, unknown>;
     savedAt: number;
 }
 
 export interface PublicBookingDraft {
-    form: Record<string, any>;
+    form: Record<string, unknown>;
     savedAt: number;
 }
 
@@ -52,13 +52,14 @@ export function clearPublicDrafts(leadId?: string | null): void {
  * memang dikenal yang dipakai, sisanya diabaikan supaya draft lama tidak
  * merusak formulir setelah aplikasi berubah.
  */
-export function hydrateForm<T extends Record<string, any>>(base: T, patch?: Record<string, any> | null): T {
+export function hydrateForm<T extends object>(base: T, patch?: Record<string, unknown> | null): T {
     if (!patch) return base;
-    const merged: Record<string, any> = { ...base };
-    Object.keys(base).forEach(key => {
+    const baseRecord = base as Record<string, unknown>;
+    const merged: Record<string, unknown> = { ...baseRecord };
+    Object.keys(baseRecord).forEach(key => {
         const value = patch[key];
         if (value === undefined || value === null) return;
-        const baseValue = base[key];
+        const baseValue = baseRecord[key];
         if (Array.isArray(baseValue)) {
             if (Array.isArray(value)) merged[key] = value;
             return;
@@ -69,7 +70,7 @@ export function hydrateForm<T extends Record<string, any>>(base: T, patch?: Reco
         }
         if (baseValue && typeof baseValue === 'object' && value && typeof value === 'object'
             && !Array.isArray(baseValue) && !Array.isArray(value)) {
-            merged[key] = { ...baseValue, ...value };
+            merged[key] = { ...(baseValue as Record<string, unknown>), ...(value as Record<string, unknown>) };
             return;
         }
         if (typeof baseValue === 'string' && typeof value === 'string') {
@@ -87,9 +88,9 @@ export function hydrateForm<T extends Record<string, any>>(base: T, patch?: Reco
  * Alihkan pilihan dari halaman Package ke formulir Booking: identitas calon
  * pengantin, tanggal/lokasi, add-on dan paket tambahan ikut terbawa.
  */
-export function inheritFromPackagesDraft(draft: PublicPackagesDraft | null): Record<string, any> | null {
+export function inheritFromPackagesDraft(draft: PublicPackagesDraft | null): Record<string, unknown> | null {
     if (!draft) return null;
-    const patch: Record<string, any> = {};
+    const patch: Record<string, unknown> = {};
     if (draft.packageId) patch.packageId = draft.packageId;
     ['clientName', 'email', 'phone', 'instagram', 'date', 'location', 'transportCost', 'dp', 'promoCode', 'durationSelection'].forEach(key => {
         const value = draft.form?.[key];
@@ -114,11 +115,13 @@ export function inheritFromPackagesDraft(draft: PublicPackagesDraft | null): Rec
  * Draft dianggap kosong bila sama sekali tidak berbeda dari nilai awal formulir.
  * Dipakai agar draft kosong tidak menimpa pilihan yang dibawa dari halaman Package.
  */
-export function isFormEmpty(form: Record<string, any> | null | undefined, defaults: Record<string, any>): boolean {
+export function isFormEmpty(form: object | null | undefined, defaults: object): boolean {
     if (!form) return true;
-    return Object.keys(defaults).every(key => {
-        const value = form[key];
-        const base = defaults[key];
+    const formRecord = form as Record<string, unknown>;
+    const defaultsRecord = defaults as Record<string, unknown>;
+    return Object.keys(defaultsRecord).every(key => {
+        const value = formRecord[key];
+        const base = defaultsRecord[key];
         if (Array.isArray(base)) return Array.isArray(value) && value.length === base.length;
         if (Array.isArray(value)) return value.length === 0;
         return (value ?? '') === (base ?? '');

@@ -3,6 +3,7 @@ import Modal from '../../../shared/ui/Modal';
 import InvoiceDocument from './InvoiceDocument';
 import { Client, Package, Profile, Project } from '../../../types';
 import { InvoiceFormData } from '../types/invoiceForm';
+import { escapeHtml, sanitizePrintClone } from '../../../utils/html';
 import {
   Printer,
   ArrowLeft,
@@ -21,7 +22,7 @@ interface InvoicePreviewModalProps {
   isEditMode?: boolean;
 }
 
-export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
+const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
   isOpen,
   onClose,
   onConfirmFinalize,
@@ -108,9 +109,12 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
     if (!el) { window.print(); return; }
     const printWindow = window.open('', '_blank', 'width=900,height=700');
     if (!printWindow) { window.print(); return; }
-    const invoiceTitle = el.querySelector('h1,h2,[class*="invoice"]')?.textContent || 'Invoice';
-    printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>${invoiceTitle}</title><style>* { box-sizing: border-box; } body { margin: 0; padding: 0; font-family: Inter, Arial, sans-serif; background: #fff; color: #000; } @media print { body { margin: 0; } @page { margin: 12mm; size: A4; } } table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #000; padding: 6px 10px; text-align: left; vertical-align: top; word-break: break-word; } th { background: #f8fafc; font-weight: 700; } .text-right { text-align: right !important; } .text-center { text-align: center !important; } img { max-width: 100%; height: auto; }</style></head><body>${el.innerHTML}</body></html>`);
+    printWindow.opener = null;
+    const invoiceTitle = el.querySelector('h1,h2,[class*="invoice"]')?.textContent?.trim() || 'Invoice';
+    const sanitizedContent = sanitizePrintClone(el);
+    printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>${escapeHtml(invoiceTitle)}</title><style>* { box-sizing: border-box; } body { margin: 0; padding: 0; font-family: Inter, Arial, sans-serif; background: #fff; color: #000; } @media print { body { margin: 0; } @page { margin: 12mm; size: A4; } } table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #000; padding: 6px 10px; text-align: left; vertical-align: top; word-break: break-word; } th { background: #f8fafc; font-weight: 700; } .text-right { text-align: right !important; } .text-center { text-align: center !important; } img { max-width: 100%; height: auto; }</style></head><body></body></html>`);
     printWindow.document.close();
+    printWindow.document.body.appendChild(printWindow.document.importNode(sanitizedContent, true));
     printWindow.focus();
     setTimeout(() => { printWindow.print(); printWindow.close(); }, 500);
   };

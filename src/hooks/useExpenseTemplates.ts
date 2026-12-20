@@ -14,7 +14,7 @@ const STORAGE_KEY = 'expense_templates';
  * Jumlah default dibiarkan 0 agar nominal tetap diketik manual bila belum diatur;
  * pengguna dapat mengubah/menambah lewat "Kelola Template Pengeluaran".
  */
-export const DEFAULT_EXPENSE_TEMPLATES: ExpenseTemplate[] = [
+const DEFAULT_EXPENSE_TEMPLATES: ExpenseTemplate[] = [
   { id: 'exp-1', name: 'Transport & Bensin Kru', category: 'Transport', defaultAmount: 0 },
   { id: 'exp-2', name: 'Konsumsi Kru & Klien', category: 'Operasional', defaultAmount: 0 },
   { id: 'exp-3', name: 'Cetak Album & Frame', category: 'Produksi Fisik', defaultAmount: 0 },

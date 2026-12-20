@@ -4,8 +4,9 @@ import { WhatsappIcon, DEFAULT_BILLING_TEMPLATES } from '../../../constants';
 import { formatCurrency } from '../utils/clientHelpers';
 import { cleanPhoneNumber } from '../../../utils/whatsapp';
 import { toPublicNameSlug } from '../../../utils/publicRouting';
+import { getClientScopedProjects } from '../utils/clientScope';
 
-export interface BillingChatModalProps {
+interface BillingChatModalProps {
     isOpen: boolean;
     onClose: () => void;
     client: Client | null;
@@ -15,7 +16,7 @@ export interface BillingChatModalProps {
     showNotification: (message: string) => void;
 }
 
-export const BillingChatModal: React.FC<BillingChatModalProps> = ({
+const BillingChatModal: React.FC<BillingChatModalProps> = ({
     isOpen,
     onClose,
     client,
@@ -36,7 +37,8 @@ export const BillingChatModal: React.FC<BillingChatModalProps> = ({
     useEffect(() => {
         if (!client) return;
 
-        const projectsWithBalance = projects.filter(p => p.clientId === client.id && (p.totalCost - p.amountPaid) > 0);
+        const projectsWithBalance = getClientScopedProjects(client, projects)
+            .filter(p => (p.totalCost - p.amountPaid) > 0);
         if (projectsWithBalance.length === 0) return;
 
         const totalDue = projectsWithBalance.reduce((sum, p) => sum + (p.totalCost - p.amountPaid), 0);

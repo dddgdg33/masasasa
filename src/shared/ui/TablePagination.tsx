@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export interface TablePaginationProps {
+interface TablePaginationProps {
   currentPage: number;
   totalItems: number;
   itemsPerPage: number;
@@ -12,7 +12,7 @@ export interface TablePaginationProps {
   className?: string;
 }
 
-export const TablePagination: React.FC<TablePaginationProps> = ({
+const TablePagination: React.FC<TablePaginationProps> = ({
   currentPage,
   totalItems,
   itemsPerPage,

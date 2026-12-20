@@ -1,16 +1,25 @@
-export const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-};
+const idrCurrencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+});
+
+const idIntegerFormatter = new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+});
+
+export const formatCurrency = (amount: number) => idrCurrencyFormatter.format(amount);
 
 // Currency formatter for CSV: avoids non-breaking space that Excel may render as 'Â'
 export const formatCurrencyCSV = (amount: number) => {
-    const numberPart = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0 }).format(amount);
+    const numberPart = idIntegerFormatter.format(amount);
     return `Rp ${numberPart}`; // regular space between Rp and number
 };
 
 export const formatIdNumber = (value: number) => {
     if (!Number.isFinite(value)) return '';
-    return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value);
+    return idIntegerFormatter.format(value);
 };
 
 export const parseIdNumber = (input: string, opts?: { allowNegative?: boolean }) => {

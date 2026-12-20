@@ -9,7 +9,7 @@ import {
     PencilIcon,
     ClockIcon
 } from '../../../constants';
-import { MobileExpandableExtra } from '../../../components/ui/MobileProgressiveDisclosure';
+import { MobileExpandableExtra } from '../../../shared/ui/MobileProgressiveDisclosure';
 import ProjectClientAvatar from './ProjectClientAvatar';
 
 interface ProjectCardProps {
@@ -43,7 +43,7 @@ const getProgressPercentage = (status: string, config: ProjectStatusConfig[]): n
     return ((statusIndex + 1) / config.length) * 100;
 };
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({
+const ProjectCard: React.FC<ProjectCardProps> = ({
     project,
     client,
     projectStatusConfig,

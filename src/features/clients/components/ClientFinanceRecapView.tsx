@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Client, Project, Transaction, TransactionType } from '../../../types';
+import { dedupeById } from '../utils/clientScope';
 
 const money = (value: number) => `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(value || 0))}`;
 
@@ -16,11 +17,15 @@ const ClientFinanceRecapView: React.FC<Props> = ({ clients, projects, transactio
     const today = new Date();
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
   });
-  const rows = useMemo(() => projects
-    .filter(project => !monthFilter || project.date?.slice(0, 7) === monthFilter)
-    .map(project => {
-      const client = clients.find(item => item.id === project.clientId);
-      const projectTransactions = transactions.filter(item => item.projectId === project.id);
+  const rows = useMemo(() => {
+    const uniqueProjects = dedupeById(projects);
+    const uniqueTransactions = dedupeById(transactions);
+    const clientById = new Map(dedupeById(clients).map(item => [item.id, item]));
+    return uniqueProjects
+      .filter(project => !monthFilter || project.date?.slice(0, 7) === monthFilter)
+      .map(project => {
+        const client = clientById.get(project.clientId);
+        const projectTransactions = uniqueTransactions.filter(item => item.projectId === project.id);
       const incomes = projectTransactions.filter(item => item.type === TransactionType.INCOME);
       const expenses = projectTransactions.filter(item => item.type === TransactionType.EXPENSE);
       const additionalPackages = project.additionalPackages || [];
@@ -41,8 +46,8 @@ const ClientFinanceRecapView: React.FC<Props> = ({ clients, projects, transactio
         contractedIncome,
       };
     })
-    .sort((a, b) => (a.project.date || '').localeCompare(b.project.date || '')),
-  [projects, clients, transactions, monthFilter]);
+    .sort((a, b) => (a.project.date || '').localeCompare(b.project.date || ''));
+  }, [projects, clients, transactions, monthFilter]);
 
   const totalIncome = rows.reduce((sum, row) => sum + row.incomeTotal, 0);
   const totalExpense = rows.reduce((sum, row) => sum + row.expenseTotal, 0);

@@ -1,16 +1,7 @@
 import { PaymentStatus, ClientType } from '../../../types';
+export { formatCurrency } from '../../../utils/currency';
 
-export const formatCurrency = (amount: number) => {
-    // Ensure proper Indonesian currency formatting with correct decimal separator
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0
-    }).format(amount);
-};
-
-export const normalizeTerminology = (text: string): string => {
+const normalizeTerminology = (text: string): string => {
     if (!text) return text;
     return text
         .replace(/Proyek/g, 'Acara Pernikahan')
@@ -80,4 +71,4 @@ export const initialFormState = {
 };
 
 export type ClientFormData = typeof initialFormState;
-export const initialClientFormState = initialFormState;
+const initialClientFormState = initialFormState;

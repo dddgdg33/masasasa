@@ -6,6 +6,7 @@ import { CHAT_TEMPLATES, cleanPhoneNumber } from '../../../constants';
 import { useChatTemplates } from '../../../hooks/useChatTemplates';
 import { formatIdNumber } from '../../../utils/currency';
 import { toPublicNameSlug } from '../../../utils/publicRouting';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface ChatModalProps {
     isOpen: boolean;
@@ -48,11 +49,11 @@ const ChatModal: React.FC<ChatModalProps> = ({ isOpen, onClose, project, client,
 
     const handleShareToWhatsApp = () => {
         if (!client.phone) {
-            alert('Nomor telepon pengantin tidak tersedia.');
+            appAlert('Nomor telepon pengantin tidak tersedia.');
             return;
         }
         if (!newMessage.trim()) {
-            alert('Tulis pesan terlebih dahulu atau pilih dari template.');
+            appAlert('Tulis pesan terlebih dahulu atau pilih dari template.');
             return;
         }
         const phoneNumber = cleanPhoneNumber(client.phone);

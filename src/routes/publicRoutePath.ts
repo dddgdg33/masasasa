@@ -1,5 +1,5 @@
 /**
- * Halaman publik "ringan": hanya menampilkan katalog paket/formulir booking dan
+ * Halaman publik "ringan": hanya menampilkan formulir booking dan
  * membaca satu lead lewat `lid`. Kedua halaman ini tidak memakai dataset vendor
  * (clients, transactions, kalender, laporan, notifikasi), sehingga query
  * global tersebut tidak perlu dikirim untuk pengunjung anonim.
@@ -20,7 +20,6 @@ const STANDALONE_PUBLIC_PREFIXES = [
   "/profile",
   "/link",
   "/portfolio/",
-  "/katalog-paket",
   "/public-lead-form",
   "/feedback",
   "/suggestion-form",
@@ -39,7 +38,7 @@ const RESERVED_ROOT_SLUGS = new Set([
   ...Object.values(ViewType).map(value => value.toLowerCase().replace(/\s+/g, '-')),
   'link', 'public', 'share', 'portal', 'gallery', 'invoice', 'receipt',
   'feedback', 'suggestion-form', 'test-signature', 'public-booking', 'public-packages',
-  'public-lead-form', 'katalog-paket',
+  'public-lead-form',
 ]);
 
 function isRootBioLinkSlugRoute(route: string): boolean {
@@ -56,17 +55,17 @@ function isRootBioLinkSlugRoute(route: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !RESERVED_ROOT_SLUGS.has(slug);
 }
 
-export function isPublicFormDataRoute(route: string): boolean {
+function isPublicFormDataRoute(route: string): boolean {
   const r = route.startsWith("#") ? route.slice(1) : route;
   return PUBLIC_FORM_DATA_PREFIXES.some(prefix => r.startsWith(prefix));
 }
 
-export function isPublicLeadFormRoute(route: string): boolean {
+function isPublicLeadFormRoute(route: string): boolean {
   const r = route.startsWith("#") ? route.slice(1) : route;
   return r.startsWith("/public-lead-form");
 }
 
-export function isLightweightPublicRoute(route: string): boolean {
+function isLightweightPublicRoute(route: string): boolean {
   const r = route.startsWith("#") ? route.slice(1) : route;
   return (
     r === "/" ||

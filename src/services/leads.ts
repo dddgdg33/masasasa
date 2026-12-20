@@ -1,5 +1,8 @@
 import supabase from '../lib/supabaseClient';
 import { Lead, LeadStatus, ContactChannel } from '../types';
+import { escapePostgrestOrTerm, hasMorePages, normalizePagination } from './utils/queryHelpers';
+
+;
 
 const TABLE = 'leads';
 
@@ -28,14 +31,15 @@ export async function listLeadsPaginated(
     eventMonth?: { from: string; to: string };
   } = {},
 ): Promise<{ leads: Lead[]; total: number; hasMore: boolean }> {
-  const size = [10, 20, 50].includes(pageSize) ? pageSize : 10;
-  const safePage = Math.max(1, Math.floor(page) || 1);
-  const from = (safePage - 1) * size;
+  const { page: safePage, pageSize: size, offset: from, rangeEnd } = normalizePagination(page, pageSize);
   let query = supabase.from(TABLE).select('*', { count: 'exact' });
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
-    query = query.or(`name.ilike.${term},location.ilike.${term},notes.ilike.${term}`);
+    const escapedSearch = escapePostgrestOrTerm(filters.search);
+    if (escapedSearch) {
+      const term = `%${escapedSearch}%`;
+      query = query.or(`name.ilike.${term},location.ilike.${term},notes.ilike.${term}`);
+    }
   }
   if (filters.source) query = query.eq('contact_channel', filters.source);
   if (filters.city) query = query.ilike('location', filters.city);
@@ -53,11 +57,11 @@ export async function listLeadsPaginated(
   const { data, error, count } = await query
     .order('date', { ascending: false })
     .order('id', { ascending: false })
-    .range(from, from + size - 1);
+    .range(from, rangeEnd);
   if (error) throw error;
   const leads = (data || []).map(normalizeLead);
   const total = count || 0;
-  return { leads, total, hasMore: safePage * size < total };
+  return { leads, total, hasMore: hasMorePages(total, safePage, size) };
 }
 
 export async function createLead(payload: Omit<Lead, 'id'>): Promise<Lead> {

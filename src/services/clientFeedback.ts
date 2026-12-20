@@ -48,7 +48,7 @@ export async function updateClientFeedback(id: string, payload: Partial<ClientFe
   return fromRow(data);
 }
 
-export async function deleteClientFeedback(id: string): Promise<void> {
+async function deleteClientFeedback(id: string): Promise<void> {
   const { error } = await supabase.from(TABLE).delete().eq('id', id);
   if (error) throw error;
 }

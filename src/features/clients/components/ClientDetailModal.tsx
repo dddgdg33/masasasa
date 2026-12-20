@@ -1,1486 +1,232 @@
-import React, { lazy, Suspense, useState, useMemo, Fragment } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { lazy, Suspense } from 'react';
+import { FileTextIcon, FolderKanbanIcon, HistoryIcon } from '../../../constants';
 import {
-  Client, Project, PaymentStatus, Package, AddOn, TransactionType, CardType,
-  Transaction, Card, ViewType, NavigationAction, Profile, FinancialPocket,
+    AddOn,
+    Card,
+    Client,
+    FinancialPocket,
+    NavigationAction,
+    Package,
+    Profile,
+    Project,
+    Transaction,
+    ViewType,
 } from '../../../types';
-import Modal from '../../../shared/ui/Modal';
-import RupiahInput from '../../../shared/form/RupiahInput';
-import {
-  PencilIcon, Trash2Icon, FileTextIcon, CreditCardIcon, Share2Icon,
-  HistoryIcon, DollarSignIcon, FolderKanbanIcon, TrendingUpIcon,
-  TrendingDownIcon, CheckIcon, XIcon
-} from '../../../constants';
-import { Sparkles, Zap, Plus, Settings, Gift, ChevronDown } from 'lucide-react';
-import { updateProject as updateProjectRow } from '../../../services/projects';
-import { createTransaction as createTransactionRow } from '../../../services/transactions';
-import { useProjectTransactionsQuery } from '../../../hooks/queries';
-import { updatePocket as updatePocketRow } from '../../../services/pockets';
-import { uploadDpProof } from '../../../services/storage';
-import { formatCurrency, normalizeTerminology } from '../utils/clientHelpers';
-import { useExtraChargeTemplates } from '../../../hooks/useExtraChargeTemplates';
-import { useExpenseTemplates } from '../../../hooks/useExpenseTemplates';
-import ManageTemplatesModal from './ManageTemplatesModal';
+import { useClientDetailModal } from '../hooks/useClientDetailModal';
+import { ClientDetailHeroHeader } from './detail/ClientDetailHeroHeader';
+import { ClientDetailInvoiceTab } from './detail/ClientDetailInvoiceTab';
+import { ClientDetailPaymentsTab } from './detail/ClientDetailPaymentsTab';
 import ManageExpenseTemplatesModal from './ManageExpenseTemplatesModal';
+import ManageTemplatesModal from './ManageTemplatesModal';
 
 const ProjectManagement = lazy(() =>
-  import('../../../pages/projects/ProjectsPage').then(module => ({ default: module.Projects })),
+    import('../../../pages/projects/ProjectsPage').then(module => ({ default: module.Projects })),
 );
 
 interface ClientDetailModalProps {
-  client: Client | null;
-  profile: Profile;
-  projects: Project[];
-  transactions: Transaction[];
-  packages: Package[];
-  addOns?: AddOn[];
-  onClose: () => void;
-  onEditClient: (client: Client) => void;
-  onDeleteClient: (clientId: string) => void;
-  onViewReceipt: (transaction: Transaction) => void;
-  onViewInvoice: (project: Project) => void;
-  handleNavigation: (view: ViewType, action?: NavigationAction) => void;
-  onRecordPayment: (projectId: string, amount: number, destinationCardId: string, proofUrl?: string) => void | Promise<void>;
-  cards: Card[];
-  onSharePortal: (client: Client) => void;
-  onDeleteProject: (projectId: string) => void;
-  showNotification: (message: string) => void;
-  setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
-  setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
-  setCards: React.Dispatch<React.SetStateAction<Card[]>>;
-  pockets: FinancialPocket[];
-  setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
+    client: Client | null;
+    profile: Profile;
+    projects: Project[];
+    transactions: Transaction[];
+    packages: Package[];
+    addOns?: AddOn[];
+    onClose: () => void;
+    onEditClient: (client: Client) => void;
+    onDeleteClient: (clientId: string) => void;
+    onViewReceipt: (transaction: Transaction) => void;
+    onViewInvoice: (project: Project) => void;
+    handleNavigation: (view: ViewType, action?: NavigationAction) => void;
+    onRecordPayment: (projectId: string, amount: number, destinationCardId: string, proofUrl?: string) => void | Promise<void>;
+    cards: Card[];
+    onSharePortal: (client: Client) => void;
+    onDeleteProject: (projectId: string) => void;
+    showNotification: (message: string) => void;
+    setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+    setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
+    setCards: React.Dispatch<React.SetStateAction<Card[]>>;
+    pockets: FinancialPocket[];
+    setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
 }
-
-// ─── Extra Charge Templates ──────────────────────────────────────────────────
-
-export interface ExtraChargeTemplate {
-  name: string;
-  category: string;
-  defaultAmount: number;
-  badge?: string;
-}
-
-export const DEFAULT_CHARGE_TEMPLATES: ExtraChargeTemplate[] = [
-  // Overtime
-  { name: 'Overtime Kru (1 Jam)', category: 'Overtime & Jam Tambahan', defaultAmount: 500000 },
-  { name: 'Overtime Kru (2 Jam)', category: 'Overtime & Jam Tambahan', defaultAmount: 900000 },
-  { name: 'Overtime Acara (Per Jam)', category: 'Overtime & Jam Tambahan', defaultAmount: 350000 },
-  { name: 'Overtime Standby / Jeda Waktu', category: 'Overtime & Jam Tambahan', defaultAmount: 250000 },
-
-  // Dokumentasi & Personil Ekstra
-  { name: 'Drone Aerial 4K / Pilot Drone', category: 'Dokumentasi & Personil', defaultAmount: 1200000 },
-  { name: 'Same Day Edit (SDE) Video Teaser', category: 'Dokumentasi & Personil', defaultAmount: 1500000 },
-  { name: 'Fotografer Tambahan (1 Orang)', category: 'Dokumentasi & Personil', defaultAmount: 750000 },
-  { name: 'Videografer Tambahan (1 Orang)', category: 'Dokumentasi & Personil', defaultAmount: 850000 },
-  { name: 'Lighting Setup & Gear Tambahan', category: 'Dokumentasi & Personil', defaultAmount: 500000 },
-
-  // Cetak & Merchandise
-  { name: 'Upgrade Cetak Album 20x30 Exclusive & Box', category: 'Cetak & Album', defaultAmount: 600000 },
-  { name: 'Cetak Kanvas 24R + Frame Minimalis', category: 'Cetak & Album', defaultAmount: 450000 },
-  { name: 'USB Flashdisk Kayu Exclusive & Box', category: 'Cetak & Album', defaultAmount: 250000 },
-  { name: 'Mini Album Parents (2 Buku)', category: 'Cetak & Album', defaultAmount: 500000 },
-  { name: 'Cetak Pembesaran 16R + Bingkai', category: 'Cetak & Album', defaultAmount: 200000 },
-
-  // Layanan & Operasional
-  { name: 'Live Streaming Acara (IG / YouTube)', category: 'Layanan & Operasional', defaultAmount: 1500000 },
-  { name: 'Transport & Akomodasi Luar Kota', category: 'Layanan & Operasional', defaultAmount: 500000 },
-  { name: 'Biaya Izin Lokasi / Venue Charge', category: 'Layanan & Operasional', defaultAmount: 300000 },
-  { name: 'Fast Editing / Express Delivery (3 Hari)', category: 'Layanan & Operasional', defaultAmount: 750000 },
-
-  // Bonus / Complimentary (Rp 0)
-  { name: 'Bonus Overtime 1 Jam (Free)', category: 'Bonus / Free (Rp 0)', defaultAmount: 0, badge: 'Rp 0' },
-  { name: 'Bonus Cetak Foto Mini Frame (Free)', category: 'Bonus / Free (Rp 0)', defaultAmount: 0, badge: 'Rp 0' },
-  { name: 'Bonus Flashdisk Tambahan (Free)', category: 'Bonus / Free (Rp 0)', defaultAmount: 0, badge: 'Rp 0' },
-  { name: 'Complimentary Raw Files Access (Free)', category: 'Bonus / Free (Rp 0)', defaultAmount: 0, badge: 'Rp 0' },
-];
-
-export const POPULAR_PRESET_CHIPS: { label: string; name: string; amount: number; isFree?: boolean }[] = [
-  { label: 'Overtime 1 Jam', name: 'Overtime Kru (1 Jam)', amount: 500000 },
-  { label: 'Drone 4K', name: 'Drone Aerial 4K / Pilot Drone', amount: 1200000 },
-  { label: 'SDE Video', name: 'Same Day Edit (SDE) Video Teaser', amount: 1500000 },
-  { label: 'Upgrade Album', name: 'Upgrade Cetak Album 20x30 Exclusive & Box', amount: 600000 },
-  { label: 'Bonus Overtime (Rp 0)', name: 'Bonus Overtime 1 Jam (Free)', amount: 0, isFree: true },
-  { label: 'Bonus Cetak (Rp 0)', name: 'Bonus Cetak Foto Mini Frame (Free)', amount: 0, isFree: true },
-];
-
-// ─── Tiny reusable sub-components ───────────────────────────────────────────
-
-const FinancePill: React.FC<{
-  label: string;
-  value: string;
-  color: 'neutral' | 'green' | 'red';
-}> = ({ label, value, color }) => {
-  const colorMap = {
-    neutral: 'bg-[#F4F6F9] border-[#EAEFF4] text-[#5A6A85]',
-    green: 'bg-green-600/10 border-green-600/20 text-green-600',
-    red: 'bg-red-600/10 border-red-600/20 text-red-600',
-  };
-  return (
-    <div className={`flex min-w-0 flex-1 flex-col items-center justify-center rounded-xl border px-2 py-2 sm:px-3 sm:py-2.5 ${colorMap[color]}`}>
-      <span className="text-[7px] font-black uppercase tracking-[0.12em] opacity-80 sm:text-[8px]">{label}</span>
-      <span className="mt-0.5 truncate text-[11px] font-black tracking-tight sm:text-sm">{value}</span>
-    </div>
-  );
-};
-
-const SectionTitle: React.FC<{ children: React.ReactNode; sub?: string }> = ({ children, sub }) => (
-  <div className="mb-3">
-    <h4 className="text-sm font-bold text-[#2A3547]">{children}</h4>
-    {sub && <p className="text-[11px] text-[#5A6A85] mt-0.5">{sub}</p>}
-  </div>
-);
-
-// ─── Main component ──────────────────────────────────────────────────────────
 
 const ClientDetailModal: React.FC<ClientDetailModalProps> = ({
-  client, profile, projects, transactions, packages, addOns,
-  onClose, onEditClient, onDeleteClient,
-  onViewReceipt, onViewInvoice, handleNavigation,
-  onRecordPayment, cards, onSharePortal, onDeleteProject,
-  showNotification, setProjects, setTransactions, setCards,
-  pockets, setPockets,
+    client,
+    profile,
+    projects,
+    transactions,
+    packages,
+    onEditClient,
+    onViewReceipt,
+    onViewInvoice,
+    handleNavigation,
+    onRecordPayment,
+    cards,
+    onSharePortal,
+    onDeleteProject,
+    showNotification,
+    setProjects,
+    setTransactions,
+    setCards,
+    pockets,
+    setPockets,
 }) => {
-  const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'events' | 'payments' | 'invoice'>('events');
-  const [newPayments, setNewPayments] = useState<{ [key: string]: { amount: string; destinationCardId: string } }>({});
-  const [paymentProofFiles, setPaymentProofFiles] = useState<Record<string, File | null>>({});
-  const [savingPaymentProjectId, setSavingPaymentProjectId] = useState<string | null>(null);
-  const [openCostDetails, setOpenCostDetails] = useState<Record<string, boolean>>({});
-  const [newCharge, setNewCharge] = useState<{ [key: string]: { name: string; amount: string } }>({});
-  const [transactionFormOpen, setTransactionFormOpen] = useState<Record<string, 'payment' | 'expense' | 'charges' | null>>({});
-  const [newExpense, setNewExpense] = useState<Record<string, {
-    date: string;
-    description: string;
-    amount: string;
-    category: string;
-    sourceId: string;
-  }>>({});
-  const [savingExpenseProjectId, setSavingExpenseProjectId] = useState<string | null>(null);
-  const [projectOverrides, setProjectOverrides] = useState<{ [projectId: string]: Partial<Project> }>({});
-  const [editingChargeId, setEditingChargeId] = useState<string | null>(null);
-  const [editChargeData, setEditChargeData] = useState({ name: '', amount: '' });
-  const [selectedAddPkg, setSelectedAddPkg] = useState<{ [projectId: string]: string }>({});
-  const [showManageTemplates, setShowManageTemplates] = useState(false);
-  const [showManageExpenseTemplates, setShowManageExpenseTemplates] = useState(false);
-  const { templates } = useExtraChargeTemplates();
-  const { templates: expenseTemplates } = useExpenseTemplates();
-
-  // Group templates by category
-  const templateCategories = useMemo(() => {
-    const map = new Map<string, any[]>();
-    templates.forEach(t => {
-      const existing = map.get(t.category) || [];
-      existing.push(t);
-      map.set(t.category, existing);
+    const detail = useClientDetailModal({
+        client,
+        profile,
+        projects,
+        transactions,
+        packages,
+        cards,
+        pockets,
+        onRecordPayment,
+        showNotification,
+        setProjects,
+        setTransactions,
+        setCards,
+        setPockets,
     });
-    return Array.from(map.entries());
-  }, [templates]);
 
-  // Group template pengeluaran by category
-  const expenseTemplateCategories = useMemo(() => {
-    const map = new Map<string, typeof expenseTemplates>();
-    expenseTemplates.forEach(t => {
-      const existing = map.get(t.category) || [];
-      existing.push(t);
-      map.set(t.category, existing);
-    });
-    return Array.from(map.entries());
-  }, [expenseTemplates]);
+    if (!client) return null;
 
-  // Group packages by region
-  const packagesByRegion = useMemo(() => {
-    const map = new Map<string, Package[]>();
-    packages.forEach(pkg => {
-      const region = pkg.region || 'Lainnya';
-      const existing = map.get(region) || [];
-      existing.push(pkg);
-      map.set(region, existing);
-    });
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [packages]);
+    const totalProjects = detail.clientProjects.length;
+    const tabs: { key: 'events' | 'payments' | 'invoice'; label: string; icon: React.ReactNode }[] = [
+        { key: 'events', label: `Acara Pernikahan (${totalProjects})`, icon: <FolderKanbanIcon className="w-4 h-4" /> },
+        { key: 'payments', label: 'Pembayaran & Transaksi', icon: <HistoryIcon className="w-4 h-4" /> },
+        { key: 'invoice', label: `Invoice (${totalProjects})`, icon: <FileTextIcon className="w-4 h-4" /> },
+    ];
 
-  const clientProjects = useMemo(() => client
-    ? projects
-        .filter(p => p.clientId === client.id)
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        .map(p => projectOverrides[p.id] ? { ...p, ...projectOverrides[p.id] } : p)
-    : [],
-    [projects, client, projectOverrides]);
-
-  const clientProjectIds = useMemo(() => clientProjects.map(p => p.id), [clientProjects]);
-
-  // Riwayat pembayaran harus lengkap: baca langsung dari DB per project_id klien,
-  // bukan dari cache global yang hanya menyimpan 100 transaksi terbaru.
-  const { data: persistedClientTransactions = [] } = useProjectTransactionsQuery(clientProjectIds);
-
-  const clientTransactions = useMemo(() => {
-    const projectIds = new Set(clientProjectIds);
-    const byId = new Map<string, Transaction>();
-    persistedClientTransactions.forEach(t => byId.set(t.id, t));
-    // Overlay dari cache realtime agar transaksi baru/terubah langsung tampil.
-    transactions.forEach(t => {
-      if (t.projectId && projectIds.has(t.projectId)) byId.set(t.id, t);
-    });
-    return Array.from(byId.values())
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [clientProjectIds, persistedClientTransactions, transactions]);
-
-  // Total pembayaran yang benar-benar masuk per acara, dihitung dari transaksi
-  // pemasukan yang tertaut agar tab Invoice cocok dengan ledger.
-  const clientPaidByProject = useMemo(() => {
-    const map = new Map<string, number>();
-    clientTransactions.forEach(t => {
-      if (t.type === TransactionType.INCOME && t.projectId) {
-        map.set(t.projectId, (map.get(t.projectId) || 0) + t.amount);
-      }
-    });
-    return map;
-  }, [clientTransactions]);
-
-  if (!client) return null;
-
-  // ── handlers ────────────────────────────────────────────────────────────
-
-  const handleNewPaymentChange = (projectId: string, field: 'amount' | 'destinationCardId', value: string) => {
-    const current = newPayments[projectId] || { amount: '', destinationCardId: '' };
-    setNewPayments(prev => ({ ...prev, [projectId]: { ...current, [field]: value } }));
-  };
-
-  const handleNewPaymentSubmit = async (projectId: string) => {
-    const paymentData = newPayments[projectId];
-    const project = clientProjects.find(p => p.id === projectId);
-    if (paymentData && Number(paymentData.amount) > 0 && paymentData.destinationCardId && project) {
-      const amount = Number(paymentData.amount);
-      if (amount > (project.totalCost - project.amountPaid)) {
-        alert('Jumlah pembayaran melebihi sisa pembayaran.');
-        return;
-      }
-      setSavingPaymentProjectId(projectId);
-      try {
-        const proofFile = paymentProofFiles[projectId];
-        const proofUrl = proofFile ? await uploadDpProof(proofFile) : undefined;
-        await onRecordPayment(projectId, amount, paymentData.destinationCardId, proofUrl);
-        setNewPayments(prev => ({ ...prev, [projectId]: { amount: '', destinationCardId: '' } }));
-        setPaymentProofFiles(prev => ({ ...prev, [projectId]: null }));
-      } catch (error) {
-        console.error('[ClientDetailModal] Failed to upload payment proof:', error);
-        showNotification('Gagal mengunggah bukti pembayaran. Pembayaran belum dicatat.');
-      } finally {
-        setSavingPaymentProjectId(null);
-      }
-    } else {
-      showNotification('Harap isi jumlah dan tujuan pembayaran dengan benar.');
-    }
-  };
-
-  const handleNewExpenseChange = (
-    projectId: string,
-    field: 'date' | 'description' | 'amount' | 'category' | 'sourceId',
-    value: string,
-  ) => {
-    const current = newExpense[projectId] || {
-      date: new Date().toISOString().slice(0, 10),
-      description: '',
-      amount: '',
-      category: profile.expenseCategories[0] || 'Biaya Acara',
-      sourceId: '',
-    };
-    setNewExpense(prev => ({ ...prev, [projectId]: { ...current, [field]: value } }));
-  };
-
-  /** Isi draft pengeluaran dari template: deskripsi, kategori, dan nominal default. */
-  const handleApplyExpenseTemplate = (projectId: string, templateId: string) => {
-    const template = expenseTemplates.find(item => item.id === templateId);
-    if (!template) return;
-    const current = newExpense[projectId] || {
-      date: new Date().toISOString().slice(0, 10),
-      description: '',
-      amount: '',
-      category: profile.expenseCategories[0] || 'Biaya Acara',
-      sourceId: '',
-    };
-    const category = profile.expenseCategories.includes(template.category)
-      ? template.category
-      : current.category;
-    setNewExpense(prev => ({
-      ...prev,
-      [projectId]: {
-        ...current,
-        description: template.name,
-        category,
-        amount: template.defaultAmount > 0 ? String(template.defaultAmount) : '',
-      },
-    }));
-  };
-
-  const handleNewExpenseSubmit = async (projectId: string) => {
-    const project = clientProjects.find(item => item.id === projectId);
-    const draft = newExpense[projectId];
-    const amount = Number(draft?.amount);
-    const selectedPocket = draft?.sourceId.startsWith('pocket-')
-      ? pockets.find(item => item.id === draft.sourceId.slice('pocket-'.length))
-      : undefined;
-    const selectedCard = draft?.sourceId.startsWith('card-')
-      ? cards.find(item => item.id === draft.sourceId.slice('card-'.length))
-      : selectedPocket?.sourceCardId
-        ? cards.find(item => item.id === selectedPocket.sourceCardId)
-        : undefined;
-
-    if (!project || !draft || !draft.date || !draft.description.trim() || !draft.category || !Number.isFinite(amount) || amount <= 0) {
-      showNotification('Lengkapi tanggal, deskripsi, kategori, dan jumlah pengeluaran.');
-      return;
-    }
-    if (!selectedCard && !selectedPocket) {
-      showNotification('Pilih sumber dana yang tersedia.');
-      return;
-    }
-    if (selectedPocket && selectedPocket.amount < amount) {
-      showNotification(`Saldo kantong ${selectedPocket.name} tidak mencukupi.`);
-      return;
-    }
-    if (selectedPocket?.sourceCardId && !selectedCard) {
-      showNotification('Kartu sumber untuk kantong ini tidak ditemukan.');
-      return;
-    }
-    if (selectedCard && selectedCard.balance < amount) {
-      showNotification(`Saldo ${selectedCard.bankName} tidak mencukupi.`);
-      return;
-    }
-
-    setSavingExpenseProjectId(projectId);
-    let pocketBalanceUpdated = false;
-    try {
-      if (selectedPocket) {
-        await updatePocketRow(selectedPocket.id, { amount: selectedPocket.amount - amount });
-        pocketBalanceUpdated = true;
-      }
-
-      const createdTransaction = await createTransactionRow({
-        date: draft.date,
-        description: draft.description.trim(),
-        amount,
-        type: TransactionType.EXPENSE,
-        projectId: project.id,
-        category: draft.category,
-        method: selectedCard?.cardType === CardType.TUNAI ? 'Tunai' : selectedPocket ? 'Sistem' : 'Kartu',
-        cardId: selectedCard?.id,
-        pocketId: selectedPocket?.id,
-      });
-
-      setTransactions(prev => [createdTransaction, ...prev.filter(item => item.id !== createdTransaction.id)]
-        .sort((left, right) => new Date(right.date).getTime() - new Date(left.date).getTime()));
-      if (selectedCard) {
-        setCards(prev => prev.map(card => card.id === selectedCard.id
-          ? { ...card, balance: card.balance - amount }
-          : card));
-      }
-      if (selectedPocket) {
-        setPockets(prev => prev.map(pocket => pocket.id === selectedPocket.id
-          ? { ...pocket, amount: pocket.amount - amount }
-          : pocket));
-      }
-      setNewExpense(prev => ({
-        ...prev,
-        [projectId]: {
-          date: new Date().toISOString().slice(0, 10),
-          description: '',
-          amount: '',
-          category: profile.expenseCategories[0] || 'Biaya Acara',
-          sourceId: '',
-        },
-      }));
-      setTransactionFormOpen(prev => ({ ...prev, [projectId]: null }));
-      showNotification('Pengeluaran acara berhasil dicatat.');
-    } catch (error) {
-      console.error('[ClientDetailModal] Failed to record project expense:', error);
-      if (pocketBalanceUpdated && selectedPocket) {
-        try {
-          await updatePocketRow(selectedPocket.id, { amount: selectedPocket.amount });
-        } catch (rollbackError) {
-          console.error('[ClientDetailModal] Failed to restore pocket balance:', rollbackError);
-        }
-      }
-      showNotification('Pengeluaran gagal dicatat. Periksa sumber dana lalu coba lagi.');
-    } finally {
-      setSavingExpenseProjectId(null);
-    }
-  };
-
-  const handleNewChargeChange = (projectId: string, field: 'name' | 'amount', value: string) => {
-    const current = newCharge[projectId] || { name: '', amount: '' };
-    setNewCharge(prev => ({ ...prev, [projectId]: { ...current, [field]: value } }));
-  };
-
-  const handleApplyTemplate = (projectId: string, template: { name: string; defaultAmount: number }) => {
-    setNewCharge(prev => ({
-      ...prev,
-      [projectId]: {
-        name: template.name,
-        amount: String(template.defaultAmount),
-      }
-    }));
-  };
-
-  const handleSetZeroAmount = (projectId: string) => {
-    const current = newCharge[projectId] || { name: '', amount: '' };
-    setNewCharge(prev => ({
-      ...prev,
-      [projectId]: {
-        ...current,
-        amount: '0',
-      }
-    }));
-  };
-
-  const handleNewChargeSubmit = async (projectId: string) => {
-    const chargeData = newCharge[projectId];
-    const project = clientProjects.find(p => p.id === projectId);
-    const rawAmount = chargeData?.amount !== undefined ? chargeData.amount.trim() : '';
-    const amount = rawAmount === '' ? 0 : Number(rawAmount);
-
-    if (chargeData && chargeData.name.trim() && !isNaN(amount) && amount >= 0 && project) {
-      const newCustomCost = { id: `custom-${Date.now()}`, description: chargeData.name.trim(), amount };
-      const updatedCustomCosts = [...(project.customCosts || []), newCustomCost];
-      const newTotalCost = project.totalCost + amount;
-      const remaining = newTotalCost - project.amountPaid;
-      const newPaymentStatus = remaining <= 0 ? PaymentStatus.LUNAS : (project.amountPaid > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR);
-      try {
-        await updateProjectRow(projectId, { customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus });
-        setProjects(prev => prev.map(p => p.id === projectId ? { ...p, customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus } : p));
-        setNewCharge(prev => ({ ...prev, [projectId]: { name: '', amount: '' } }));
-        showNotification(amount === 0
-          ? 'Biaya tambahan (Rp 0 / Gratis) berhasil ditambahkan.'
-          : 'Biaya tambahan berhasil ditambahkan.'
-        );
-      } catch (err) {
-        console.error('Gagal menambahkan biaya tambahan:', err);
-        showNotification('Gagal menambahkan biaya tambahan.');
-      }
-    } else {
-      showNotification('Harap isi nama biaya dengan benar (jumlah biaya minimal Rp 0).');
-    }
-  };
-
-  const handleAddAdditionalPackage = async (projectId: string, packageId: string) => {
-    const project = clientProjects.find(p => p.id === projectId);
-    const pkg = packages.find(p => p.id === packageId);
-    if (!project || !pkg) return;
-
-    const newAdditionalPackage = { id: pkg.id, name: pkg.name, price: pkg.price };
-    const updatedAdditionalPackages = [...(project.additionalPackages || []), newAdditionalPackage];
-    const newTotalCost = project.totalCost + pkg.price;
-    const remaining = newTotalCost - project.amountPaid;
-    const newPaymentStatus = remaining <= 0 ? PaymentStatus.LUNAS : (project.amountPaid > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR);
-    
-    try {
-      await updateProjectRow(projectId, { additionalPackages: updatedAdditionalPackages, totalCost: newTotalCost, paymentStatus: newPaymentStatus });
-      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, additionalPackages: updatedAdditionalPackages, totalCost: newTotalCost, paymentStatus: newPaymentStatus } : p));
-      showNotification('Package Tambahan berhasil ditambahkan.');
-    } catch (err) {
-      console.error('Gagal menambahkan package tambahan:', err);
-      showNotification('Gagal menambahkan package tambahan.');
-    }
-  };
-
-  const handleDeleteAdditionalPackage = async (projectId: string, packageIndex: number) => {
-    if (!window.confirm('Hapus package tambahan ini?')) return;
-    const project = clientProjects.find(p => p.id === projectId);
-    if (!project || !project.additionalPackages) return;
-
-    const packageToDelete = project.additionalPackages[packageIndex];
-    if (!packageToDelete) return;
-
-    const updatedAdditionalPackages = [...project.additionalPackages];
-    updatedAdditionalPackages.splice(packageIndex, 1);
-
-    const newTotalCost = project.totalCost - (packageToDelete.price || 0);
-    const remaining = newTotalCost - project.amountPaid;
-    const newPaymentStatus = remaining <= 0 ? PaymentStatus.LUNAS : (project.amountPaid > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR);
-    
-    try {
-      await updateProjectRow(projectId, { additionalPackages: updatedAdditionalPackages, totalCost: newTotalCost, paymentStatus: newPaymentStatus });
-      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, additionalPackages: updatedAdditionalPackages, totalCost: newTotalCost, paymentStatus: newPaymentStatus } : p));
-      showNotification('Package Tambahan berhasil dihapus.');
-    } catch (err) {
-      console.error('Gagal menghapus package tambahan:', err);
-      showNotification('Gagal menghapus package tambahan.');
-    }
-  };
-
-  const handleDeleteCharge = async (projectId: string, chargeId: string) => {
-    if (!window.confirm('Hapus biaya tambahan ini?')) return;
-    const project = clientProjects.find(p => p.id === projectId);
-    if (!project?.customCosts) return;
-    const chargeToDelete = project.customCosts.find(c => c.id === chargeId);
-    if (!chargeToDelete) return;
-    const updatedCustomCosts = project.customCosts.filter(c => c.id !== chargeId);
-    const newTotalCost = project.totalCost - chargeToDelete.amount;
-    const remaining = newTotalCost - project.amountPaid;
-    const newPaymentStatus = remaining <= 0 ? PaymentStatus.LUNAS : (project.amountPaid > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR);
-    try {
-      await updateProjectRow(projectId, { customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus });
-      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus } : p));
-      showNotification('Biaya tambahan berhasil dihapus.');
-    } catch (err) {
-      console.error('Gagal menghapus biaya tambahan:', err);
-      showNotification('Gagal menghapus biaya tambahan.');
-    }
-  };
-
-  const handleStartEditCharge = (charge: { id: string; description: string; amount: number }) => {
-    setEditingChargeId(charge.id);
-    setEditChargeData({ name: charge.description, amount: String(charge.amount) });
-  };
-
-  const handleSaveEditCharge = async (projectId: string) => {
-    const project = clientProjects.find(p => p.id === projectId);
-    if (!project?.customCosts || !editingChargeId) return;
-    const chargeToUpdate = project.customCosts.find(c => c.id === editingChargeId);
-    if (!chargeToUpdate) return;
-    const rawAmount = editChargeData.amount.trim();
-    const newAmount = rawAmount === '' ? 0 : Number(rawAmount);
-    const name = editChargeData.name.trim();
-    if (!name || isNaN(newAmount) || newAmount < 0) {
-      showNotification('Harap isi nama dan jumlah biaya dengan benar (minimal Rp 0).');
-      return;
-    }
-    const diff = newAmount - chargeToUpdate.amount;
-    const updatedCustomCosts = project.customCosts.map(c => c.id === editingChargeId ? { ...c, description: name, amount: newAmount } : c);
-    const newTotalCost = project.totalCost + diff;
-    const remaining = newTotalCost - project.amountPaid;
-    const newPaymentStatus = remaining <= 0 ? PaymentStatus.LUNAS : (project.amountPaid > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR);
-    try {
-      await updateProjectRow(projectId, { customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus });
-      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, customCosts: updatedCustomCosts, totalCost: newTotalCost, paymentStatus: newPaymentStatus } : p));
-      setEditingChargeId(null);
-      showNotification('Biaya tambahan berhasil diperbarui.');
-    } catch (err) {
-      console.error('Gagal update biaya tambahan:', err);
-      showNotification('Gagal memperbarui biaya tambahan.');
-    }
-  };
-
-  // ── derived data ─────────────────────────────────────────────────────────
-
-  const totalProjects = clientProjects.length;
-
-  // ── avatar initials ───────────────────────────────────────────────────────
-
-  const initials = client.name
-    .split(/[\s&]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(w => w[0]?.toUpperCase() ?? '')
-    .join('');
-
-  // ── tab config ────────────────────────────────────────────────────────────
-
-  const tabs: { key: 'events' | 'payments' | 'invoice'; label: string; icon: React.ReactNode }[] = [
-    { key: 'events', label: `Acara Pernikahan (${totalProjects})`, icon: <FolderKanbanIcon className="w-4 h-4" /> },
-    { key: 'payments', label: 'Pembayaran & Transaksi', icon: <HistoryIcon className="w-4 h-4" /> },
-    { key: 'invoice', label: `Invoice (${totalProjects})`, icon: <FileTextIcon className="w-4 h-4" /> },
-  ];
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────────────────────────────────
-
-  return (
-    <div className="flex flex-col h-full -mt-1">
-
-      {/* ── HERO HEADER ─────────────────────────────────────────────────── */}
-      <div
-        className="relative rounded-2xl overflow-hidden mb-3 sm:mb-5 shadow-lg shadow-blue-500/20 bg-cover bg-center"
-        style={profile.publicPageConfig?.backgroundImages?.clientDetail ? { backgroundImage: `url(${profile.publicPageConfig.backgroundImages.clientDetail})` } : undefined}
-      >
-        {/* Dark overlay to ensure text readability */}
-        <div className="absolute inset-0 bg-black/50 pointer-events-none" />
-
-        {/* decorative rings */}
-        <div className="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
-        <div className="absolute -bottom-6 -left-6 w-28 h-28 rounded-full bg-white/5 pointer-events-none" />
-
-        <div className="relative flex flex-col items-center gap-2.5 p-2.5 sm:flex-row sm:items-center sm:gap-5 sm:p-6">
-          {/* Avatar */}
-          <div className="w-16 h-16 sm:w-48 sm:h-48 rounded-xl sm:rounded-2xl overflow-hidden bg-white/20 backdrop-blur-sm flex items-center justify-center flex-shrink-0 shadow-inner border border-white/30">
-            {client.avatarUrl ? (
-              <img src={client.avatarUrl} alt={`${client.name} avatar`} className="w-full h-full object-cover"  loading="lazy" decoding="async" />
-            ) : (
-              <span className="text-white font-black text-base sm:text-2xl tracking-tight select-none">{initials}</span>
-            )}
-          </div>
-
-          {/* Name + meta */}
-          <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-2 sm:gap-3 text-center sm:items-start sm:text-left">
-            <div className="w-full">
-              <p className="text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/80 mb-0.5">Detail Pengantin</p>
-              <h2 className="text-sm sm:text-2xl font-black text-white leading-tight break-words">{client.name}</h2>
-              <div className="mt-1 flex flex-wrap justify-center gap-1.5 sm:justify-start sm:gap-2">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white/15 text-white text-[9px] sm:text-[10px] font-semibold border border-white/20">
-                  Terdaftar {new Date(client.since).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </span>
-                {totalProjects > 0 && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white/15 text-white text-[9px] sm:text-[10px] font-semibold border border-white/20">
-                    {totalProjects} Acara
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex gap-1.5 sm:gap-2 flex-shrink-0">
-              <button
-                onClick={() => onEditClient(client)}
-                className="h-7 sm:h-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[9px] sm:text-xs font-semibold whitespace-nowrap transition-all active:scale-90"
-                title="Edit Pengantin"
-              >
-                <PencilIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Edit Pengantin</span>
-              </button>
-              <button
-                onClick={() => onSharePortal(client)}
-                className="h-7 sm:h-9 px-2 inline-flex items-center justify-center gap-1.5 rounded-lg sm:rounded-xl solid-green border border-green-700 text-white text-[9px] sm:text-xs font-semibold whitespace-nowrap transition-all active:scale-90"
-                title="Bagikan Portal"
-              >
-                <Share2Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                <span>Bagikan Portal</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {/* ── TAB BAR ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-1.5 p-1 bg-brand-bg rounded-xl border border-brand-border mb-4">
-        {tabs.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 inline-flex items-center justify-center py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 ${activeTab === tab.key
-                ? 'bg-brand-surface text-brand-accent shadow-sm border border-brand-border'
-                : 'text-brand-text-secondary hover:text-brand-text-primary'
-              }`}
-          >
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* ── SCROLLABLE CONTENT ──────────────────────────────────────────── */}
-      <div className="pb-4">
-
-        {activeTab === 'events' && (
-          <Suspense fallback={<div className="py-8 text-center text-sm text-brand-text-secondary">Memuat pengelolaan acara...</div>}>
-            <ProjectManagement
-              projects={clientProjects}
-              setProjects={setProjects}
-              clients={[client]}
-              packages={packages}
-              paymentInvoiceProjects={projects}
-              transactions={transactions}
-              setTransactions={setTransactions}
-              initialAction={null}
-              setInitialAction={() => undefined}
-              profile={profile}
-              showNotification={showNotification}
-              cards={cards}
-              setCards={setCards}
-              pockets={pockets}
-              setPockets={setPockets}
-              totals={{
-                projects: clientProjects.length,
-                activeProjects: clientProjects.filter(project => !/selesai|dibatalkan/i.test(project.status)).length,
-                clients: 1,
-                activeClients: 1,
-                leads: 0,
-                discussionLeads: 0,
-                followUpLeads: 0,
-                transactions: clientTransactions.length,
-                revenue: 0,
-                expense: 0,
-              }}
-              handleNavigation={handleNavigation}
-              embeddedForClient
+    return (
+        <div className="flex flex-col h-full -mt-1">
+            <ClientDetailHeroHeader
+                client={client}
+                profile={profile}
+                onEditClient={onEditClient}
+                onSharePortal={onSharePortal}
             />
-          </Suspense>
-        )}
 
-        {activeTab === 'invoice' && (
-          <div className="space-y-4 animate-fade-in">
-            {clientProjects.length === 0 && <p className="rounded-xl border border-brand-border bg-brand-surface py-10 text-center text-sm text-brand-text-secondary">Belum ada invoice untuk pengantin ini.</p>}
-            {clientProjects.map((p, projectIndex) => {
-              const pkg = packages.find(item => item.id === p.packageId || (p.packageName && item.name.trim().toLowerCase() === p.packageName.trim().toLowerCase())) || null;
-              const durationOption = pkg?.durationOptions?.find(option => option.label === p.durationSelection);
-              const teamComposition = durationOption?.photographers || pkg?.photographers;
-              const packageDescriptionItems = [...(pkg?.digitalItems || [])];
-              if (teamComposition?.trim()) packageDescriptionItems.unshift(`Jumlah Tim: ${teamComposition}`);
-              const selectedAddOns = (p.addOns || []).filter(item => item && (item.name || item.id));
-              const selectedPackageIds = new Set(packages.map(item => item.id));
-              const additionalPackages = p.additionalPackages?.length
-                ? p.additionalPackages
-                : selectedAddOns.filter(item => item.id && selectedPackageIds.has(item.id) && item.id !== p.packageId);
-              const additionalPackageIds = new Set(additionalPackages.map(item => item.id));
-              const regularAddOns = selectedAddOns.filter(item => (!item.id || !selectedPackageIds.has(item.id)) && !additionalPackageIds.has(item.id));
-              const packagePrice = p.totalCost + (Number(p.discountAmount) || 0)
-                - (p.customCosts?.reduce((sum, item) => sum + Number(item.amount || 0), 0) || 0)
-                - regularAddOns.reduce((sum, item) => sum + Number(item.price || 0), 0)
-                - additionalPackages.reduce((sum, item) => sum + Number(item.price || 0), 0)
-                - Number(p.transportCost || 0);
-              const totalPaid = clientPaidByProject.get(p.id) ?? 0;
-              const remainingBalance = p.totalCost - totalPaid;
-              const eventDateLabel = p.date ? new Date(p.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Tanggal belum ditentukan';
+            <div className="flex gap-1.5 p-1 bg-brand-bg rounded-xl border border-brand-border mb-4">
+                {tabs.map(tab => (
+                    <button
+                        key={tab.key}
+                        onClick={() => detail.setActiveTab(tab.key)}
+                        className={`flex-1 inline-flex items-center justify-center py-2 px-3 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                            detail.activeTab === tab.key
+                                ? 'bg-brand-surface text-brand-accent shadow-sm border border-brand-border'
+                                : 'text-brand-text-secondary hover:text-brand-text-primary'
+                        }`}
+                    >
+                        <span>{tab.label}</span>
+                    </button>
+                ))}
+            </div>
 
-              return (
-                <article key={p.id} className="overflow-hidden rounded-2xl border border-brand-border bg-brand-surface shadow-sm">
-                  <header className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border bg-brand-bg/60 px-4 py-3">
-                    <div className="min-w-0"><h4 className="truncate text-sm font-bold text-brand-text-primary">{p.projectName}</h4><p className="text-[10px] text-brand-text-secondary">PRJ-{p.id.slice(-6).toUpperCase()} · {eventDateLabel}</p></div>
-                    <span className="rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-bold text-white">Invoice #{projectIndex + 1}</span>
-                  </header>
-                  <div className="space-y-3 p-3 sm:p-5">
-                    <details open={openCostDetails[p.id] ?? true} onToggle={event => { const isOpen = event.currentTarget.open; setOpenCostDetails(current => current[p.id] === isOpen ? current : { ...current, [p.id]: isOpen }); }} className="overflow-hidden rounded-xl border border-brand-border bg-white">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-blue-600 px-4 py-3 text-xs font-bold text-white [&::-webkit-details-marker]:hidden">
-                        <span>Rincian biaya</span><span className="flex items-center gap-2">{formatCurrency(p.totalCost)}<ChevronDown className="h-4 w-4" /></span>
-                      </summary>
-                      <div className="space-y-2.5 border-t border-brand-border px-4 py-3 text-xs">
-                        <div>
-                          <div className="flex items-center justify-between gap-3"><span className="font-medium text-brand-text-secondary">Paket utama {p.packageName || pkg?.name ? <strong className="text-brand-text-primary">({p.packageName || pkg?.name})</strong> : null}</span><strong className="shrink-0 text-brand-text-primary">{formatCurrency(packagePrice)}</strong></div>
-                          {p.durationSelection && <p className="mt-1 pl-2 text-[11px] italic text-brand-accent">{p.durationSelection}</p>}
-                          {packageDescriptionItems.length > 0 && <ul className="mt-1.5 space-y-0.5 border-l-2 border-brand-accent pl-2.5">{packageDescriptionItems.map((item, index) => <li key={index} className="text-[10px] text-brand-text-secondary">· {item}</li>)}</ul>}
-                        </div>
-                        {additionalPackages.map((item, index) => {
-                          const additionalPackage = packages.find(candidate => candidate.id === item.id);
-                          const deliverables = [...(additionalPackage?.digitalItems || []), ...(additionalPackage?.physicalItems || []).map(physical => physical.name)].filter(Boolean);
-                          return <div key={item.id || index} className="group/addpkg relative pr-6"><div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Paket tambahan · {item.name || additionalPackage?.name}</span><strong className="shrink-0">{formatCurrency(Number(item.price || 0))}</strong></div><button type="button" onClick={event => { event.preventDefault(); handleDeleteAdditionalPackage(p.id, index); }} className="absolute right-0 top-0 rounded p-0.5 text-red-600 opacity-0 transition-opacity group-hover/addpkg:opacity-100" title="Hapus paket tambahan"><Trash2Icon className="h-3.5 w-3.5" /></button>{deliverables.map((deliverable, deliverableIndex) => <p key={deliverableIndex} className="pl-2 text-[10px] text-brand-text-secondary">· {deliverable}</p>)}</div>;
-                        })}
-                        {regularAddOns.map((item, index) => <div key={item.id || item.name || index} className="flex justify-between gap-3"><span className="text-brand-text-secondary">+ {item.name} (Add-on)</span><strong className="shrink-0">{formatCurrency(Number(item.price || 0))}</strong></div>)}
-                        {Number(p.transportCost) > 0 && <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">+ Biaya transport</span><strong>{formatCurrency(Number(p.transportCost))}</strong></div>}
-                        {(p.customCosts || []).map(charge => {
-                          const editing = editingChargeId === charge.id;
-                          return <div key={charge.id} className="border-t border-brand-border pt-2">
-                            {editing ? <div className="flex flex-col gap-2 sm:flex-row">
-                              <input type="text" value={editChargeData.name} onChange={event => setEditChargeData(current => ({ ...current, name: event.target.value }))} className="min-w-0 flex-1 rounded-lg border border-brand-border bg-white p-2 text-xs" placeholder="Nama biaya" />
-                              <RupiahInput value={editChargeData.amount} onChange={value => setEditChargeData(current => ({ ...current, amount: value }))} className="w-full rounded-lg border border-brand-border bg-white p-2 text-xs sm:w-32" placeholder="0" />
-                              <div className="flex gap-1"><button type="button" onClick={() => handleSaveEditCharge(p.id)} className="rounded-lg bg-emerald-700 p-2 text-white" title="Simpan"><CheckIcon className="h-3.5 w-3.5" /></button><button type="button" onClick={() => setEditingChargeId(null)} className="rounded-lg bg-red-700 p-2 text-white" title="Batal"><XIcon className="h-3.5 w-3.5" /></button></div>
-                            </div> : <div className="flex items-center justify-between gap-3"><span className="min-w-0 text-brand-text-secondary">{charge.description}</span><div className="flex shrink-0 items-center gap-2"><strong>{Number(charge.amount) === 0 ? 'Rp 0' : formatCurrency(charge.amount)}</strong><button type="button" onClick={() => handleStartEditCharge(charge)} className="text-blue-700" title="Edit biaya"><PencilIcon className="h-3.5 w-3.5" /></button><button type="button" onClick={() => handleDeleteCharge(p.id, charge.id)} className="text-red-700" title="Hapus biaya"><Trash2Icon className="h-3.5 w-3.5" /></button></div></div>}
-                          </div>;
-                        })}
-                        {Number(p.discountAmount) > 0 && <div className="flex justify-between gap-3 border-t border-brand-border pt-2 text-red-600"><span>Diskon</span><strong>−{formatCurrency(Number(p.discountAmount))}</strong></div>}
-                      </div>
-                    </details>
-                    <div className="grid grid-cols-3 gap-2"><FinancePill label="Total" value={formatCurrency(p.totalCost)} color="neutral" /><FinancePill label="Terbayar" value={formatCurrency(totalPaid)} color="green" /><FinancePill label="Sisa" value={formatCurrency(remainingBalance)} color={remainingBalance > 0 ? 'red' : 'green'} /></div>
-                    <div className="client-detail-action-group flex flex-wrap items-center justify-end gap-2">
-                      {p.dpProofUrl && <a href={p.dpProofUrl} target="_blank" rel="noopener noreferrer" className="button-secondary inline-flex items-center gap-1.5 !px-3 !py-2 text-xs"><CreditCardIcon className="h-4 w-4" />Bukti DP</a>}
-                      <button type="button" onClick={() => onViewInvoice(p)} className="button-primary inline-flex items-center gap-1.5 !px-3 !py-2 text-xs"><FileTextIcon className="h-4 w-4" />Invoice PDF</button>
-                      <button type="button" onClick={() => { if (window.confirm(`Hapus acara “${p.projectName}”? Data acara ini akan dihapus dan tindakan ini tidak dapat dibatalkan.`)) onDeleteProject(p.id); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-red-300 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50"><Trash2Icon className="h-4 w-4" />Hapus Acara</button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ════════════════════════════════════════════════════════════════
-            TAB: PAYMENTS
-        ════════════════════════════════════════════════════════════════ */}
-        {activeTab === 'payments' && (
-          <div className="space-y-5 animate-fade-in">
-            {clientProjects.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <p className="text-sm font-semibold text-brand-text-light">Belum ada acara pernikahan</p>
-                <p className="text-xs text-brand-text-secondary mt-1">Tambahkan acara pernikahan untuk pengantin ini.</p>
-              </div>
-            )}
-
-
-            {clientProjects.map((p, projectIndex) => {
-              const transactionsForProject = clientTransactions.filter(t => t.projectId === p.id);
-              const clientPaymentTransactions = transactionsForProject.filter(t => t.type === TransactionType.INCOME);
-              const eventExpenseTransactions = transactionsForProject.filter(t =>
-                t.type === TransactionType.EXPENSE,
-              );
-              const totalClientIncome = clientPaymentTransactions.reduce((sum, transaction) => sum + transaction.amount, 0);
-              const totalEventExpenses = eventExpenseTransactions.reduce((sum, transaction) => sum + transaction.amount, 0);
-              const netProfit = (Number(p.totalCost) || 0) - totalEventExpenses;
-              const projectLedgerRows = [
-                ...clientPaymentTransactions.map(transaction => ({
-                  id: `income-${transaction.id}`,
-                  date: transaction.date,
-                  direction: 'Masuk' as const,
-                  title: transaction.description || 'Pembayaran klien',
-                  category: transaction.category || 'Pembayaran Klien',
-                  amount: transaction.amount,
-                  receiptTransaction: transaction,
-                  settled: true,
-                })),
-                ...eventExpenseTransactions.map(transaction => ({
-                  id: `expense-${transaction.id}`,
-                  date: transaction.date,
-                  direction: 'Keluar' as const,
-                  title: transaction.description || 'Biaya acara',
-                  category: transaction.category || 'Biaya Acara',
-                  amount: transaction.amount,
-                  receiptTransaction: transaction,
-                  settled: true,
-                })),
-              ];
-              const sortLedgerRows = (rows: typeof projectLedgerRows) =>
-                [...rows].sort((left, right) => {
-                  const categoryCompare = (left.category || '').localeCompare(right.category || '');
-                  if (categoryCompare !== 0) return categoryCompare;
-                  return new Date(left.date).getTime() - new Date(right.date).getTime();
-                });
-              const ledgerGroups: {
-                key: string;
-                direction: 'Masuk' | 'Keluar';
-                category: string;
-                rows: typeof projectLedgerRows;
-              }[] = [];
-              [
-                ...sortLedgerRows(projectLedgerRows.filter(row => row.direction === 'Masuk')),
-                ...sortLedgerRows(projectLedgerRows.filter(row => row.direction === 'Keluar')),
-              ].forEach(row => {
-                const key = `${row.direction}::${row.category}`;
-                const lastGroup = ledgerGroups[ledgerGroups.length - 1];
-                if (lastGroup && lastGroup.key === key) {
-                  lastGroup.rows.push(row);
-                } else {
-                  ledgerGroups.push({ key, direction: row.direction, category: row.category, rows: [row] });
-                }
-              });
-              const remainingBalance = p.totalCost - p.amountPaid;
-              const eventDateLabel = p.date
-                ? new Date(p.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-                : '';
-              const projectNameWithoutPrefix = (p.projectName || '').replace(/^Acara Pernikahan\s+/i, '').trim();
-              const displayProjectName = eventDateLabel && projectNameWithoutPrefix.endsWith(eventDateLabel)
-                ? projectNameWithoutPrefix.slice(0, -eventDateLabel.length).replace(/[\s,–—-]+$/, '').trim()
-                : projectNameWithoutPrefix;
-              return (
-                <div key={p.id} className="relative">
-                  {/* Project number connector line (skip last) */}
-                  {projectIndex < clientProjects.length - 1 && (
-                    <div className="absolute left-5 top-full w-px h-8 bg-gradient-to-b from-brand-border to-transparent" />
-                  )}
-
-                  {/* ── PROJECT HEADER ───────────────────────────────── */}
-                  <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center flex-shrink-0 shadow-sm shadow-blue-200 mt-0.5">
-                        <span className="text-white font-black text-xs">#{projectIndex + 1}</span>
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="max-w-full truncate text-sm font-bold text-brand-text-light leading-tight" title={displayProjectName || p.projectName}>
-                          {displayProjectName || p.projectName}
-                        </h4>
-                        <p className="text-[10px] text-brand-text-secondary mt-0.5">
-                          PRJ-{p.id.slice(-6).toUpperCase()} &nbsp;•&nbsp;
-                          {eventDateLabel || 'Belum ditentukan'}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-shrink-0 sm:items-end">
-                      <div className="flex w-full min-w-0 flex-wrap gap-1 sm:w-auto sm:flex-nowrap sm:justify-end">
-                        {remainingBalance > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => setTransactionFormOpen(prev => ({
-                              ...prev,
-                              [p.id]: prev[p.id] === 'payment' ? null : 'payment',
-                            }))}
-                            className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-700 px-1 py-1 text-center text-[9px] font-bold leading-tight text-white transition-colors hover:bg-emerald-800 sm:flex-none sm:px-2.5 sm:text-[11px]"
-                            aria-expanded={transactionFormOpen[p.id] === 'payment'}
-                            aria-label="Catat pembayaran klien"
-                            title="Catat pembayaran klien"
-                          >
-                            <Plus className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
-                            <span className="sm:hidden">{transactionFormOpen[p.id] === 'payment' ? 'Tutup' : 'Bayar'}</span>
-                            <span className="hidden sm:inline">{transactionFormOpen[p.id] === 'payment' ? 'Tutup' : 'Pembayaran'}</span>
-                          </button>
-                        ) : (
-                          <span className="inline-flex min-h-9 min-w-0 w-full basis-full items-center justify-center rounded-lg bg-emerald-50 px-2 py-1.5 text-center text-[10px] font-bold leading-tight text-emerald-700 sm:w-auto sm:basis-auto sm:px-2.5">
-                            Pembayaran lunas
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setTransactionFormOpen(prev => ({
-                            ...prev,
-                            [p.id]: prev[p.id] === 'charges' ? null : 'charges',
-                          }))}
-                            className="inline-flex min-h-9 min-w-0 flex-1 whitespace-nowrap items-center justify-center gap-1 rounded-lg border border-blue-700 bg-blue-600 px-1 py-1 text-center text-[9px] font-bold leading-tight text-white transition-colors hover:bg-blue-700 sm:flex-none sm:px-2.5 sm:text-[11px]"
-                          aria-expanded={transactionFormOpen[p.id] === 'charges'}
-                          aria-label="Tambah biaya atau paket ke tagihan"
-                          title="Tambah biaya atau paket ke tagihan klien"
-                        >
-                          <Plus className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
-                            <span className="sm:hidden">{transactionFormOpen[p.id] === 'charges' ? 'Tutup' : 'Tagihan'}</span>
-                            <span className="hidden sm:inline">{transactionFormOpen[p.id] === 'charges' ? 'Tutup' : 'Tambah tagihan'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const shouldOpen = transactionFormOpen[p.id] !== 'expense';
-                            setTransactionFormOpen(prev => ({ ...prev, [p.id]: shouldOpen ? 'expense' : null }));
-                            if (shouldOpen) {
-                              setNewExpense(prev => prev[p.id] ? prev : ({
-                                ...prev,
-                                [p.id]: {
-                                  date: new Date().toISOString().slice(0, 10),
-                                  description: '',
-                                  amount: '',
-                                  category: profile.expenseCategories[0] || 'Biaya Acara',
-                                  sourceId: '',
-                                },
-                              }));
-                            }
-                          }}
-                          className="inline-flex min-h-9 min-w-0 flex-1 whitespace-nowrap items-center justify-center gap-1 rounded-lg border border-red-700 bg-red-600 px-1 py-1 text-center text-[9px] font-bold leading-tight text-white transition-colors hover:bg-red-700 sm:flex-none sm:px-2.5 sm:text-[11px]"
-                          aria-expanded={transactionFormOpen[p.id] === 'expense'}
-                          aria-label="Catat pengeluaran acara"
-                          title="Catat pengeluaran acara"
-                        >
-                          <TrendingDownIcon className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
-                          <span className="sm:hidden">{transactionFormOpen[p.id] === 'expense' ? 'Tutup' : 'Biaya'}</span>
-                          <span className="hidden sm:inline">{transactionFormOpen[p.id] === 'expense' ? 'Tutup' : 'Pengeluaran'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ══════════════════════════════════════════════════════
-                      INPUT SECTION — CATAT PEMBAYARAN & BIAYA TAMBAHAN
-                      (ditampilkan di atas detail acara agar mudah diakses)
-                  ══════════════════════════════════════════════════════ */}
-                  {transactionFormOpen[p.id] && <div className="mb-4 bg-white rounded-xl border border-gray-300 shadow-sm overflow-hidden p-4 space-y-6">
-
-                    {/* ── CATAT PEMBAYARAN MASUK (PELUNASAN / DP) ──────── */}
-                    {transactionFormOpen[p.id] === 'payment' && <>
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm font-bold text-gray-950">Catat Pembayaran Masuk</h4>
-                        <span className="text-xs font-semibold bg-gray-100 text-gray-800 px-2.5 py-1 rounded-md border border-gray-200">Sisa Pembayaran: {formatCurrency(remainingBalance)}</span>
-                      </div>
-                      
-                      {remainingBalance > 0 && (
-                        <div className="mb-2 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleNewPaymentChange(p.id, 'amount', String(remainingBalance))}
-                            className="text-[10px] font-bold text-gray-700 underline underline-offset-2 hover:text-gray-950"
-                            title="Isi otomatis dengan seluruh sisa pembayaran"
-                          >
-                            Isi otomatis sisa pembayaran
-                          </button>
-                        </div>
-                      )}
-                      {remainingBalance <= 0 ? (
-                        <div className="px-4 py-3 flex items-center gap-2 bg-gray-50 rounded-lg text-gray-800 border border-gray-200">
-                          <CheckIcon className="w-4 h-4 text-emerald-600" />
-                          <span className="text-xs font-semibold">Semua pembayaran telah lunas — tidak ada sisa pembayaran.</span>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                          <div className="sm:col-span-6 space-y-1.5">
-                            <label htmlFor={`amount-${p.id}`} className="text-xs font-semibold text-brand-text-light flex items-center justify-between">
-                              <span>Jumlah Pembayaran (Rp)</span>
-                              <span className="text-[10px] font-normal text-brand-text-secondary">Maks: {formatCurrency(remainingBalance)}</span>
-                            </label>
-                            <RupiahInput
-                              id={`amount-${p.id}`}
-                              value={newPayments[p.id]?.amount || ''}
-                              onChange={(raw) => handleNewPaymentChange(p.id, 'amount', raw)}
-                              max={remainingBalance}
-                              className="w-full h-[42px] px-3.5 text-xs font-semibold bg-white border border-gray-300 rounded-xl text-gray-950 focus:outline-none focus:border-gray-600 focus:ring-1 focus:ring-gray-400"
-                              placeholder="Masukkan nominal bayar..."
-                            />
-                          </div>
-                          <div className="sm:col-span-4 space-y-1.5">
-                            <label htmlFor={`dest-${p.id}`} className="text-xs font-semibold text-brand-text-light">
-                              Tujuan Rekening / Kas
-                            </label>
-                            <select
-                              id={`dest-${p.id}`}
-                              value={newPayments[p.id]?.destinationCardId || ''}
-                              onChange={e => handleNewPaymentChange(p.id, 'destinationCardId', e.target.value)}
-                              className="w-full h-[42px] px-3 text-xs font-medium bg-white border border-gray-300 rounded-xl text-gray-950 focus:outline-none focus:border-gray-600 focus:ring-1 focus:ring-gray-400 cursor-pointer"
-                            >
-                              <option value="">Pilih Tujuan Rekening / Kas...</option>
-                              {cards.map(c => (
-                                <option key={c.id} value={c.id}>
-                                  {c.bankName} {c.lastFourDigits !== 'CASH' ? `**** ${c.lastFourDigits}` : '(Tunai)'}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="sm:col-span-10 space-y-1.5">
-                            <label htmlFor={`payment-proof-${p.id}`} className="text-xs font-semibold text-brand-text-light">Bukti Transfer (Opsional)</label>
-                            <input
-                              id={`payment-proof-${p.id}`}
-                              type="file"
-                              accept="image/*"
-                              onChange={event => setPaymentProofFiles(prev => ({ ...prev, [p.id]: event.target.files?.[0] || null }))}
-                              className="w-full h-[42px] px-3 py-2 text-xs bg-white border border-gray-300 rounded-xl text-gray-700 file:mr-3 file:border-0 file:bg-gray-100 file:px-2 file:py-1 file:text-xs file:font-semibold"
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleNewPaymentSubmit(p.id)}
-                              disabled={savingPaymentProjectId === p.id}
-                              className="w-full h-[42px] bg-gray-950 hover:bg-gray-800 text-white !py-0 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95"
-                            >
-                              <CheckIcon className="w-3.5 h-3.5" />
-                              {savingPaymentProjectId === p.id ? 'Mengunggah...' : 'Catat'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    </>}
-
-                    {transactionFormOpen[p.id] === 'expense' && (
-                      <form
-                        onSubmit={event => {
-                          event.preventDefault();
-                          void handleNewExpenseSubmit(p.id);
-                        }}
-                        className="space-y-3"
-                      >
-                        <div>
-                          <h4 className="text-sm font-bold text-gray-950">Catat Pengeluaran Acara</h4>
-                          <p className="mt-0.5 text-xs text-gray-600">Transaksi ini masuk ke laporan pengeluaran dan tidak mengubah tagihan klien.</p>
-                        </div>
-                        <div>
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <label htmlFor={`expense-template-${p.id}`} className="text-xs font-semibold text-brand-text-light">
-                              Template Pengeluaran
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => setShowManageExpenseTemplates(true)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-700 transition-all hover:bg-gray-100 hover:text-gray-950 active:scale-95"
-                              title="Kelola template pengeluaran / biaya yang sering dipakai"
-                            >
-                              <Settings className="h-3.5 w-3.5" />
-                              <span>Kelola Template</span>
-                            </button>
-                          </div>
-                          <select
-                            id={`expense-template-${p.id}`}
-                            defaultValue=""
-                            onChange={event => {
-                              const val = event.target.value;
-                              if (val) handleApplyExpenseTemplate(p.id, val);
-                              event.target.value = '';
+            <div className="pb-4">
+                {detail.activeTab === 'events' && (
+                    <Suspense fallback={<div className="py-8 text-center text-sm text-brand-text-secondary">Memuat pengelolaan acara...</div>}>
+                        <ProjectManagement
+                            projects={detail.clientProjects}
+                            setProjects={setProjects}
+                            clients={[client]}
+                            packages={packages}
+                            paymentInvoiceProjects={detail.clientProjects}
+                            transactions={detail.clientTransactions}
+                            setTransactions={setTransactions}
+                            initialAction={null}
+                            setInitialAction={() => undefined}
+                            profile={profile}
+                            showNotification={showNotification}
+                            cards={cards}
+                            setCards={setCards}
+                            pockets={pockets}
+                            setPockets={setPockets}
+                            totals={{
+                                projects: detail.clientProjects.length,
+                                activeProjects: detail.clientProjects.filter(project => !/selesai|dibatalkan/i.test(project.status)).length,
+                                clients: 1,
+                                activeClients: 1,
+                                leads: 0,
+                                discussionLeads: 0,
+                                followUpLeads: 0,
+                                transactions: detail.clientTransactions.length,
+                                revenue: 0,
+                                expense: 0,
                             }}
-                            className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-medium text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent cursor-pointer"
-                          >
-                            <option value="">Pilih dari Template Pengeluaran (opsional)...</option>
-                            {expenseTemplateCategories.map(([category, items]) => (
-                              <optgroup key={category} label={category}>
-                                {items.map(t => (
-                                  <option key={t.id} value={t.id}>
-                                    {t.name}{t.defaultAmount > 0 ? ` — ${formatCurrency(t.defaultAmount)}` : ''}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <label className="space-y-1 text-xs font-semibold text-brand-text-light">
-                            Tanggal
-                            <input
-                              type="date"
-                              required
-                              value={newExpense[p.id]?.date || ''}
-                              onChange={event => handleNewExpenseChange(p.id, 'date', event.target.value)}
-                              className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-medium text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                            />
-                          </label>
-                          <label className="space-y-1 text-xs font-semibold text-brand-text-light">
-                            Jumlah (Rp)
-                            <RupiahInput
-                              value={newExpense[p.id]?.amount || ''}
-                              onChange={value => handleNewExpenseChange(p.id, 'amount', value)}
-                              className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                              placeholder="0"
-                            />
-                          </label>
-                        </div>
-                        <label className="block space-y-1 text-xs font-semibold text-brand-text-light">
-                          Deskripsi
-                          <input
-                            type="text"
-                            required
-                            value={newExpense[p.id]?.description || ''}
-                            onChange={event => handleNewExpenseChange(p.id, 'description', event.target.value)}
-                            className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-medium text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                            placeholder="Contoh: Transportasi kru"
-                          />
-                        </label>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <label className="space-y-1 text-xs font-semibold text-brand-text-light">
-                            Kategori
-                            <select
-                              required
-                              value={newExpense[p.id]?.category || ''}
-                              onChange={event => handleNewExpenseChange(p.id, 'category', event.target.value)}
-                              className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-medium text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                            >
-                              {(profile.expenseCategories.length ? profile.expenseCategories : ['Biaya Acara']).map(category => (
-                                <option key={category} value={category}>{category}</option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="space-y-1 text-xs font-semibold text-brand-text-light">
-                            Sumber dana
-                            <select
-                              required
-                              value={newExpense[p.id]?.sourceId || ''}
-                              onChange={event => handleNewExpenseChange(p.id, 'sourceId', event.target.value)}
-                              className="h-[42px] w-full rounded-xl border border-gray-300 bg-white px-3 text-xs font-medium text-gray-950 focus:border-brand-accent focus:outline-none focus:ring-1 focus:ring-brand-accent"
-                            >
-                              <option value="">Pilih sumber dana...</option>
-                              <optgroup label="Kartu / Kas">
-                                {cards.map(card => (
-                                  <option key={card.id} value={`card-${card.id}`}>
-                                    {card.cardHolderName} · {card.bankName} {card.cardType !== CardType.TUNAI ? `**** ${card.lastFourDigits}` : '(Tunai)'} · {formatCurrency(card.balance)}
-                                  </option>
-                                ))}
-                              </optgroup>
-                              <optgroup label="Kantong">
-                                {pockets.map(pocket => (
-                                  <option key={pocket.id} value={`pocket-${pocket.id}`}>
-                                    {pocket.name} · {formatCurrency(pocket.amount)}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            </select>
-                          </label>
-                        </div>
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setTransactionFormOpen(prev => ({ ...prev, [p.id]: null }))}
-                            className="min-h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                          >
-                            Batal
-                          </button>
-                          <button
-                            type="submit"
-                            disabled={savingExpenseProjectId === p.id}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white hover:bg-red-800 disabled:cursor-wait disabled:opacity-60"
-                          >
-                            <TrendingDownIcon className="h-3.5 w-3.5" />
-                            {savingExpenseProjectId === p.id ? 'Menyimpan...' : 'Simpan Pengeluaran'}
-                          </button>
-                        </div>
-                      </form>
-                    )}
+                            handleNavigation={handleNavigation}
+                            embeddedForClient
+                        />
+                    </Suspense>
+                )}
 
-                    {/* ── INPUT BIAYA TAMBAHAN / BONUS ─────────────────── */}
-                    {transactionFormOpen[p.id] === 'charges' && <>
-                    <div>
-                      <div className="flex justify-between items-center mb-3">
-                        <h4 className="text-sm font-bold text-gray-950">Tambah Biaya Tambahan / Package</h4>
-                        <button
-                          type="button"
-                          onClick={() => setShowManageTemplates(true)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 hover:text-gray-950 bg-white hover:bg-gray-100 border border-gray-300 px-2.5 py-1.5 rounded-xl transition-all active:scale-95"
-                          title="Kelola template biaya tambahan & bonus otomatis"
-                        >
-                          <Settings className="w-3.5 h-3.5" />
-                          <span>Kelola Template</span>
-                        </button>
-                      </div>
+                {detail.activeTab === 'invoice' && (
+                    <ClientDetailInvoiceTab
+                        clientProjects={detail.clientProjects}
+                        packages={packages}
+                        clientPaidByProject={detail.clientPaidByProject}
+                        openCostDetails={detail.openCostDetails}
+                        setOpenCostDetails={detail.setOpenCostDetails}
+                        editingChargeId={detail.editingChargeId}
+                        setEditingChargeId={detail.setEditingChargeId}
+                        editChargeData={detail.editChargeData}
+                        setEditChargeData={detail.setEditChargeData}
+                        onStartEditCharge={detail.handleStartEditCharge}
+                        onSaveEditCharge={detail.handleSaveEditCharge}
+                        onDeleteCharge={detail.handleDeleteCharge}
+                        onDeleteAdditionalPackage={detail.handleDeleteAdditionalPackage}
+                        onViewInvoice={onViewInvoice}
+                        onDeleteProject={onDeleteProject}
+                    />
+                )}
 
-                      <div className="space-y-4">
-                        {/* Package Tambahan quick-pick */}
-                        <div>
-                          <h5 className="text-xs font-bold text-gray-950 mb-1.5">Pilih Package Tambahan</h5>
-                          <div className="flex gap-2">
-                            <select
-                              id={`charge-package-${p.id}`}
-                              value={selectedAddPkg[p.id] || ''}
-                              onChange={e => {
-                                const val = e.target.value;
-                                setSelectedAddPkg(prev => ({ ...prev, [p.id]: val }));
-                              }}
-                              className="flex-1 h-[42px] px-3 text-xs font-medium bg-white border border-gray-300 rounded-lg text-gray-950 focus:outline-none focus:border-gray-600 focus:ring-1 focus:ring-gray-400 cursor-pointer"
-                            >
-                              <option value="">Pilih Package Tambahan...</option>
-                              {packagesByRegion.map(([region, items]) => (
-                                <optgroup key={region} label={region}>
-                                  {items.map(pkgItem => (
-                                    <option key={pkgItem.id} value={pkgItem.id}>
-                                      {pkgItem.name} — {formatCurrency(pkgItem.price)}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const val = selectedAddPkg[p.id];
-                                if (!val) return;
-                                handleAddAdditionalPackage(p.id, val);
-                                setSelectedAddPkg(prev => ({ ...prev, [p.id]: '' }));
-                              }}
-                              disabled={!selectedAddPkg[p.id]}
-                              className="h-[42px] px-4 bg-gray-950 hover:bg-gray-800 disabled:bg-gray-300 disabled:text-gray-500 text-white flex items-center justify-center gap-1.5 text-xs font-bold rounded-lg shadow-sm transition-all active:scale-95 whitespace-nowrap"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              Pilih
-                            </button>
-                          </div>
-                        </div>
+                {detail.activeTab === 'payments' && (
+                    <ClientDetailPaymentsTab
+                        clientProjects={detail.clientProjects}
+                        clientTransactions={detail.clientTransactions}
+                        clientPaidByProject={detail.clientPaidByProject}
+                        profile={profile}
+                        cards={cards}
+                        pockets={pockets}
+                        packagesByRegion={detail.packagesByRegion}
+                        templates={detail.templates}
+                        templateCategories={detail.templateCategories}
+                        expenseTemplateCategories={detail.expenseTemplateCategories}
+                        transactionFormOpen={detail.transactionFormOpen}
+                        setTransactionFormOpen={detail.setTransactionFormOpen}
+                        newPayments={detail.newPayments}
+                        savingPaymentProjectId={detail.savingPaymentProjectId}
+                        onPaymentChange={detail.handleNewPaymentChange}
+                        onPaymentProofChange={(projectId, file) => detail.setPaymentProofFiles(prev => ({ ...prev, [projectId]: file }))}
+                        onSubmitPayment={detail.handleNewPaymentSubmit}
+                        newExpense={detail.newExpense}
+                        setNewExpense={detail.setNewExpense}
+                        savingExpenseProjectId={detail.savingExpenseProjectId}
+                        onExpenseChange={detail.handleNewExpenseChange}
+                        onApplyExpenseTemplate={detail.handleApplyExpenseTemplate}
+                        onSubmitExpense={detail.handleNewExpenseSubmit}
+                        selectedAddPkg={detail.selectedAddPkg}
+                        setSelectedAddPkg={detail.setSelectedAddPkg}
+                        onAddAdditionalPackage={detail.handleAddAdditionalPackage}
+                        newCharge={detail.newCharge}
+                        onChargeChange={detail.handleNewChargeChange}
+                        onApplyTemplate={detail.handleApplyTemplate}
+                        onSetZeroAmount={detail.handleSetZeroAmount}
+                        onSubmitCharge={detail.handleNewChargeSubmit}
+                        onOpenManageTemplates={() => detail.setShowManageTemplates(true)}
+                        onOpenManageExpenseTemplates={() => detail.setShowManageExpenseTemplates(true)}
+                        onViewReceipt={onViewReceipt}
+                    />
+                )}
 
-                        {/* Template quick-pick */}
-                        <div>
-                          <select
-                            id={`charge-template-${p.id}`}
-                            defaultValue=""
-                            onChange={e => {
-                              const val = e.target.value;
-                              if (!val) return;
-                              const t = templates.find(item => item.name === val);
-                              if (t) {
-                                handleApplyTemplate(p.id, { name: t.name, defaultAmount: t.defaultAmount });
-                              }
-                              e.target.value = '';
-                            }}
-                            className="w-full h-[42px] px-3 text-xs font-medium bg-white border border-gray-300 rounded-lg text-gray-950 focus:outline-none focus:border-gray-600 focus:ring-1 focus:ring-gray-400 cursor-pointer"
-                          >
-                            <option value="">Pilih dari Template Biaya Tambahan...</option>
-                            {templateCategories.map(([category, items]) => (
-                              <optgroup key={category} label={category}>
-                                {items.map(t => (
-                                  <option key={`${category}-${t.name}`} value={t.name}>
-                                    {t.name} — {t.defaultAmount === 0 ? 'Gratis (Rp 0)' : formatCurrency(t.defaultAmount)}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
-                        </div>
-
-                        {/* Manual input */}
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
-                          <div className="sm:col-span-6 space-y-1.5">
-                            <label htmlFor={`charge-name-${p.id}`} className="text-xs font-semibold text-brand-text-light">
-                              Nama Biaya Tambahan Manual
-                            </label>
-                            <input
-                              type="text"
-                              id={`charge-name-${p.id}`}
-                              value={newCharge[p.id]?.name || ''}
-                              onChange={e => handleNewChargeChange(p.id, 'name', e.target.value)}
-                              className="w-full h-[42px] px-3.5 text-xs bg-brand-bg border border-brand-border rounded-xl text-brand-text-primary focus:outline-none focus:border-brand-accent focus:ring-1 focus:ring-brand-accent"
-                              placeholder="Contoh: Overtime Kru 1 Jam / Drone Aerial / Bonus"
-                            />
-                          </div>
-                          <div className="sm:col-span-4 space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <label htmlFor={`charge-amount-${p.id}`} className="text-xs font-semibold text-brand-text-light">
-                                Jumlah Biaya (Rp)
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => handleSetZeroAmount(p.id)}
-                                className="text-[10px] font-bold text-gray-800 bg-gray-100 hover:bg-gray-200 border border-gray-300 px-2 py-0.5 rounded transition-all active:scale-95"
-                                title="Set sebagai Gratis / Bonus (Rp 0)"
-                              >
-                                Set Rp 0 (Gratis)
-                              </button>
-                            </div>
-                            <RupiahInput
-                              id={`charge-amount-${p.id}`}
-                              value={newCharge[p.id]?.amount ?? ''}
-                              onChange={raw => handleNewChargeChange(p.id, 'amount', raw)}
-                              className="w-full h-[42px] px-3.5 text-xs font-semibold bg-white border border-gray-300 rounded-xl text-gray-950 focus:outline-none focus:border-gray-600 focus:ring-1 focus:ring-gray-400"
-                              placeholder="0"
-                            />
-                          </div>
-                          <div className="sm:col-span-2">
-                            <button
-                              type="button"
-                              onClick={() => handleNewChargeSubmit(p.id)}
-                              className="w-full h-[42px] bg-gray-950 hover:bg-gray-800 text-white !py-0 flex items-center justify-center gap-1.5 text-xs font-bold rounded-xl shadow-sm transition-all active:scale-95"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              Tambah
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    </>}
-
-                  </div>}
-                  {/* END INPUT SECTION */}
-
-                  <div className="mt-4 space-y-3">
-                    <SectionTitle sub="Rincian tagihan dan riwayat pembayaran untuk acara ini.">
-                      Riwayat Pembayaran
-                    </SectionTitle>
-                  </div>
-
-                  {/* ── LEDGER: KLIEN + BIAYA (SATU TABEL) ─────── */}
-                  <div className="mt-3 overflow-hidden rounded-xl border border-brand-border bg-brand-surface">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border bg-brand-bg/60 px-3 py-2.5">
-                      <div>
-                        <h5 className="text-xs font-bold text-brand-text-primary sm:text-sm">Rincian Pemasukan &amp; Pengeluaran</h5>
-                        <p className="text-[10px] text-brand-text-secondary">{projectLedgerRows.length} transaksi · Klien &amp; Biaya</p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
-                        <span className="text-brand-text-secondary">Masuk <span className="font-bold text-emerald-700">{formatCurrency(totalClientIncome)}</span></span>
-                        <span className="text-brand-text-secondary">Keluar <span className="font-bold text-red-600">{formatCurrency(totalEventExpenses)}</span></span>
-                      </div>
-                    </div>
-                    {projectLedgerRows.length === 0 ? (
-                      <p className="px-3 py-5 text-center text-xs text-brand-text-secondary">Belum ada transaksi untuk proyek ini.</p>
-                    ) : (
-                      <>
-                      <div className="hidden overflow-x-auto sm:block">
-                        <table className="w-full min-w-[680px] text-left text-xs">
-                          <thead>
-                            <tr className="border-b border-brand-border bg-brand-bg/40 text-[10px] font-bold uppercase tracking-wide text-brand-text-secondary">
-                              <th className="px-3 py-2">Tanggal</th>
-                              <th className="px-3 py-2">Tipe</th>
-                              <th className="px-3 py-2">Keterangan</th>
-                              <th className="px-3 py-2">Kategori</th>
-                              <th className="px-3 py-2 text-right">Jumlah</th>
-                              <th className="px-3 py-2 text-right">Bukti / Aksi</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-brand-border">
-                            {ledgerGroups.map(group => {
-                              return (
-                                <Fragment key={group.key}>
-                                  <tr className="bg-slate-100">
-                                    <td colSpan={5} className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-700">
-                                      {group.direction === 'Masuk' ? 'Pembayaran Masuk' : 'Pengeluaran'} · {group.category}
-                                    </td>
-                                    <td className="px-3 py-1.5" />
-                                  </tr>
-                                  {group.rows.map(row => {
-                                    const receiptTransaction = row.receiptTransaction;
-                                    return (
-                                      <Fragment key={row.id}>
-                                  <tr className="align-middle hover:bg-brand-bg/30">
-                                    <td className="whitespace-nowrap px-3 py-2 text-brand-text-secondary">{new Date(row.date).toLocaleDateString('id-ID')}</td>
-                                    <td className="px-3 py-2">
-                                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold ${row.direction === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{row.direction}</span>
-                                    </td>
-                                    <td className="px-3 py-2 font-semibold text-brand-text-primary">{row.title}</td>
-                                    <td className="px-3 py-2 text-brand-text-secondary">{row.category}</td>
-                                    <td className={`whitespace-nowrap px-3 py-2 text-right font-bold ${row.direction === 'Masuk' ? 'text-emerald-700' : 'text-red-600'}`}>
-                                      {row.direction === 'Masuk' ? '+' : '−'}&nbsp;{formatCurrency(row.amount)}
-                                    </td>
-                                    <td className="px-3 py-2">
-                                      <div className="flex items-center justify-end gap-1.5">
-                                        {receiptTransaction && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onViewReceipt(receiptTransaction)}
-                                            className="inline-flex items-center rounded-md border border-brand-border px-2 py-1 text-[10px] font-semibold text-brand-text-secondary hover:border-brand-accent/40 hover:bg-brand-accent/10 hover:text-brand-accent"
-                                            title="Lihat bukti transaksi"
-                                            aria-label={`Lihat bukti ${row.title}`}
-                                          >
-                                            Lihat
-                                          </button>
-                                        )}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                      </Fragment>
-                                    );
-                                  })}
-                                </Fragment>
-                              );
-                            })}
-                          </tbody>
-                          <tfoot>
-                            <tr className="border-t border-brand-border bg-brand-bg/60">
-                              <td colSpan={4} className="px-3 py-1.5 text-right text-[10px] font-bold text-brand-text-secondary">Total pemasukan (pembayaran klien)</td>
-                              <td className="whitespace-nowrap px-3 py-1.5 text-right text-[11px] font-bold text-emerald-700">{formatCurrency(totalClientIncome)}</td>
-                              <td />
-                            </tr>
-                            <tr className="border-t border-brand-border bg-brand-bg/60">
-                              <td colSpan={4} className="px-3 py-1.5 text-right text-[10px] font-bold text-brand-text-secondary">Total pengeluaran (biaya acara)</td>
-                              <td className="whitespace-nowrap px-3 py-1.5 text-right text-[11px] font-bold text-red-600">{formatCurrency(totalEventExpenses)}</td>
-                              <td />
-                            </tr>
-                            <tr className="border-t-2 border-brand-border bg-brand-bg">
-                              <td colSpan={4} className="px-3 py-2.5 text-right text-[11px] font-bold uppercase tracking-wide text-brand-text-primary">Laba bersih</td>
-                              <td className={`whitespace-nowrap px-3 py-2.5 text-right text-sm font-black ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>{formatCurrency(netProfit)}</td>
-                              <td />
-                            </tr>
-                          </tfoot>
-                        </table>
-                      </div>
-                      <div className="space-y-2 px-2 py-2 sm:hidden">
-                        {ledgerGroups.map(group => (
-                          <section key={`mobile-${group.key}`} className="space-y-1.5">
-                            <h6 className="rounded-lg bg-slate-100 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-700 break-words">
-                              {group.direction === 'Masuk' ? 'Pembayaran Masuk' : 'Pengeluaran'} · {group.category}
-                            </h6>
-                            {group.rows.map(row => {
-                              const receiptTransaction = row.receiptTransaction;
-                              return (
-                                <article key={`mobile-${row.id}`} className="min-w-0 rounded-lg border border-brand-border bg-white p-2.5">
-                                  <div className="flex min-w-0 items-start justify-between gap-1.5">
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="text-[10px] text-brand-text-secondary">{new Date(row.date).toLocaleDateString('id-ID')}</span>
-                                        <span className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-bold ${row.direction === 'Masuk' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>
-                                          {row.direction}
-                                        </span>
-                                      </div>
-                                      <p className="mt-0.5 break-words text-[11px] font-semibold leading-tight text-brand-text-primary">{row.title}</p>
-                                      <p className="mt-0.5 break-words text-[9px] leading-tight text-brand-text-secondary">{row.category}</p>
-                                    </div>
-                                    <span className={`max-w-[45%] shrink-0 break-words text-right text-[11px] font-bold ${row.direction === 'Masuk' ? 'text-emerald-700' : 'text-red-600'}`}>
-                                      {row.direction === 'Masuk' ? '+' : '−'} {formatCurrency(row.amount)}
-                                    </span>
-                                  </div>
-                                </article>
-                              );
-                            })}
-                          </section>
-                        ))}
-                        <div className="space-y-1 rounded-lg border border-brand-border bg-brand-bg/60 p-2.5 text-[9px]">
-                          <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Total pemasukan (pembayaran klien)</span><span className="shrink-0 font-bold text-emerald-700">{formatCurrency(totalClientIncome)}</span></div>
-                          <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Total pengeluaran (biaya acara)</span><span className="shrink-0 font-bold text-red-600">{formatCurrency(totalEventExpenses)}</span></div>
-                          <div className="flex justify-between gap-3 border-t border-brand-border pt-1.5 font-bold"><span className="text-brand-text-primary">Laba bersih</span><span className={`shrink-0 ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>{formatCurrency(netProfit)}</span></div>
-                        </div>
-                      </div>
-                      </>
-                    )}
-                  </div>
-
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {showManageTemplates && (
-          <ManageTemplatesModal onClose={() => setShowManageTemplates(false)} />
-        )}
-        {showManageExpenseTemplates && (
-          <ManageExpenseTemplatesModal
-            onClose={() => setShowManageExpenseTemplates(false)}
-            categories={profile.expenseCategories}
-          />
-        )}
-      </div>
-    </div>
-  );
+                {detail.showManageTemplates && (
+                    <ManageTemplatesModal onClose={() => detail.setShowManageTemplates(false)} />
+                )}
+                {detail.showManageExpenseTemplates && (
+                    <ManageExpenseTemplatesModal
+                        onClose={() => detail.setShowManageExpenseTemplates(false)}
+                        categories={profile.expenseCategories}
+                    />
+                )}
+            </div>
+        </div>
+    );
 };
 
 export default ClientDetailModal;

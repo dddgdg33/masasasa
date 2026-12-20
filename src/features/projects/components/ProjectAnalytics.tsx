@@ -5,14 +5,11 @@ import { FolderKanbanIcon, ClockIcon } from '../../../constants';
 import { ChevronDown, BarChart2 } from 'lucide-react';
 import { AnalyticsChartCard } from '../../../shared/ui/AnalyticsChartCard';
 import { ModernStatCard } from '../../../components/modernize/ModernStatCard';
-
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-};
+import { formatCurrency } from '../../../utils/currency';
 // ... (rest of the file)
 
 // --- Project Value by Type Chart Component ---
-export const ProjectValueByTypeChart: React.FC<{ projects: Project[] }> = ({ projects }) => {
+const ProjectValueByTypeChart: React.FC<{ projects: Project[] }> = ({ projects }) => {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
     const chartData = useMemo(() => {
@@ -72,7 +69,7 @@ export const ProjectValueByTypeChart: React.FC<{ projects: Project[] }> = ({ pro
     );
 };
 
-export interface ProjectAnalyticsProps {
+interface ProjectAnalyticsProps {
     projects: Project[];
     projectStatusConfig: ProjectStatusConfig[];
     totals: {
@@ -82,7 +79,7 @@ export interface ProjectAnalyticsProps {
     onStatCardClick: (stat: 'count' | 'deadline' | 'top_type' | 'status_dist') => void;
 }
 
-export const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ projects, projectStatusConfig, totals, onStatCardClick }) => {
+const ProjectAnalytics: React.FC<ProjectAnalyticsProps> = ({ projects, projectStatusConfig, totals, onStatCardClick }) => {
     const activeProjects = useMemo(() => projects.filter(p => p.status !== 'Selesai' && p.status !== 'Dibatalkan'), [projects]);
     
     // ... stats calculation remains same ...

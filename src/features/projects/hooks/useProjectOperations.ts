@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { logger } from '../../../utils/logger';
 import {
     Project,
     Profile,
@@ -19,6 +20,7 @@ import {
 import { updatePocket } from '../../../services/pockets';
 import { syncClientStatusFromProjects } from '../../../services/clients';
 import { getProgressForStatus } from '../utils/projectHelpers';
+import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
 const ensureOnlineOrNotify = (showNotification: (message: string) => void): boolean => {
     if (!navigator.onLine) {
@@ -60,7 +62,7 @@ export function useProjectOperations({
     const [draggedProjectId, setDraggedProjectId] = useState<string | null>(null);
 
     const handleProjectDelete = async (projectId: string) => {
-        if (window.confirm("Apakah Anda yakin ingin menghapus Acara Pernikahan ini? Semua data terkait (termasuk tugas tim dan transaksi) akan dihapus.")) {
+        if (await confirmDialog("Apakah Anda yakin ingin menghapus Acara Pernikahan ini? Semua data terkait (termasuk tugas tim dan transaksi) akan dihapus.")) {
             if (!ensureOnlineOrNotify(showNotification)) return;
             try {
                 await deleteProjectInDb(projectId);
@@ -173,7 +175,7 @@ export function useProjectOperations({
             }
 
             const updatedPrintingDetails = (currentItems || []).map(item =>
-                item.id === printingItemId ? { ...item, paymentStatus: 'Paid' as 'Paid' } : item
+                item.id === printingItemId ? { ...item, paymentStatus: 'Paid' as const } : item
             );
             await updateProjectInDb(projectId, { printingDetails: updatedPrintingDetails } as any);
 
@@ -195,7 +197,7 @@ export function useProjectOperations({
             }
             setFormData((prev: any) => {
                 const updatedPrintingDetailsForm = (prev.printingDetails || []).map((item: PrintingItem) =>
-                    item.id === printingItemId ? { ...item, paymentStatus: 'Paid' as 'Paid' } : item
+                    item.id === printingItemId ? { ...item, paymentStatus: 'Paid' as const } : item
                 );
                 return { ...prev, printingDetails: updatedPrintingDetailsForm };
             });
@@ -235,7 +237,7 @@ export function useProjectOperations({
             });
 
             if (notifyClient) {
-                console.log('Notifying client about status change:', newStatus);
+                logger.log('Notifying client about status change:', newStatus);
             }
         } catch (error) {
             console.error('Quick status change error:', error);

@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { lazyWithRetry as lazy } from "./lazyWithRetry";
+import { lazyWithRetry as lazy } from "../utils/lazyWithRetry";
 import {
   ViewType,
   Client,
@@ -21,11 +21,9 @@ import {
 } from "../types";
 import AccessDenied from "../shared/ui/AccessDenied";
 import { DataLoadingWrapper, LoadingState } from "../shared/ui/LoadingState";
-import { DataPengantinHub } from "../pages/pengantin/DataPengantinHub";
 import { updateProject as updateProjectInDb } from "../services/projects";
 import {
   createTransaction,
-  updateCardBalance,
   updateTransaction as updateTransactionInDb,
 } from "../services/transactions";
 
@@ -50,9 +48,13 @@ const ClientReports = lazy(() => import("../features/clients/components/ClientKP
 const PromoCodes = lazy(() => import("../features/promo/PromoCodes"));
 const GalleryUpload = lazy(() => import("../features/public/components/GalleryUpload"));
 const InvoicePage = lazy(() => import("../pages/finance/InvoicePage"));
-const PackageCatalogManager = lazy(() => import("../features/catalog/PackageCatalogManager"));
+const DataPengantinHub = lazy(() =>
+  import("../pages/pengantin/DataPengantinHub").then((m) => ({
+    default: m.DataPengantinHub,
+  })),
+);
 
-export interface AuthenticatedRoutesProps {
+interface AuthenticatedRoutesProps {
   activeView: ViewType;
   hasPermission: (view: ViewType) => boolean;
   handleNavigation: (
@@ -102,7 +104,7 @@ export interface AuthenticatedRoutesProps {
   ) => Promise<void>;
 }
 
-export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
+const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
   activeView,
   hasPermission,
   handleNavigation,
@@ -241,6 +243,7 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
           loadingMessage="Memuat data pengantin..."
           onRetry={appData?.loadClients}
         >
+        <Suspense fallback={<LoadingState />}>
           <DataPengantinHub
             activeView={activeView}
             handleNavigation={handleNavigation}
@@ -320,19 +323,12 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
                   method: "Transfer Bank",
                   cardId: destinationCardId,
                 } as any);
+                // createTransaction already updates the destination card balance atomically.
                 if (destinationCardId) {
-                  try {
-                    await updateCardBalance(destinationCardId, amount);
-                  } catch (error) {
-                    console.error(
-                      "[Payment] Failed to update card balance:",
-                      error,
-                    );
-                  }
                   setCards((prev) =>
                     prev.map((c) =>
                       c.id === destinationCardId
-                        ? { ...c, balance: (c.balance || 0) + amount }
+                        ? { ...c, balance: Number(c.balance || 0) + amount }
                         : c,
                     ),
                   );
@@ -343,6 +339,9 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
                   newPaymentStatus = PaymentStatus.LUNAS;
                 else if (newAmountPaid > 0)
                   newPaymentStatus = PaymentStatus.DP_TERBAYAR;
+                const updatedProofs = proofUrl
+                  ? [...(proj.paymentProofs || []), { url: proofUrl, amount, date: today }]
+                  : undefined;
                 setProjects((prev) =>
                   prev.map((p) =>
                     p.id === projectId
@@ -350,18 +349,20 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
                           ...p,
                           amountPaid: newAmountPaid,
                           paymentStatus: newPaymentStatus,
-                          ...(proofUrl ? { paymentProofs: [...(p.paymentProofs || []), { url: proofUrl, amount, date: today }] } : {}),
+                          ...(updatedProofs ? { paymentProofs: updatedProofs } : {}),
                         }
                       : p,
                   ),
                 );
+                let projectSyncFailed = false;
                 try {
                   await updateProjectInDb(projectId, {
                     amountPaid: newAmountPaid,
                     paymentStatus: newPaymentStatus,
-                    ...(proofUrl ? { paymentProofs: [...(proj.paymentProofs || []), { url: proofUrl, amount, date: today }] } : {}),
+                    ...(updatedProofs ? { paymentProofs: updatedProofs } : {}),
                   } as any);
                 } catch (error) {
+                  projectSyncFailed = true;
                   console.error(
                     "[Payment] Failed to update project in database:",
                     error,
@@ -375,13 +376,18 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
                       new Date(b.date).getTime() - new Date(a.date).getTime(),
                   );
                 });
-                showNotification("Pembayaran berhasil dicatat.");
+                if (projectSyncFailed) {
+                  showNotification("Pembayaran tercatat, tetapi status acara gagal diperbarui. Muat ulang halaman.");
+                } else {
+                  showNotification("Pembayaran berhasil dicatat.");
+                }
               } catch (e) {
                 console.warn("[Clients] Failed to record payment:", e);
                 showNotification("Gagal mencatat pembayaran. Coba lagi.");
               }
             }}
           />
+        </Suspense>
         </DataLoadingWrapper>
       );
 
@@ -443,13 +449,6 @@ export const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
 
     case ViewType.VENDOR_PROFILE:
       return <VendorProfileAdmin />;
-
-    case ViewType.PACKAGE_CATALOG:
-      return (
-        <Suspense fallback={<LoadingState />}>
-          <PackageCatalogManager showNotification={showNotification} />
-        </Suspense>
-      );
 
     case ViewType.BIO_LINKS:
       return <BioLinksAdmin />;

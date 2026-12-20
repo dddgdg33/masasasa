@@ -18,7 +18,7 @@ interface QuickStatusModalProps {
     showNotification: (message: string) => void;
 }
 
-export const QuickStatusModal: React.FC<QuickStatusModalProps> = ({
+const QuickStatusModal: React.FC<QuickStatusModalProps> = ({
     isOpen,
     onClose,
     project,

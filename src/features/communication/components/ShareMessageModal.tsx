@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Modal from '../../../shared/ui/Modal';
 import { WhatsappIcon } from '../../../constants';
 import { cleanPhoneNumber } from '../../../utils/whatsapp';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 type Props = {
     isOpen: boolean;
@@ -25,7 +26,7 @@ export default function ShareMessageModal({ isOpen, onClose, title, initialMessa
 
     const notify = (text: string) => {
         if (showNotification) return showNotification(text);
-        alert(text);
+        appAlert(text);
     };
 
     const handleCopy = async () => {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { FileText, CheckCircle2, Clock, Receipt } from 'lucide-react';
+import { formatCurrency } from '../../../utils/currency';
 
 interface InvoiceStats {
   totalInvoice: number;
@@ -16,13 +17,7 @@ interface InvoiceStatsBarProps {
   stats: InvoiceStats;
 }
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+
 
 const StatCard: React.FC<{
   label: string;

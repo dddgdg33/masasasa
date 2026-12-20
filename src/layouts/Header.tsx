@@ -4,6 +4,7 @@ import { ViewType, User, Notification, NavigationAction, Profile } from '../type
 import { LightbulbIcon, ClockIcon, CheckSquareIcon, DollarSignIcon, LogOutIcon, WhatsappIcon } from '../constants';
 
 import NotificationCenter from '../components/notifications/NotificationCenter';
+import { getInitials } from '../utils/formatters';
 
 interface HeaderProps {
     pageTitle: ViewType;
@@ -102,10 +103,7 @@ const Header: React.FC<HeaderProps> = ({
         setIsNotifOpen(false);
     };
 
-    const getInitials = (name: string) => {
-        if (!name) return '??';
-        return name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    };
+
 
 
     return (

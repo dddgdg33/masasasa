@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Trash2Icon } from '../../constants';
+import { appAlert } from './ConfirmDialog';
 
 interface SignaturePadProps {
     onSave: (signatureDataUrl: string) => void;
@@ -126,7 +127,7 @@ const SignaturePad: React.FC<SignaturePadProps> = ({ onSave, onClose }) => {
             const dataUrl = canvas.toDataURL('image/png');
             onSave(dataUrl);
         } else {
-            alert("Mohon bubuhkan tanda tangan terlebih dahulu.");
+            appAlert("Mohon bubuhkan tanda tangan terlebih dahulu.");
         }
     }, [onSave, isSigned]);
 

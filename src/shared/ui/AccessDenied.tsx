@@ -1,10 +1,10 @@
 import React from "react";
 
-export interface AccessDeniedProps {
+interface AccessDeniedProps {
   onBackToDashboard: () => void;
 }
 
-export const AccessDenied: React.FC<AccessDeniedProps> = ({
+const AccessDenied: React.FC<AccessDeniedProps> = ({
   onBackToDashboard,
 }) => (
   <div

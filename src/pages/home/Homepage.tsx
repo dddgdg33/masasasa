@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { FolderKanbanIcon, DollarSignIcon, UsersIcon, CheckIcon, LinkIcon, HomeIcon, CalendarIcon, FileTextIcon, MessageSquareIcon, StarIcon, UserCheckIcon, WhatsappIcon } from '../../constants';
+import { FolderKanbanIcon, DollarSignIcon, UsersIcon, LinkIcon, HomeIcon, CalendarIcon, FileTextIcon, MessageSquareIcon, StarIcon, UserCheckIcon, WhatsappIcon } from '../../constants';
 
 const FeatureCard: React.FC<{ title: string; description: string; icon: React.ReactNode }> = ({ title, description, icon }) => (
     <div className="bg-brand-surface p-6 rounded-2xl shadow-lg border border-brand-border text-center">

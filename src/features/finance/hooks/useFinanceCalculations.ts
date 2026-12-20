@@ -9,7 +9,12 @@ import {
     Project
 } from '../../../types';
 import { getMonthDateRange } from '../utils/financeHelpers';
-import { PRODUCTION_COST_CATEGORIES, isProductionCostCategory } from '../components/FinanceReportsTab';
+import { PRODUCTION_COST_CATEGORIES, isProductionCostCategory } from '../constants/productionCost';
+import {
+    dedupeTransactionsById,
+    isInternalTransfer,
+    summarizeTransactions,
+} from '../utils/financeCalculations';
 
 interface UseFinanceCalculationsParams {
     transactions: Transaction[];
@@ -23,7 +28,7 @@ interface UseFinanceCalculationsParams {
     projectionMonths?: number;
 }
 
-export interface CashflowChartItem {
+interface CashflowChartItem {
     label: string;
     income: number;
     expense: number;
@@ -33,7 +38,7 @@ export interface CashflowChartItem {
     net: number;
 }
 
-export interface DecisionInsight {
+interface DecisionInsight {
     projectedNetTotal: number;
     projectedEndBalance: number;
     minProjectedBalance: number;
@@ -41,10 +46,6 @@ export interface DecisionInsight {
     avgMonthlySurplus: number;
     status: 'healthy' | 'caution' | 'warning';
 }
-
-const isInternalTransfer = (transaction: Transaction) =>
-    transaction.category?.trim().toLowerCase() === 'transfer internal'
-    || transaction.description?.trim().toLowerCase().startsWith('transfer:');
 
 export function useFinanceCalculations({
     transactions: rawTransactions,
@@ -58,17 +59,10 @@ export function useFinanceCalculations({
     projectionMonths = 6
 }: UseFinanceCalculationsParams) {
     // Strictly deduplicate transactions by ID to guarantee calculations and table never double count
-    const transactions = useMemo(() => {
-        const seen = new Set<string>();
-        const res: Transaction[] = [];
-        for (const t of rawTransactions) {
-            if (t && t.id && !seen.has(t.id)) {
-                seen.add(t.id);
-                res.push(t);
-            }
-        }
-        return res;
-    }, [rawTransactions]);
+    const transactions = useMemo(
+        () => dedupeTransactionsById(rawTransactions),
+        [rawTransactions],
+    );
 
     // Calculate historical baseline & future forecast with upcoming project receivables
     const { cashflowChartData, projectionDecisionInsights, historicalMonthsCount } = useMemo(() => {
@@ -329,22 +323,15 @@ export function useFinanceCalculations({
         });
     }, [transactions, filters, categoryFilter]);
 
-    const filteredSummary = useMemo(() => {
-        const income = filteredTransactions
-            .filter(t => t.type === TransactionType.INCOME)
-            .reduce((sum, t) => sum + t.amount, 0);
-        const expense = filteredTransactions
-            .filter(t => t.type === TransactionType.EXPENSE)
-            .reduce((sum, t) => sum + t.amount, 0);
-        return { income, expense, net: income - expense };
-    }, [filteredTransactions]);
+    const filteredSummary = useMemo(
+        () => summarizeTransactions(filteredTransactions),
+        [filteredTransactions],
+    );
 
-    const cashflowFilteredSummary = useMemo(() => {
-        const economicTransactions = filteredTransactions.filter(transaction => !isInternalTransfer(transaction));
-        const income = economicTransactions.filter(t => t.type === TransactionType.INCOME).reduce((sum, t) => sum + t.amount, 0);
-        const expense = economicTransactions.filter(t => t.type === TransactionType.EXPENSE).reduce((sum, t) => sum + t.amount, 0);
-        return { income, expense, net: income - expense };
-    }, [filteredTransactions]);
+    const cashflowFilteredSummary = useMemo(
+        () => summarizeTransactions(filteredTransactions.filter(transaction => !isInternalTransfer(transaction))),
+        [filteredTransactions],
+    );
 
     const reportClientOptions = useMemo(() => {
         const clientMap = projects.reduce((acc, p) => {

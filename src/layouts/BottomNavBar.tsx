@@ -15,13 +15,12 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
-  BookOpenIcon,
 } from "../constants";
 
-export { MoreGridIcon, ChevronDownIcon };
+;
 
 // ─── More Menu Bottom Sheet ─────────────────────────────────────────────────
-export const MoreMenuSheet: React.FC<{
+const MoreMenuSheet: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   activeView: ViewType;
@@ -39,7 +38,6 @@ export const MoreMenuSheet: React.FC<{
       label: "Produk & Layanan",
       items: [
         { view: ViewType.PACKAGES, label: "Package", icon: PackageIcon },
-        { view: ViewType.PACKAGE_CATALOG, label: "Katalog Paket", icon: BookOpenIcon },
         { view: ViewType.CLIENT_REPORTS, label: "Laporan Pengantin", icon: ChartPieIcon },
         { view: ViewType.INVOICES, label: "Daftar Invoice", icon: FileTextIcon },
         { view: ViewType.CALENDAR, label: "Kalender", icon: CalendarIcon },
@@ -149,12 +147,12 @@ export const MoreMenuSheet: React.FC<{
   );
 };
 
-export interface BottomNavBarProps {
+interface BottomNavBarProps {
   activeView: ViewType;
   handleNavigation: (view: ViewType) => void;
 }
 
-export const BottomNavBar: React.FC<BottomNavBarProps> = ({
+const BottomNavBar: React.FC<BottomNavBarProps> = ({
   activeView,
   handleNavigation,
 }) => {
@@ -182,9 +180,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         break;
       case ViewType.PACKAGES:
         import("../features/packages/Packages");
-        break;
-      case ViewType.PACKAGE_CATALOG:
-        import("../features/catalog/PackageCatalogManager");
         break;
       case ViewType.PROMO_CODES:
         import("../features/promo/PromoCodes");
@@ -218,7 +213,6 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
     ViewType["Calon Pengantin"],
     ViewType.BOOKING,
     ViewType.PACKAGES,
-    ViewType.PACKAGE_CATALOG,
     ViewType.CLIENT_REPORTS,
     ViewType.CALENDAR,
     ViewType.SETTINGS,

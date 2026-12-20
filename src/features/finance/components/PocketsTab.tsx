@@ -70,9 +70,7 @@ const PocketsTab: React.FC<PocketsTabProps> = ({
                                 onDeposit={() => onOpenModal('transfer', 'add', { ...p, transferType: 'deposit' })}
                                 onEdit={() => onOpenModal('pocket', 'edit', p)}
                                 onDelete={() => {
-                                    if (window.confirm(`Apakah Anda yakin ingin menghapus kantong "${p.name}"?`)) {
-                                        onDeletePocket(p.id);
-                                    }
+                                    onDeletePocket(p.id);
                                 }}
                             />
                         </div>

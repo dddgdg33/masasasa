@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       include: ['**/*.{test,spec}.{ts,tsx}'],
-      exclude: ['node_modules', 'dist', 'unused_files'],
+      exclude: ['node_modules', 'dist', 'scripts/idk'],
     },
     // Server configuration for AI Studio
     server: {
@@ -45,8 +45,6 @@ export default defineConfig(({ mode }) => {
         '@services': path.resolve(__dirname, './src/services'),
         '@types': path.resolve(__dirname, './src/types'),
         '@contexts': path.resolve(__dirname, './src/contexts'),
-        '@theme': path.resolve(__dirname, './src/theme'),
-        '@config': path.resolve(__dirname, './src/config'),
       }
     },
     esbuild: {
@@ -68,14 +66,28 @@ export default defineConfig(({ mode }) => {
               if (id.includes('react-dom')) return 'vendor-react-dom';
               if (id.includes('react/') || id === '\x00commonjsHelpers.js' || id.includes('node_modules/react/')) return 'vendor-react';
               if (id.includes('lucide-react')) return 'vendor-lucide';
-              if (id.includes('html2pdf.js')) return 'vendor-html2pdf';
               if (id.includes('@tanstack')) return 'vendor-react-query';
-              if (id.includes('zustand')) return 'vendor-zustand';
               if (id.includes('@capacitor')) return 'vendor-capacitor';
               if (id.includes('qrcode.react')) return 'vendor-qrcode';
-              if (id.includes('/node_modules/xlsx/')) return 'vendor-xlsx';
-              if (id.includes('/node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
-              if (id.includes('/node_modules/html2canvas/')) return 'vendor-html2canvas';
+              if (id.includes('node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
+              if (id.includes('node_modules/html2canvas/')) return 'vendor-html2canvas';
+              if (id.includes('node_modules/jspdf/')) return 'vendor-jspdf';
+              if (
+                id.includes('node_modules/canvg/') ||
+                id.includes('node_modules/rgbcolor/') ||
+                id.includes('node_modules/stackblur-canvas/') ||
+                id.includes('node_modules/svg-pathdata/')
+              ) return 'vendor-canvg';
+              if (id.includes('node_modules/dompurify/')) return 'vendor-dompurify';
+              if (id.includes('node_modules/core-js/') || id.includes('node_modules/regenerator-runtime/')) return 'vendor-polyfills';
+              if (id.includes('node_modules/pako/')) return 'vendor-pako';
+              if (
+                id.includes('node_modules/exceljs/') ||
+                id.includes('node_modules/jszip/') ||
+                id.includes('node_modules/fast-csv/') ||
+                id.includes('node_modules/archiver/') ||
+                id.includes('node_modules/sax/')
+              ) return 'vendor-exceljs';
               return 'vendor-others';
             }
             // Don't split types.ts or constants.tsx - keep them in main bundle to avoid circular deps

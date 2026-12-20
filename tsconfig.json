@@ -22,13 +22,12 @@
       "@utils/*": ["./src/utils/*"],
       "@services/*": ["./src/services/*"],
       "@types/*": ["./src/types/*"],
-      "@contexts/*": ["./src/contexts/*"],
-      "@theme/*": ["./src/theme/*"],
-      "@config/*": ["./src/config/*"]
+      "@contexts/*": ["./src/contexts/*"]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "noImplicitAny": true
+    "noImplicitAny": true,
+    "strictNullChecks": true
   },
-  "exclude": ["node_modules", "supabase/functions/**/*", "_archive", "unused_files", "android", "ios", "dist"]
+  "exclude": ["node_modules", "supabase/functions/**/*", "_archive", "unused_files", "scripts/idk", "android", "ios", "dist"]
 }

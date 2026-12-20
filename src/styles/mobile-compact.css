@@ -1,0 +1,882 @@
+/* ==========================================================================
+   COMPREHENSIVE HIGH-DENSITY MOBILE COMPACT SCALING (< 768px)
+   TANPA MENGUBAH UI/UX DESKTOP (semua terisolasi dalam @media (max-width: 768px))
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* ── 1. TYPOGRAPHY & TEXT (Kecil 1 Tingkat Proporsional di Mobile) ── */
+  h1 { font-size: calc(0.90rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.2 !important; letter-spacing: -0.015em !important; }
+  h2 { font-size: calc(0.82rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.25 !important; letter-spacing: -0.01em !important; }
+  h3 { font-size: calc(0.75rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.25 !important; letter-spacing: -0.01em !important; }
+  h4 { font-size: calc(0.68rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.3 !important; }
+  h5, h6 { font-size: calc(0.64rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.3 !important; }
+
+  .text-3xl { font-size: calc(0.90rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.2 !important; letter-spacing: -0.015em !important; }
+  .text-2xl { font-size: calc(0.82rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.25 !important; letter-spacing: -0.01em !important; }
+  .text-xl  { font-size: calc(0.75rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.25 !important; }
+  .text-lg  { font-size: calc(0.68rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.3 !important; }
+  .text-base{ font-size: calc(0.78rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.4 !important; }
+  .text-sm  { font-size: calc(0.70rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.35 !important; }
+  .text-xs  { font-size: calc(0.65rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.3 !important; }
+  .text-\[15px\], .text-\[14px\] { font-size: calc(0.72rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.35 !important; }
+  .text-\[13px\], .text-\[12px\] { font-size: calc(0.66rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.3 !important; }
+  .text-\[11px\], .text-\[10px\] { font-size: calc(0.62rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.25 !important; }
+  .text-\[9px\], .text-\[8px\]   { font-size: calc(0.56rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.2 !important; }
+
+  /* ── 2. NUMBER, CURRENCY, PERCENTAGE & STAT CARDS ── */
+  [class*="text-4xl"], [class*="text-5xl"] { font-size: calc(0.98rem * var(--mobile-ui-scale, 1)) !important; line-height: 1.15 !important; letter-spacing: -0.02em !important; }
+  .tabular-nums, .amount, .currency-amount, .font-black.text-xl, .font-black.text-2xl, .font-extrabold.text-xl, .font-extrabold.text-2xl, .font-bold.text-xl, .font-bold.text-2xl {
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: -0.02em !important;
+  }
+  .modern-stat-card h4,
+  h4.font-extrabold,
+  p.font-extrabold,
+  .text-2xl.font-extrabold,
+  .text-xl.font-extrabold,
+  .text-2xl.font-black,
+  .text-xl.font-black,
+  .stat-card-number,
+  .stat-card-value,
+  .metric-value {
+    font-size: 0.78rem !important;
+    line-height: 1.15 !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  /* ── 3. FORM FIELDS, INPUTS, SELECT, SEARCH & LABELS ── */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]),
+  select,
+  textarea,
+  .input-field,
+  select.input-field,
+  .input-with-icon input {
+    min-height: max(38px, calc(38px * var(--mobile-ui-scale, 1))) !important;
+    height: auto;
+    padding: calc(0.35rem * var(--mobile-ui-scale, 1)) calc(10px * var(--mobile-ui-scale, 1)) !important;
+    font-size: calc(13.5px * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.25 !important;
+    border-radius: calc(8px * var(--mobile-ui-scale, 1)) !important;
+    border-width: 1px !important;
+  }
+
+  #invoice-mobile-search {
+    padding-left: 36px !important;
+  }
+
+  .input-group {
+    margin-bottom: 8px !important;
+  }
+
+  .input-field {
+    min-height: max(40px, calc(40px * var(--mobile-ui-scale, 1))) !important;
+    padding: calc(1rem * var(--mobile-ui-scale, 1)) calc(10px * var(--mobile-ui-scale, 1)) calc(0.2rem * var(--mobile-ui-scale, 1)) !important;
+    font-size: calc(13.5px * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  textarea, textarea.input-field {
+    min-height: max(72px, calc(72px * var(--mobile-ui-scale, 1))) !important;
+  }
+
+  .input-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .input-group > .input-label,
+  .input-group > label.input-label,
+  .input-group > .form-label,
+  .input-group > label.form-label,
+  .input-field + .input-label,
+  .input-field + label.input-label,
+  textarea + .input-label,
+  textarea + label.input-label,
+  select + .input-label,
+  select + label.input-label,
+  input + .input-label,
+  input + label.input-label {
+    order: -1 !important;
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    display: block !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    font-size: calc(12px * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+  }
+
+  .input-field:focus + .input-label,
+  .input-field:not(:placeholder-shown) + .input-label,
+  textarea:focus + .input-label,
+  textarea:not(:placeholder-shown) + .input-label,
+  select:focus + .input-label,
+  select:not(:placeholder-shown) + .input-label {
+    order: -1 !important;
+    position: static !important;
+    transform: none !important;
+    top: auto !important;
+    left: auto !important;
+    font-size: calc(12px * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .input-helper-text {
+    font-size: calc(0.52rem * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.25 !important;
+    padding: 0.2rem 0.4rem 0 !important;
+  }
+
+  /* ── 4. BUTTONS, ICON BUTTONS & ACTIONS ── */
+  button:not(.workflow-trigger):not(.client-payment-toggle):not(.finance-add-pocket-card):not(.finance-add-account-card):not(.vendor-portfolio-card):not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.package-workflow-button):not(.package-booking-button):not(.rounded-full):not([class*="rounded-full"]):not(.bottom-nav button):not([class*="w-7"]):not([class*="w-8"]):not([class*="h-7"]):not([class*="h-8"]):not([class*="w-6"]):not([class*="h-6"]),
+  input[type="button"],
+  input[type="submit"],
+  [role="button"]:not(.bottom-nav *):not(.calendar-event-entry),
+  .button-primary,
+  .button-secondary,
+  .button-danger,
+  .button-success,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-success,
+  .btn-outline,
+  .btn-ghost {
+    min-height: max(25px, calc(25px * var(--mobile-ui-scale, 1))) !important;
+    height: auto !important;
+    max-height: max(30px, calc(30px * var(--mobile-ui-scale, 1))) !important;
+    padding-top: calc(0.2rem * var(--mobile-ui-scale, 1)) !important;
+    padding-bottom: calc(0.2rem * var(--mobile-ui-scale, 1)) !important;
+    padding-left: calc(0.48rem * var(--mobile-ui-scale, 1)) !important;
+    padding-right: calc(0.48rem * var(--mobile-ui-scale, 1)) !important;
+    font-size: calc(0.58rem * var(--mobile-ui-scale, 1)) !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    gap: 0.2rem !important;
+    border-radius: calc(6px * var(--mobile-ui-scale, 1)) !important;
+    box-sizing: border-box !important;
+    touch-action: manipulation;
+  }
+
+  button:not(.btn-box-read):not(.btn-box-edit):not(.btn-box-delete):not(.btn-box-wa):not(.btn-box-add):not(.package-terms-button):not(.package-workflow-button):not(.bottom-nav button) svg,
+  .button-primary svg,
+  .button-secondary svg,
+  .button-danger svg,
+  .button-success svg,
+  .btn-primary svg,
+  .btn-secondary svg {
+    width: calc(11.5px * var(--mobile-ui-scale, 1)) !important;
+    height: calc(11.5px * var(--mobile-ui-scale, 1)) !important;
+    max-width: calc(11.5px * var(--mobile-ui-scale, 1)) !important;
+    max-height: calc(11.5px * var(--mobile-ui-scale, 1)) !important;
+    flex-shrink: 0 !important;
+  }
+
+  #root .more-menu-sheet .more-menu-item {
+    width: 100px !important;
+    max-width: 100% !important;
+    height: 50px !important;
+    min-height: 50px !important;
+    max-height: 50px !important;
+    justify-self: center;
+    padding: 0.45rem 0.3rem !important;
+    gap: 0.3rem !important;
+    border-radius: 0.75rem !important;
+  }
+
+  #root .more-menu-sheet .more-menu-item-icon {
+    width: 20px !important;
+    height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+  }
+
+  #root .more-menu-sheet .more-menu-item-label {
+    font-size: calc(0.68rem * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.2 !important;
+  }
+
+  #root .more-menu-sheet .more-menu-grid {
+    grid-template-columns: repeat(3, minmax(0, 100px)) !important;
+    justify-content: center;
+    gap: 0.5rem !important;
+  }
+
+  #root .more-menu-sheet .more-menu-grid > :last-child:nth-child(3n + 1) {
+    grid-column: 2;
+  }
+
+  #root button.dashboard-action-card {
+    min-height: max(39px, calc(39px * var(--mobile-ui-scale, 1))) !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0.35rem 0.5rem !important;
+    gap: 0.45rem !important;
+    border-radius: 8px !important;
+  }
+
+  #root .dashboard-action-grid {
+    column-gap: 12px !important;
+    row-gap: 12px !important;
+  }
+
+  .dashboard-action-card > div:first-child {
+    width: 32px;
+    height: 32px;
+    padding: 6px !important;
+  }
+
+  .dashboard-action-card > div:first-child svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .dashboard-action-card > div:last-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .dashboard-action-card > div:last-child p:first-child {
+    font-size: calc(0.55rem * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-action-card > div:last-child p:last-child {
+    font-size: calc(0.72rem * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere;
+  }
+
+  button:not([class*="min-w-[2"]):not([class*="min-w-7"]):not([class*="w-7"]):not([class*="w-8"]):not(.bottom-nav button) {
+    min-width: 0 !important;
+  }
+
+  .btn-box-read,
+  .btn-box-edit,
+  .btn-box-delete,
+  .btn-box-wa,
+  .btn-box-add {
+    min-height: 22px !important;
+    height: auto !important;
+    gap: 0.18rem !important;
+    border-radius: 5px !important;
+    font-size: 0.55rem !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    padding: 0.18rem 0.42rem !important;
+    box-sizing: border-box !important;
+    touch-action: manipulation;
+  }
+
+  .btn-box-read:has(> svg:only-child),
+  .btn-box-edit:has(> svg:only-child),
+  .btn-box-delete:has(> svg:only-child),
+  .btn-box-wa:has(> svg:only-child),
+  .btn-box-add:has(> svg:only-child),
+  .btn-box-read.w-8,
+  .btn-box-edit.w-8,
+  .btn-box-delete.w-8,
+  .btn-box-wa.w-8,
+  .btn-box-add.w-8,
+  .btn-box-read.w-7,
+  .btn-box-edit.w-7,
+  .btn-box-delete.w-7,
+  .btn-box-wa.w-7,
+  .btn-box-add.w-7 {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    min-height: 22px !important;
+    max-width: 22px !important;
+    max-height: 22px !important;
+    padding: 0 !important;
+  }
+
+  .btn-box-read svg,
+  .btn-box-edit svg,
+  .btn-box-delete svg,
+  .btn-box-wa svg,
+  .btn-box-add svg {
+    width: 10px !important;
+    height: 10px !important;
+    max-width: 10px !important;
+    max-height: 10px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .app-modal-dialog .btn-box-wa.share-wa-labeled-button {
+    display: inline-flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 40px !important;
+    max-height: none !important;
+    padding: 0.625rem 1rem !important;
+    gap: 0.5rem !important;
+    border-radius: 0.5rem !important;
+    font-size: 0.8rem !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+  }
+
+  .app-modal-dialog .btn-box-wa.share-wa-labeled-button svg {
+    width: 16px !important;
+    height: 16px !important;
+    max-width: 16px !important;
+    max-height: 16px !important;
+  }
+
+  button.rounded-full:has(> svg:only-child):not(.bottom-nav button),
+  button[class*="rounded-full"]:has(> svg:only-child):not(.bottom-nav button) {
+    min-height: 20px !important;
+    min-width: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    padding: 2px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  [role="tab"],
+  .tab-btn,
+  .mobile-tab-pill,
+  .tab-navigation button,
+  div[class*="overflow-x-auto"] > button,
+  div[class*="overflow-x-auto"] > button.shrink-0,
+  div.flex.gap-2 > button.shrink-0,
+  div.flex.gap-2.scrollbar-hide > button.shrink-0,
+  nav:not(.bottom-nav):not(#sidebar nav) button {
+    min-height: 24px !important;
+    height: auto !important;
+    padding-top: 0.18rem !important;
+    padding-bottom: 0.18rem !important;
+    padding-left: 0.48rem !important;
+    padding-right: 0.48rem !important;
+    font-size: 0.56rem !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0 !important;
+    gap: 0.2rem !important;
+    white-space: nowrap !important;
+  }
+
+  [role="tab"] svg,
+  .tab-btn svg,
+  .mobile-tab-pill svg,
+  div[class*="overflow-x-auto"] > button svg,
+  nav:not(.bottom-nav):not(#sidebar nav) button svg {
+    width: 11px !important;
+    height: 11px !important;
+    flex-shrink: 0 !important;
+  }
+
+  [role="tab"] span[class*="rounded"],
+  .tab-btn span[class*="rounded"],
+  div[class*="overflow-x-auto"] > button span[class*="rounded"] {
+    font-size: 0.48rem !important;
+    padding: 0.5px 3.5px !important;
+    line-height: 1.1 !important;
+  }
+
+  .header-brand-mobile span {
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  #app-header .page-title-mobile {
+    font-size: 0.75rem !important;
+  }
+
+  #sidebar nav ul li p {
+    font-size: 0.50rem !important;
+    letter-spacing: 0.05em !important;
+  }
+
+  #sidebar nav button {
+    min-height: 32px !important;
+    padding: 0.32rem 0.55rem !important;
+    font-size: 0.62rem !important;
+    line-height: 1.2 !important;
+  }
+
+  #sidebar nav ul ul button {
+    min-height: 28px !important;
+    padding: 0.24rem 0.5rem !important;
+    font-size: 0.58rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .bottom-nav button span {
+    font-size: 0.52rem !important;
+    line-height: 1.1 !important;
+    letter-spacing: -0.01em !important;
+  }
+
+  .app-modal-dialog button[type="submit"],
+  .app-modal-dialog button[type="button"].button-primary,
+  .app-modal-dialog button[type="button"].button-secondary,
+  form button[type="submit"],
+  form .button-primary,
+  form .button-secondary {
+    min-height: 25px !important;
+    height: 25px !important;
+    padding-top: 0.2rem !important;
+    padding-bottom: 0.2rem !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    font-size: 0.58rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .flex-1.sm\:flex-none.button-primary,
+  .flex-1.sm\:flex-none.button-secondary {
+    min-height: 25px !important;
+    height: 25px !important;
+    padding-top: 0.2rem !important;
+    padding-bottom: 0.2rem !important;
+    padding-left: 0.48rem !important;
+    padding-right: 0.48rem !important;
+    font-size: 0.58rem !important;
+  }
+
+  /* ── 5. CARDS, BADGES & CONTAINERS ── */
+  .status-badge {
+    font-size: 0.48rem !important;
+    padding: 1px 4px !important;
+    line-height: 1.15 !important;
+    letter-spacing: 0.03em !important;
+  }
+
+  .bg-white.rounded-2xl,
+  .bg-brand-surface.rounded-2xl,
+  .rounded-2xl,
+  .rounded-3xl {
+    border-radius: 10px !important;
+  }
+
+  .p-5, .p-6, .sm\:p-6, .md\:p-6 {
+    padding: 0.55rem 0.65rem !important;
+  }
+
+  .min-h-\[110px\], .min-h-\[90px\] {
+    min-height: 74px !important;
+  }
+
+  /* ── 6. TABLE & INSIDE TABLE ── */
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
+  }
+
+  .overflow-x-auto > table:not(.invoice-table-tight) {
+    min-width: 460px;
+    width: 100%;
+    font-size: 0.55rem !important;
+  }
+
+  table {
+    font-size: 0.55rem !important;
+  }
+
+  th,
+  td {
+    padding: 2px 3.5px !important;
+    font-size: 0.55rem !important;
+    line-height: 1.15 !important;
+    border-width: 1px !important;
+  }
+
+  thead th {
+    white-space: nowrap;
+    font-size: 0.52rem !important;
+    padding: 2.5px 3.5px !important;
+    font-weight: 700;
+    letter-spacing: 0.01em !important;
+  }
+
+  td p, td span, td div, td a {
+    font-size: 0.55rem !important;
+    line-height: 1.15 !important;
+  }
+
+  td .tabular-nums, td .font-bold, td .font-black, td .font-semibold {
+    font-size: 0.55rem !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  td span[class*="rounded-full"],
+  td span[class*="rounded"],
+  td .status-badge {
+    font-size: 0.48rem !important;
+    padding: 1px 3.5px !important;
+    border-radius: 3px !important;
+    line-height: 1.1 !important;
+  }
+
+  td button {
+    min-height: 20px !important;
+    height: auto !important;
+    max-height: 22px !important;
+    padding: 0.12rem 0.35rem !important;
+    font-size: 0.52rem !important;
+    line-height: 1.1 !important;
+    gap: 0.15rem !important;
+    border-radius: 4px !important;
+  }
+
+  td button svg {
+    width: 10px !important;
+    height: 10px !important;
+    flex-shrink: 0;
+  }
+
+  .mobile-table-card {
+    padding: 0.4rem 0.55rem !important;
+    border-radius: 7px !important;
+  }
+
+  .mobile-row {
+    padding: 0.18rem 0 !important;
+    gap: 0.3rem !important;
+  }
+
+  .mobile-row-label {
+    font-size: 0.52rem !important;
+    min-width: 65px !important;
+  }
+
+  .mobile-row-value {
+    font-size: 0.56rem !important;
+  }
+
+  /* ── 7. DETAIL PAGES & MODALS ── */
+  .app-modal-dialog {
+    width: min(96vw, calc(100vw - 12px)) !important;
+    max-width: none !important;
+    margin: 0 auto;
+    border-radius: 10px !important;
+  }
+
+  .app-modal-dialog #modal-title {
+    font-size: calc(0.95rem * var(--mobile-ui-scale, 1)) !important;
+    line-height: 1.25 !important;
+    font-weight: 700 !important;
+  }
+
+  .app-modal-dialog .space-y-5 > * + *,
+  .app-modal-dialog .space-y-3 > * + *,
+  .app-modal-dialog .space-y-6 > * + *,
+  .app-modal-dialog .space-y-8 > * + * {
+    margin-top: 0.35rem !important;
+  }
+
+  .app-modal-dialog .flex.gap-2.overflow-x-auto {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible !important;
+    gap: 0.3rem !important;
+  }
+
+  .app-modal-dialog .flex.gap-2.overflow-x-auto > div {
+    min-width: 0;
+    width: 100%;
+    padding: 0.25rem 0.35rem !important;
+    border-radius: 6px !important;
+  }
+
+  .app-modal-dialog .package-duration-row {
+    display: flex !important;
+    grid-template-columns: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+  }
+
+  .app-modal-dialog .package-duration-card {
+    min-width: 130px !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  .app-modal-dialog .package-duration-price-value {
+    font-size: 0.68rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .app-modal-dialog .flex.items-center.gap-2.pt-1:not(.client-detail-action-group) {
+    flex-direction: column !important;
+    gap: 0.3rem !important;
+  }
+
+  .app-modal-dialog .flex.items-center.gap-2.pt-1:not(.client-detail-action-group) > * {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .app-modal-dialog .client-detail-action-group > * {
+    width: auto !important;
+    flex: 0 0 auto !important;
+  }
+
+  .app-modal-dialog .w-9 {
+    width: 24px !important;
+    min-width: 24px !important;
+    height: 24px !important;
+  }
+
+  .app-modal-dialog .flex.justify-between.items-center.text-xs,
+  .app-modal-dialog .rounded-xl.px-3.py-2 .flex.justify-between.items-center.text-xs {
+    flex-wrap: wrap;
+    gap: 0.2rem !important;
+    font-size: 0.54rem !important;
+  }
+
+  .app-modal-dialog .text-xl {
+    font-size: calc(0.72rem * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .app-modal-dialog .text-lg {
+    font-size: calc(0.66rem * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .app-modal-dialog .text-base {
+    font-size: calc(0.62rem * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .app-modal-dialog .text-sm {
+    font-size: calc(0.56rem * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .app-modal-dialog .text-xs {
+    font-size: calc(0.52rem * var(--mobile-ui-scale, 1)) !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-2xl {
+    font-size: 1.15rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-xl {
+    font-size: 1.05rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-lg {
+    font-size: 0.95rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-base {
+    font-size: 0.9rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-sm {
+    font-size: 0.82rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .app-modal-dialog form.form-compact .text-xs {
+    font-size: 0.74rem !important;
+    line-height: 1.4 !important;
+  }
+
+  .app-modal-dialog form.form-compact [class*="text-[11px]"],
+  .app-modal-dialog form.form-compact [class*="text-[10px]"] {
+    font-size: 0.7rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .app-modal-dialog form.form-compact [class*="text-[9px]"],
+  .app-modal-dialog form.form-compact [class*="text-[8px]"] {
+    font-size: 0.66rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-modal-dialog form.form-compact .package-duration-price-value {
+    font-size: 0.8rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-modal-dialog form.form-compact button[type="submit"],
+  .app-modal-dialog form.form-compact .button-primary,
+  .app-modal-dialog form.form-compact .button-secondary {
+    min-height: 42px !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0.6rem 1rem !important;
+    font-size: 0.86rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .bg-slate-50.p-6 {
+    padding: 0.45rem 0.55rem !important;
+    border-radius: 7px !important;
+  }
+
+  /* ── 8. STANDARD SPACING & MARGINS ── */
+  .space-y-6 > * + * {
+    margin-top: 0.5rem !important;
+  }
+  .space-y-4 > * + * {
+    margin-top: 0.35rem !important;
+  }
+  .gap-4, .gap-5, .gap-6 {
+    gap: 0.4rem !important;
+  }
+
+  .dashboard-cards-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-cards-grid > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-cards-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.4rem !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-cards-grid > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 1279px) {
+  .bottom-nav button span {
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ── Dark Container Form Overrides ── */
+.bg-zinc-950 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.bg-zinc-950 textarea,
+.bg-zinc-950 select {
+  background-color: rgb(24 24 27);
+  color: white;
+}
+
+.bg-zinc-950 input.bg-zinc-900:not([type="checkbox"]):not([type="radio"]),
+.bg-zinc-950 textarea.bg-zinc-900,
+input.bg-zinc-900:not([type="checkbox"]):not([type="radio"]),
+textarea.bg-zinc-900,
+select.bg-zinc-900 {
+  background-color: rgb(24 24 27) !important;
+  color: white !important;
+}
+
+input.bg-zinc-800:not([type="checkbox"]):not([type="radio"]),
+textarea.bg-zinc-800,
+select.bg-zinc-800 {
+  background-color: rgb(39 39 42) !important;
+  color: white !important;
+}
+
+@media (max-width: 768px) {
+  .public-lead-form-page h1 {
+    font-size: 1.65rem !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+  }
+
+  .public-lead-form-page [class~="text-[10px]"] {
+    font-size: 0.8rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .public-lead-form-page [class~="text-[11px]"] {
+    font-size: 0.82rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .public-lead-form-page .text-xs {
+    font-size: 0.8rem !important;
+    line-height: 1.4 !important;
+  }
+
+  .public-lead-form-page .text-sm {
+    font-size: 0.95rem !important;
+    line-height: 1.35 !important;
+  }
+
+  #root .public-lead-form-page form input:not([type="checkbox"]):not([type="radio"]),
+  #root .public-lead-form-page form select,
+  #root .public-lead-form-page form textarea {
+    min-height: 44px !important;
+    padding: 0.65rem 0.75rem !important;
+    font-size: 1rem !important;
+    line-height: 1.35 !important;
+    height: auto !important;
+    border-radius: 0.5rem !important;
+  }
+
+  #root .public-lead-form-page form textarea {
+    min-height: 5rem !important;
+  }
+
+  #root .public-lead-form-page form button[type="submit"] {
+    min-height: 39px !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0.7rem 1rem !important;
+    font-size: 0.9rem !important;
+    line-height: 1.25 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  :is(#root, body) button.mobile-touch-target {
+    min-height: 39px !important;
+    max-height: none !important;
+    height: auto !important;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    font-size: 0.875rem !important;
+    line-height: 1.25 !important;
+  }
+
+  :is(#root, body) button.mobile-touch-target-icon {
+    display: inline-flex !important;
+    width: 39px !important;
+    min-width: 39px !important;
+    max-width: 39px !important;
+    height: 39px !important;
+    min-height: 39px !important;
+    max-height: 39px !important;
+    padding: 0 !important;
+  }
+
+  :is(#root, body) .mobile-touch-target-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}

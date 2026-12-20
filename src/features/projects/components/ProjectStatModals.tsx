@@ -13,7 +13,7 @@ interface ProjectStatModalsProps {
     clients: Client[];
 }
 
-export const ProjectStatModals: React.FC<ProjectStatModalsProps> = ({
+const ProjectStatModals: React.FC<ProjectStatModalsProps> = ({
     activeStatModal,
     onClose,
     statsForModal,

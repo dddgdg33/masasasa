@@ -5,6 +5,7 @@ import { createClientFeedback, updateClientFeedback } from '../../../services/cl
 import { supabase } from '../../../lib/supabaseClient';
 import Button from '../../../shared/ui/Button';
 import FormField from '../../../shared/ui/FormField';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface PublicFeedbackFormProps {
     setClientFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
@@ -38,7 +39,7 @@ const PublicFeedbackForm: React.FC<PublicFeedbackFormProps> = ({ setClientFeedba
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (formState.rating === 0) {
-            alert('Mohon berikan peringkat bintang.');
+            appAlert('Mohon berikan peringkat bintang.');
             return;
         }
         setIsSubmitting(true);
@@ -69,7 +70,7 @@ const PublicFeedbackForm: React.FC<PublicFeedbackFormProps> = ({ setClientFeedba
             }
             setIsSubmitted(true);
         } catch (err: any) {
-            alert('Gagal mengirim masukan. Silakan coba lagi.');
+            appAlert('Gagal mengirim masukan. Silakan coba lagi.');
         } finally {
             setIsSubmitting(false);
         }

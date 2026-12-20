@@ -1,7 +1,7 @@
 import React from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 
-export interface QrCodeDisplayProps {
+interface QrCodeDisplayProps {
   /** Data to encode (e.g. URL) */
   value: string;
   /** Size in pixels (width and height) */
@@ -22,7 +22,7 @@ export interface QrCodeDisplayProps {
  * Single place for QR code rendering. Uses qrcode.react (canvas) for compatibility with download-as-PNG.
  * Replaces legacy window.QRCode usage in Contracts, Clients.
  */
-export function QrCodeDisplay({
+function QrCodeDisplay({
   value,
   size = 200,
   fgColor = '#020617',

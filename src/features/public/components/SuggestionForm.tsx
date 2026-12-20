@@ -4,6 +4,7 @@ import { createSuggestion } from '../../../services/suggestions';
 import { generateUUID } from '../../../utils/uuid';
 import Button from '../../../shared/ui/Button';
 import FormField from '../../../shared/ui/FormField';
+import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
 interface SuggestionFormProps {
     setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
@@ -43,7 +44,7 @@ const SuggestionForm: React.FC<SuggestionFormProps> = ({ setLeads }) => {
             setLeads(prev => [newLead, ...prev]);
             setIsSubmitted(true);
         } catch (err) {
-            alert('Gagal mengirim saran. Silakan coba lagi.');
+            appAlert('Gagal mengirim saran. Silakan coba lagi.');
         } finally {
             setIsSubmitting(false);
         }

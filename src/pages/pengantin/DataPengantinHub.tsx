@@ -43,12 +43,25 @@ interface DataPengantinHubProps {
     setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
     promoCodes: PromoCode[];
     setPromoCodes: React.Dispatch<React.SetStateAction<PromoCode[]>>;
-    appData: any;
+    appData?: {
+        totals?: {
+            projects: number;
+            activeProjects: number;
+            clients: number;
+            activeClients: number;
+            leads: number;
+            discussionLeads: number;
+            followUpLeads: number;
+            transactions: number;
+            revenue: number;
+            expense: number;
+        };
+    };
     initialAction: NavigationAction | null;
     setInitialAction: React.Dispatch<React.SetStateAction<NavigationAction | null>>;
     onSignInvoice: (projectId: string, sig: string) => void;
     onSignTransaction: (transactionId: string, sig: string) => void;
-    onRecordPayment: (projectId: string, amount: number, destinationCardId: string) => Promise<void>;
+    onRecordPayment: (projectId: string, amount: number, destinationCardId: string, proofUrl?: string) => Promise<void>;
 }
 
 export const DataPengantinHub: React.FC<DataPengantinHubProps> = (props) => {

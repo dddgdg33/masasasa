@@ -3,7 +3,7 @@ import { EyeIcon, PencilIcon, Trash2Icon, PlusIcon } from '../../../constants';
 import { Client, Project, ClientStatus } from '../../../types';
 import { ClientWithSummary } from '../hooks/useClients';
 import { formatCurrency, getPaymentStatusClass } from '../utils/clientHelpers';
-import { MobileExpandableExtra } from '../../../components/ui/MobileProgressiveDisclosure';
+import { MobileExpandableExtra } from '../../../shared/ui/MobileProgressiveDisclosure';
 
 export type ClientTabType = 'active' | 'inactive' | 'all' | 'no-date' | 'this-month';
 
@@ -338,4 +338,3 @@ export const ClientTableView: React.FC<ClientTableViewProps> = ({
     );
 };
 
-export default ClientTableView;

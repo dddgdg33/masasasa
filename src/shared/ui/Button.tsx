@@ -13,7 +13,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  * - 44x44px minimum touch target
  * - Motion tokens: --dur-fast / --ease-out (prefers-reduced-motion handled globally)
  */
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', children, className, fullWidth, ...props }, ref) => {
     const baseClasses = `
       inline-flex items-center justify-center gap-2

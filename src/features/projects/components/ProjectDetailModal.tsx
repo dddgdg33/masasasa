@@ -1,26 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Project, Client, Profile,
-  Package, Transaction, Card,
-  FinancialPocket,
-} from '../../../types';
-import {
-  FileTextIcon, SendIcon,
-  PencilIcon, Share2Icon,
-  X as XIcon, Save as SaveIcon, CalendarClock, ExternalLink, Video, Trash2,
-  ChevronDown, ChevronUp, MessageCircle,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Card, Client, FinancialPocket, Package, Profile, Project, Transaction } from '../../../types';
+import { MessageCircle, PencilIcon, Save as SaveIcon, SendIcon, Share2Icon } from 'lucide-react';
 import { updateProject as updateProjectInDb } from '../../../services/projects';
-import {
-  encodeProjectMeetingNotes,
-  listProjectMeetings,
-  createCalendarEvent,
-  updateCalendarEvent,
-  deleteCalendarEvent,
-  ProjectMeeting,
-  ProjectMeetingKind,
-} from '../../../services/calendarEvents';
-import { getStatusClass, getProgressForStatus } from '../utils/projectHelpers';
+import { getProgressForStatus } from '../utils/projectHelpers';
 import { EditFormData, ProjectEditSection } from '../hooks/useProjectEditMode';
 import { getPackageTerms } from '../../packages/packageTerms';
 import PackageTermsDisplay from '../../packages/components/PackageTermsDisplay';
@@ -29,20 +11,19 @@ import { getWorkflows } from '../../packages/workflows';
 import { useChatTemplates } from '../../../hooks/useChatTemplates';
 import Modal from '../../../shared/ui/Modal';
 import { generateWhatsAppLink } from '../../../utils/whatsapp';
+import { useProjectMeetings } from '../hooks/useProjectMeetings';
+import {
+  DOCUMENTATION_REMINDER_TEMPLATE,
+  DOCUMENTATION_REMINDER_TITLE,
+  InfoField,
+  SectionCard,
+  SectionHeading,
+} from './detail/detailShared';
+import { ProjectMeetingsSection } from './detail/ProjectMeetingsSection';
+import { ProjectFilesSection } from './detail/ProjectFilesSection';
+import { ProjectEditModeContent } from './detail/ProjectEditModeContent';
 
-const DOCUMENTATION_REMINDER_TITLE = 'Pengingat Persiapan Dokumentasi';
-const DOCUMENTATION_REMINDER_TEMPLATE = `Kak, Aku izin mengingatkan persiapan dokumentasi yang perlu disiapkan untuk hari H 😊🙏🏻
-
-1. Mohon dipersiapkan:
-  - Keepsake/undangan
-  - Cincin
-  - Accessories lainnya jika ada dan ingin di shoot
-2. Jika ada moodboard atau referensi foto dan video, mohon dikirimkan ke mimin maksimal H-1 sebelum acara.
-3. Jika ada request backsound untuk video durasi teaser 1 menit dan cinematic clip 3 menit, mohon dikirimkan ke mimin maksimal H-1 sebelum acara. Dikarenakan tidak ada revisi untuk pemilihan backsound.
-
-Jika seluruh poin di atas sudah aman, kakak tinggal fokus mempersiapkan diri dan menikmati momen menuju hari bahagia yaa. Terimakasih 😊🙏🏻`;
-
-export interface ProjectDetailModalProps {
+interface ProjectDetailModalProps {
   selectedProject: Project | null;
   setSelectedProject: React.Dispatch<React.SetStateAction<Project | null>>;
   clients: Client[];
@@ -50,7 +31,6 @@ export interface ProjectDetailModalProps {
   showNotification: (message: string) => void;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
   onClose: () => void;
-  /** @deprecated tombol edit sekarang inline — prop ini dipertahankan agar kode lain tidak error */
   /** @deprecated retained for compatibility with project page callers */
   handleOpenForm: (mode: 'edit', project: Project) => void;
   handleProjectDelete: (projectId: string) => void;
@@ -62,7 +42,6 @@ export interface ProjectDetailModalProps {
   pockets: FinancialPocket[];
   onOpenSharePreview: (data: { title: string; message: string; phone?: string | null }) => void;
   onNavigateToClient?: (clientId: string) => void;
-  // ── Edit mode props (injected from ProjectsPage via useProjectEditMode) ──
   isEditing: boolean;
   isSaving: boolean;
   editFormData: EditFormData | null;
@@ -74,55 +53,35 @@ export interface ProjectDetailModalProps {
   sectionEditingEnabled?: boolean;
 }
 
-// ─── Reusable atoms ──────────────────────────────────────────────────────────
+const SECTION_TABS = [
+  { id: 'info', label: 'Info & Status' },
+  { id: 'meetings', label: 'Meeting' },
+  { id: 'terms', label: 'Syarat & Ketentuan' },
+  { id: 'workflow', label: 'Workflow' },
+  { id: 'files', label: 'File & Link' },
+] as const;
 
-const InfoField: React.FC<{ label: string; children: React.ReactNode; className?: string }> = ({ label, children, className = '' }) => (
-  <div className={`flex flex-col gap-1 p-2.5 sm:p-3.5 rounded-xl bg-[#F8FAFC] border border-slate-200/90 ${className}`}>
-    <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A6A85]">{label}</span>
-    <span className="text-xs sm:text-sm font-bold text-[#2A3547] break-words leading-snug">{children || <span className="text-slate-400">—</span>}</span>
-  </div>
-);
-
-const SectionHeading: React.FC<{ title: string; action?: React.ReactNode }> = ({ title, action }) => (
-  <div className="flex items-center justify-between mb-2.5 sm:mb-3.5 mt-4 sm:mt-6 first:mt-0">
-    <h3 className="text-xs sm:text-sm font-extrabold text-[#2A3547] uppercase tracking-wider flex items-center gap-2">
-      <span className="w-1.5 h-4 rounded-full bg-brand-accent inline-block" />
-      {title}
-    </h3>
-    {action}
-  </div>
-);
-
-const SectionCard: React.FC<{ children: React.ReactNode; title?: string }> = ({ children, title }) => (
-  <div className="bg-white p-3.5 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.03)]">
-    {title && <h4 className="text-xs sm:text-sm font-bold text-[#2A3547] pb-2.5 mb-3.5 border-b border-slate-200">{title}</h4>}
-    {children}
-  </div>
-);
-
-// Shared input / label classes for edit mode
-// bg-brand-input = var(--color-input-bg) = #ffffff, konsisten dengan design system
-const inputCls =
-  'w-full px-3 py-2.5 rounded-xl border border-brand-border bg-brand-input text-brand-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all';
-const labelCls = 'block text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary mb-1.5';
-
-// ─── Main component ──────────────────────────────────────────────────────────
-
-export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
-  selectedProject, setSelectedProject, clients, profile,
-  showNotification, setProjects, onClose,
-  handleProjectDelete, handleOpenBriefingModal, packages, transactions,
-  paymentInvoiceProjects = [], cards, pockets,
-  onOpenSharePreview, onNavigateToClient,
-  // edit mode
-  isEditing, isSaving, editFormData,
-  onEnterEditMode, onCancelEditMode,
-  onEditFormChange, onSaveEdit,
+const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
+  selectedProject,
+  setSelectedProject,
+  clients,
+  profile,
+  showNotification,
+  setProjects,
+  handleOpenBriefingModal,
+  packages,
+  onOpenSharePreview,
+  isEditing,
+  isSaving,
+  editFormData,
+  onEnterEditMode,
+  onCancelEditMode,
+  onEditFormChange,
+  onSaveEdit,
   onEditSubStatusToggle,
   sectionEditingEnabled = false,
 }) => {
   const chatTemplates = useChatTemplates(profile);
-  // ── state ───────────────────────────────────────────────────────────────
   const [isDocumentationReminderOpen, setIsDocumentationReminderOpen] = useState(false);
   const [documentationReminderDraft, setDocumentationReminderDraft] = useState(DOCUMENTATION_REMINDER_TEMPLATE);
   const [isEditingFinalLink, setIsEditingFinalLink] = useState(false);
@@ -130,217 +89,34 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [tempFinalLink, setTempFinalLink] = useState('');
   const [mobileSectionTab, setMobileSectionTab] = useState<'info' | 'meetings' | 'terms' | 'workflow' | 'files'>('info');
 
+  const meetings = useProjectMeetings({
+    selectedProject,
+    clients,
+    profile,
+    showNotification,
+    onOpenSharePreview,
+  });
+
   const startSectionEdit = (section: ProjectEditSection) => {
     setEditingSection(section);
     onEnterEditMode(selectedProject!);
   };
 
-  const sectionEditButton = (section: ProjectEditSection) => sectionEditingEnabled ? (
-    <button
-      type="button"
-      onClick={() => startSectionEdit(section)}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5D6B82] transition-colors hover:border-brand-accent/40 hover:text-brand-accent"
-      aria-label={`Edit ${section === 'info' ? 'informasi utama' : section === 'status' ? 'status acara' : section === 'notes' ? 'catatan khusus' : 'file dan tautan'}`}
-    >
-      <PencilIcon className="h-3.5 w-3.5" />
-      Edit
-    </button>
-  ) : null;
-  const [projectMeetings, setProjectMeetings] = useState<ProjectMeeting[]>([]);
-  const [isLoadingMeetings, setIsLoadingMeetings] = useState(false);
-  const [savingMeetingKind, setSavingMeetingKind] = useState<ProjectMeetingKind | null>(null);
-  const [meetingCardOpen, setMeetingCardOpen] = useState<Record<ProjectMeetingKind, boolean>>({
-    regular: false,
-    zoom: false,
-  });
-  const [meetingDrafts, setMeetingDrafts] = useState<Record<ProjectMeetingKind, { scheduledAt: string; zoomUrl: string; location: string; resultNotes: string }>>({
-    regular: { scheduledAt: '', zoomUrl: '', location: '', resultNotes: '' },
-    zoom: { scheduledAt: '', zoomUrl: '', location: '', resultNotes: '' },
-  });
-
-  useEffect(() => {
-    const projectId = selectedProject?.id;
-    if (!projectId) {
-      setProjectMeetings([]);
-      return;
-    }
-
-    let isCurrent = true;
-    setIsLoadingMeetings(true);
-    listProjectMeetings(projectId)
-      .then(meetings => {
-        if (!isCurrent) return;
-        setProjectMeetings(meetings);
-        setMeetingDrafts({
-          regular: {
-            scheduledAt: meetings.find(meeting => meeting.metadata.kind === 'regular')?.event.startAt.slice(0, 16) || '',
-            zoomUrl: '',
-            location: meetings.find(meeting => meeting.metadata.kind === 'regular')?.metadata.location || '',
-            resultNotes: meetings.find(meeting => meeting.metadata.kind === 'regular')?.metadata.resultNotes || '',
-          },
-          zoom: {
-            scheduledAt: meetings.find(meeting => meeting.metadata.kind === 'zoom')?.event.startAt.slice(0, 16) || '',
-            zoomUrl: meetings.find(meeting => meeting.metadata.kind === 'zoom')?.metadata.zoomUrl || '',
-            location: meetings.find(meeting => meeting.metadata.kind === 'zoom')?.metadata.location || '',
-            resultNotes: meetings.find(meeting => meeting.metadata.kind === 'zoom')?.metadata.resultNotes || '',
-          },
-        });
-      })
-      .catch(error => {
-        if (!isCurrent) return;
-        console.error('[Projects][meetings.load] Failed to load project meetings:', error);
-        showNotification('Gagal memuat jadwal meeting. Coba muat ulang detail acara.');
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoadingMeetings(false);
-      });
-
-    return () => { isCurrent = false; };
-  }, [selectedProject?.id, showNotification]);
-
-  // ── handlers (view mode) ─────────────────────────────────────────────────
+  const sectionEditButton = (section: ProjectEditSection) =>
+    sectionEditingEnabled ? (
+      <button
+        type="button"
+        onClick={() => startSectionEdit(section)}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#5D6B82] transition-colors hover:border-brand-accent/40 hover:text-brand-accent"
+        aria-label={`Edit ${section === 'info' ? 'informasi utama' : section === 'status' ? 'status acara' : section === 'notes' ? 'catatan khusus' : 'file dan tautan'}`}
+      >
+        <PencilIcon className="h-3.5 w-3.5" />
+        Edit
+      </button>
+    ) : null;
 
   const formatDateFull = (d: string) =>
     d ? new Date(d).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A';
-
-  const handleSaveMeeting = async (kind: ProjectMeetingKind) => {
-    if (!selectedProject) return;
-    const draft = meetingDrafts[kind];
-    if (!draft.scheduledAt) {
-      showNotification('Pilih tanggal dan waktu meeting terlebih dahulu.');
-      return;
-    }
-    if (kind === 'zoom' && draft.zoomUrl && !/^https?:\/\//i.test(draft.zoomUrl.trim())) {
-      showNotification('Link Zoom harus menggunakan alamat yang diawali https:// atau http://.');
-      return;
-    }
-
-    const startDate = new Date(draft.scheduledAt);
-    if (Number.isNaN(startDate.getTime())) {
-      showNotification('Tanggal dan waktu meeting tidak valid.');
-      return;
-    }
-    const endDate = new Date(startDate);
-    endDate.setHours(endDate.getHours() + 1);
-    const toLocalDateTime = (date: Date) =>
-      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}T${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}:00`;
-    const existing = projectMeetings.find(meeting => meeting.metadata.kind === kind);
-    const titlePrefix = kind === 'zoom' ? 'Zoom Meeting' : 'Meeting Pengantin';
-    const payload = {
-      title: `${titlePrefix} — ${selectedProject.clientName}`,
-      eventType: selectedProject.projectType,
-      date: draft.scheduledAt.slice(0, 10),
-      startAt: `${draft.scheduledAt}:00`,
-      endAt: toLocalDateTime(endDate),
-      allDay: false,
-      location: draft.location.trim() || undefined,
-      notes: encodeProjectMeetingNotes({
-        projectId: selectedProject.id,
-        kind,
-        zoomUrl: kind === 'zoom' ? draft.zoomUrl.trim() : '',
-        location: draft.location.trim(),
-        resultNotes: draft.resultNotes.trim(),
-      }),
-    };
-
-    setSavingMeetingKind(kind);
-    try {
-      if (existing) {
-        await updateCalendarEvent(existing.event.id, payload);
-      } else {
-        await createCalendarEvent(payload);
-      }
-      const meetings = await listProjectMeetings(selectedProject.id);
-      setProjectMeetings(meetings);
-      showNotification(`${titlePrefix} berhasil disimpan dan ditambahkan ke kalender.`);
-    } catch (error) {
-      console.error('[Projects][meetings.save] Failed to save project meeting:', error);
-      showNotification(`Gagal menyimpan ${titlePrefix.toLowerCase()}. Coba lagi.`);
-    } finally {
-      setSavingMeetingKind(null);
-    }
-  };
-
-  const handleDeleteMeeting = async (kind: ProjectMeetingKind) => {
-    const meeting = projectMeetings.find(item => item.metadata.kind === kind);
-    if (!meeting) return;
-    try {
-      await deleteCalendarEvent(meeting.event.id);
-      setProjectMeetings(items => items.filter(item => item.event.id !== meeting.event.id));
-      setMeetingDrafts(drafts => ({
-        ...drafts,
-        [kind]: { scheduledAt: '', zoomUrl: '', location: '', resultNotes: '' },
-      }));
-      showNotification('Jadwal meeting berhasil dihapus dari kalender.');
-    } catch (error) {
-      console.error('[Projects][meetings.delete] Failed to delete project meeting:', error);
-      showNotification('Gagal menghapus jadwal meeting. Coba lagi.');
-    }
-  };
-
-  const handleShareMeeting = (kind: ProjectMeetingKind) => {
-    if (!selectedProject) return;
-    const client = clients.find(item => item.id === selectedProject.clientId);
-    const phone = client?.whatsapp || client?.phone;
-    if (!phone) {
-      showNotification('Nomor WhatsApp pengantin tidak ditemukan.');
-      return;
-    }
-
-    const draft = meetingDrafts[kind];
-    if (!draft.scheduledAt) {
-      showNotification('Simpan tanggal dan waktu meeting sebelum membagikannya.');
-      return;
-    }
-
-    const date = new Date(draft.scheduledAt);
-    const meetingDate = Number.isNaN(date.getTime())
-      ? draft.scheduledAt
-      : date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const meetingTime = Number.isNaN(date.getTime())
-      ? ''
-      : date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const meetingType = kind === 'zoom' ? 'Zoom Meeting' : 'Meeting Pengantin';
-    const template = profile.chatTemplates?.find(item =>
-      kind === 'zoom'
-        ? /zoom|meeting|jadwal/i.test(item.title)
-        : /meeting|jadwal/i.test(item.title),
-    )?.template;
-    const details = [
-      `Jadwal: ${meetingDate}${meetingTime ? ` pukul ${meetingTime}` : ''}`,
-      draft.location.trim() ? `Lokasi: ${draft.location.trim()}` : '',
-      kind === 'zoom' && draft.zoomUrl.trim() ? `Link meeting: ${draft.zoomUrl.trim()}` : '',
-    ].filter(Boolean).join('\n');
-    const defaultMessage = [
-      `Halo Kak ${selectedProject.clientName},`,
-      '',
-      `Kami ingin menginformasikan jadwal ${meetingType} untuk acara ${selectedProject.projectName}:`,
-      details,
-      '',
-      'Mohon konfirmasi apakah jadwal tersebut sesuai. Terima kasih.',
-    ].join('\n');
-    const values: Record<string, string> = {
-      clientName: selectedProject.clientName,
-      projectName: selectedProject.projectName,
-      meetingType,
-      meetingDate,
-      meetingTime,
-      meetingLocation: draft.location.trim(),
-      location: draft.location.trim() || selectedProject.location || '',
-      zoomLink: draft.zoomUrl.trim(),
-      meetingNotes: draft.resultNotes.trim(),
-    };
-    let message = (template || defaultMessage).replace(/\{([^}]+)\}/g, (placeholder, key: string) =>
-      Object.prototype.hasOwnProperty.call(values, key) ? values[key] : placeholder,
-    );
-    if (!message.includes(meetingDate) && !message.includes(draft.scheduledAt)) {
-      message = `${message.trim()}\n\n${details}`;
-    } else if (kind === 'zoom' && draft.zoomUrl.trim() && !message.includes(draft.zoomUrl.trim())) {
-      message = `${message.trim()}\nLink meeting: ${draft.zoomUrl.trim()}`;
-    }
-
-    onOpenSharePreview({ title: `Bagikan ${meetingType} — ${selectedProject.projectName}`, message, phone });
-  };
 
   const handleShareDocumentationReminder = () => {
     if (!selectedProject) return;
@@ -375,19 +151,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     const nextProgress = getProgressForStatus(newStatus, profile.projectStatusConfig);
     const statusConfig = profile.projectStatusConfig.find(s => s.name === newStatus);
     try {
-      const updated = {
+      const updated: Project = {
         ...selectedProject,
         status: newStatus,
         progress: nextProgress,
         activeSubStatuses: [],
-        customSubStatuses: statusConfig?.subStatuses || []
-      } as Project;
+        customSubStatuses: statusConfig?.subStatuses || [],
+      };
       await updateProjectInDb(selectedProject.id, {
-        status: newStatus as any,
-        progress: nextProgress as any,
-        activeSubStatuses: [] as any,
-        customSubStatuses: (statusConfig?.subStatuses || []) as any
-      } as any);
+        status: newStatus,
+        progress: nextProgress,
+        activeSubStatuses: [],
+        customSubStatuses: statusConfig?.subStatuses || [],
+      });
       setProjects(prev => prev.map(p => (p.id === selectedProject.id ? updated : p)));
       setSelectedProject(updated);
       showNotification(`Status diubah ke "${newStatus}"`);
@@ -402,8 +178,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       ? [...(selectedProject.activeSubStatuses || []), subName]
       : (selectedProject.activeSubStatuses || []).filter(s => s !== subName);
     try {
-      const updated = { ...selectedProject, activeSubStatuses: nextActive };
-      await updateProjectInDb(selectedProject.id, { activeSubStatuses: nextActive as any } as any);
+      const updated: Project = { ...selectedProject, activeSubStatuses: nextActive };
+      await updateProjectInDb(selectedProject.id, { activeSubStatuses: nextActive });
       setProjects(prev => prev.map(p => (p.id === selectedProject.id ? updated : p)));
       setSelectedProject(updated);
     } catch {
@@ -414,8 +190,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const handleSaveFinalLink = async () => {
     if (!selectedProject) return;
     try {
-      const updated = { ...selectedProject, finalDriveLink: tempFinalLink };
-      await updateProjectInDb(selectedProject.id, { finalDriveLink: tempFinalLink } as any);
+      const updated: Project = { ...selectedProject, finalDriveLink: tempFinalLink };
+      await updateProjectInDb(selectedProject.id, { finalDriveLink: tempFinalLink });
       setProjects(prev => prev.map(p => (p.id === selectedProject.id ? updated : p)));
       setSelectedProject(updated);
       setIsEditingFinalLink(false);
@@ -426,10 +202,16 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   };
 
   const handleSendFinalLink = () => {
-    if (!selectedProject?.finalDriveLink) { showNotification('Link File Jadi belum tersedia.'); return; }
+    if (!selectedProject?.finalDriveLink) {
+      showNotification('Link File Jadi belum tersedia.');
+      return;
+    }
     const client = clients.find(c => c.id === selectedProject.clientId);
     const phone = client?.whatsapp || client?.phone;
-    if (!phone) { showNotification('Nomor WhatsApp pengantin tidak ditemukan.'); return; }
+    if (!phone) {
+      showNotification('Nomor WhatsApp pengantin tidak ditemukan.');
+      return;
+    }
     const template =
       profile.chatTemplates?.find(t => t.title.toLowerCase().includes('link'))?.template ||
       `Halo Kak {clientName},\n\nTerima kasih telah mempercayakan acara {projectName} kepada kami.\nBerikut link file hasil dokumentasi:\n{finalDriveLink}\n\nSemoga suka!`;
@@ -440,10 +222,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
     onOpenSharePreview({ title: `Bagikan Link File Jadi — ${selectedProject.projectName}`, message, phone });
   };
 
-  // ── guard ─────────────────────────────────────────────────────────────────
   if (!selectedProject) return null;
 
-  // ── derived data ──────────────────────────────────────────────────────────
   const allSubStatuses =
     selectedProject.customSubStatuses ||
     profile.projectStatusConfig.find(s => s.name === selectedProject.status)?.subStatuses ||
@@ -461,63 +241,55 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const packageTerms = getPackageTerms(profile.publicPageConfig?.packageTerms);
   const workflows = getWorkflows(profile.publicPageConfig);
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // RENDER
-  // ─────────────────────────────────────────────────────────────────────────
-
   return (
     <div className="flex flex-col h-full -mt-1">
-
-      {/* ══════════════════════════════════════════════════════════════════
-          HERO HEADER
-      ══════════════════════════════════════════════════════════════════ */}
       <div
         className="relative mb-3 sm:mb-4 overflow-hidden rounded-xl border border-slate-200/40 bg-cover bg-center shadow-md sm:rounded-2xl"
         style={profile.publicPageConfig?.backgroundImages?.eventDetail ? { backgroundImage: `url(${profile.publicPageConfig.backgroundImages.eventDetail})` } : undefined}
       >
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/75 via-slate-900/65 to-slate-900/85" />
         <div className="relative p-3.5 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2 className="break-words text-base font-black leading-snug text-white sm:text-2xl">
-              {selectedProject.projectName}
-            </h2>
-            {selectedProject.clientName && !selectedProject.projectName.toLocaleLowerCase().startsWith(selectedProject.clientName.toLocaleLowerCase()) && (
-              <p className="mt-0.5 truncate text-xs font-semibold text-slate-200 sm:text-sm">
-                Pengantin: {selectedProject.clientName}
-              </p>
-            )}
-          </div>
-
-          {!isEditing ? (
-                    <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDocumentationReminderDraft(DOCUMENTATION_REMINDER_TEMPLATE);
-                  setIsDocumentationReminderOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white transition-all hover:bg-white/25 active:scale-95 sm:px-3 sm:py-2 sm:text-xs"
-                title="Chat Template Pengingat Dokumentasi"
-              >
-                <MessageCircle className="h-3.5 w-3.5 flex-shrink-0" />
-                <span>Chat Template</span>
-              </button>
-              <button
-                onClick={handleOpenBriefingModal}
-                className="inline-flex flex-shrink-0 items-center gap-1 rounded-xl border border-emerald-700 bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-all active:scale-95 sm:py-2 sm:text-xs"
-                title="Briefing Tim"
-              >
-                <Share2Icon className="h-3.5 w-3.5 flex-shrink-0" />
-                <span className="hidden sm:inline">Briefing</span>
-              </button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="break-words text-base font-black leading-snug text-white sm:text-2xl">
+                {selectedProject.projectName}
+              </h2>
+              {selectedProject.clientName && !selectedProject.projectName.toLocaleLowerCase().startsWith(selectedProject.clientName.toLocaleLowerCase()) && (
+                <p className="mt-0.5 truncate text-xs font-semibold text-slate-200 sm:text-sm">
+                  Pengantin: {selectedProject.clientName}
+                </p>
+              )}
             </div>
-          ) : (
-            <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-orange-600 bg-orange-600 px-2.5 py-1.5 text-[11px] font-bold text-white sm:text-xs">
-              <PencilIcon className="h-3.5 w-3.5 flex-shrink-0" />
-              Mode Edit
-            </span>
-          )}
+
+            {!isEditing ? (
+              <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDocumentationReminderDraft(DOCUMENTATION_REMINDER_TEMPLATE);
+                    setIsDocumentationReminderOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white transition-all hover:bg-white/25 active:scale-95 sm:px-3 sm:py-2 sm:text-xs"
+                  title="Chat Template Pengingat Dokumentasi"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span>Chat Template</span>
+                </button>
+                <button
+                  onClick={handleOpenBriefingModal}
+                  className="inline-flex flex-shrink-0 items-center gap-1 rounded-xl border border-emerald-700 bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-all active:scale-95 sm:py-2 sm:text-xs"
+                  title="Briefing Tim"
+                >
+                  <Share2Icon className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span className="hidden sm:inline">Briefing</span>
+                </button>
+              </div>
+            ) : (
+              <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-xl border border-orange-600 bg-orange-600 px-2.5 py-1.5 text-[11px] font-bold text-white sm:text-xs">
+                <PencilIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                Mode Edit
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -561,11 +333,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         />
       </Modal>
 
-      {/* ══════════════════════════════════════════════════════════════════
-          EDIT MODE
-      ══════════════════════════════════════════════════════════════════ */}
       {isEditing && editFormData && (
-        <EditModeContent
+        <ProjectEditModeContent
           editFormData={editFormData}
           section={editingSection}
           profile={profile}
@@ -577,21 +346,11 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         />
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════
-          VIEW MODE (UNIFIED SECTIONS WITH MOBILE TAB FILTER)
-      ══════════════════════════════════════════════════════════════════ */}
       {!isEditing && (
         <div className="space-y-4 sm:space-y-6 pb-6 animate-fade-in">
-          {/* Quick Section Navigation Bar */}
           <div className="sticky top-0 z-20 -mx-1 px-1 py-1.5 bg-white/95 backdrop-blur-md border-b border-slate-200">
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
-              {([
-                { id: 'info', label: 'Info & Status' },
-                { id: 'meetings', label: 'Meeting' },
-                { id: 'terms', label: 'Syarat & Ketentuan' },
-                { id: 'workflow', label: 'Workflow' },
-                { id: 'files', label: 'File & Link' },
-              ] as const).map(tab => {
+              {SECTION_TABS.map(tab => {
                 const active = mobileSectionTab === tab.id;
                 return (
                   <button
@@ -611,11 +370,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             </div>
           </div>
 
-          {/* ──────────── SEKSI 1: INFORMASI & STATUS ACARA ──────────── */}
-          {(mobileSectionTab === 'info' || mobileSectionTab === 'meetings') && (
+          {mobileSectionTab === 'info' && (
             <>
-              {mobileSectionTab === 'info' && (
-                <>
               {isActionableOverdue && (
                 <div role="status" className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -631,6 +387,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   </button>
                 </div>
               )}
+
               <section>
                 <SectionHeading title="Informasi Utama" action={sectionEditButton('info')} />
                 <SectionCard>
@@ -653,7 +410,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                     {selectedProject.startTime && <InfoField label="Jam Mulai">{selectedProject.startTime}</InfoField>}
                     {selectedProject.endTime && <InfoField label="Jam Selesai">{selectedProject.endTime}</InfoField>}
                   </div>
-
                 </SectionCard>
               </section>
 
@@ -717,9 +473,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                                 <span className={`text-xs sm:text-sm font-bold block leading-snug ${isActive ? 'text-[#2A3547]' : 'text-[#5A6A85]'}`}>
                                   {sub.name}
                                 </span>
-                                {sub.note && (
-                                  <span className="text-[10px] text-[#5A6A85] block mt-0.5">{sub.note}</span>
-                                )}
+                                {sub.note && <span className="text-[10px] text-[#5A6A85] block mt-0.5">{sub.note}</span>}
                               </div>
                             </label>
                           );
@@ -731,183 +485,29 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               </section>
 
               <section>
-                  <SectionHeading title="Catatan Khusus" action={sectionEditButton('notes')} />
-                  <SectionCard>
-                    <p className="text-xs sm:text-sm text-[#2A3547] leading-relaxed whitespace-pre-line">
-                      {selectedProject.notes || <span className="italic text-[#5A6A85]">Belum ada catatan.</span>}
-                    </p>
-                  </SectionCard>
+                <SectionHeading title="Catatan Khusus" action={sectionEditButton('notes')} />
+                <SectionCard>
+                  <p className="text-xs sm:text-sm text-[#2A3547] leading-relaxed whitespace-pre-line">
+                    {selectedProject.notes || <span className="italic text-[#5A6A85]">Belum ada catatan.</span>}
+                  </p>
+                </SectionCard>
               </section>
-                </>
-              )}
-
-              {mobileSectionTab === 'meetings' && (
-              <section>
-                <SectionHeading title="Jadwal Meeting & Hasil" />
-                <div className="grid grid-cols-1 gap-3">
-                  {([
-                    { kind: 'regular', title: 'Meeting Offline', description: 'Atur pertemuan langsung dengan pengantin.', icon: CalendarClock },
-                    { kind: 'zoom', title: 'Meeting Online', description: 'Atur meeting online dan simpan tautan Zoom.', icon: Video },
-                  ] as const).map(({ kind, title, description, icon: MeetingIcon }) => {
-                    const draft = meetingDrafts[kind];
-                    const meeting = projectMeetings.find(item => item.metadata.kind === kind);
-                    const validZoomUrl = /^https?:\/\//i.test(draft.zoomUrl.trim());
-                    const isOpen = meetingCardOpen[kind];
-                    return (
-                      <div key={kind} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-[0_4px_12px_rgba(0,0,0,0.03)]">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setMeetingCardOpen(current => ({ ...current, [kind]: !current[kind] }))}
-                            aria-expanded={isOpen}
-                            className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-brand-accent/30 sm:gap-3"
-                          >
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl grad-brand text-white sm:h-10 sm:w-10">
-                              <MeetingIcon className="h-5 w-5" />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-extrabold text-[#2A3547]">{title}</span>
-                              <span className="mt-0.5 block truncate text-[11px] text-[#5A6A85] sm:text-xs">
-                                {draft.scheduledAt
-                                  ? new Date(draft.scheduledAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-                                  : description}
-                              </span>
-                              {meeting && <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-700">Terjadwal</span>}
-                            </span>
-                            {isOpen ? <ChevronUp className="h-4 w-4 shrink-0 text-[#73839B]" /> : <ChevronDown className="h-4 w-4 shrink-0 text-[#73839B]" />}
-                          </button>
-                          {draft.scheduledAt && (
-                            <button
-                              type="button"
-                              onClick={() => handleShareMeeting(kind)}
-                              className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#25D366] text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#1EBA59] focus:outline-none focus:ring-2 focus:ring-[#25D366]/40 sm:w-auto sm:px-3"
-                              title="Bagikan jadwal melalui WhatsApp"
-                              aria-label={`Bagikan jadwal ${title} melalui WhatsApp`}
-                            >
-                              <MessageCircle className="h-4 w-4" />
-                              <span className="hidden sm:inline">WhatsApp</span>
-                            </button>
-                          )}
-                        </div>
-
-                        {isOpen && (isLoadingMeetings ? (
-                          <p className="rounded-xl bg-[#F8FAFC] px-3 py-4 text-center text-xs text-[#5A6A85]">Memuat jadwal...</p>
-                        ) : (
-                          <form
-                            onSubmit={e => {
-                              e.preventDefault();
-                              void handleSaveMeeting(kind);
-                            }}
-                            className="mt-4 space-y-4"
-                          >
-                            <div className="grid grid-cols-1 gap-4">
-                              <div>
-                                <label htmlFor={`meeting-date-${kind}`} className={labelCls}>Tanggal & Waktu</label>
-                                <input
-                                  id={`meeting-date-${kind}`}
-                                  type="datetime-local"
-                                  required
-                                  value={draft.scheduledAt}
-                                  onChange={e => setMeetingDrafts(current => ({
-                                    ...current,
-                                    [kind]: { ...current[kind], scheduledAt: e.target.value },
-                                  }))}
-                                  className={inputCls}
-                                />
-                              </div>
-
-                              {kind === 'regular' && (
-                                <div>
-                                  <label htmlFor={`meeting-location-${kind}`} className={labelCls}>Lokasi Meeting</label>
-                                  <input
-                                    id={`meeting-location-${kind}`}
-                                    type="text"
-                                    value={draft.location}
-                                    onChange={e => setMeetingDrafts(current => ({
-                                      ...current,
-                                      regular: { ...current.regular, location: e.target.value },
-                                    }))}
-                                    placeholder="Contoh: kantor, kafe, atau alamat"
-                                    className={inputCls}
-                                  />
-                                </div>
-                              )}
-
-                              {kind === 'zoom' && (
-                                <div>
-                                  <label htmlFor={`meeting-zoom-url-${kind}`} className={labelCls}>Link Zoom</label>
-                                  <input
-                                    id={`meeting-zoom-url-${kind}`}
-                                    type="url"
-                                    value={draft.zoomUrl}
-                                    onChange={e => setMeetingDrafts(current => ({
-                                      ...current,
-                                      zoom: { ...current.zoom, zoomUrl: e.target.value },
-                                    }))}
-                                    placeholder="https://zoom.us/j/..."
-                                    className={inputCls}
-                                  />
-                                  {validZoomUrl && (
-                                    <a href={draft.zoomUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:underline">
-                                      <ExternalLink className="h-3.5 w-3.5" /> Buka link Zoom
-                                    </a>
-                                  )}
-                                </div>
-                              )}
-
-                              <div>
-                                <label htmlFor={`meeting-notes-${kind}`} className={labelCls}>Catatan / Hasil Meeting</label>
-                                <textarea
-                                  id={`meeting-notes-${kind}`}
-                                  value={draft.resultNotes}
-                                  onChange={e => setMeetingDrafts(current => ({
-                                    ...current,
-                                    [kind]: { ...current[kind], resultNotes: e.target.value },
-                                  }))}
-                                  rows={3}
-                                  placeholder="Tuliskan hasil pembahasan, keputusan, dan tindak lanjut..."
-                                  className={`${inputCls} resize-y`}
-                                />
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                              {meeting && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteMeeting(kind)}
-                                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-bold text-red-600 transition-colors hover:bg-red-50"
-                                >
-                                  <Trash2 className="h-4 w-4" /> Hapus
-                                </button>
-                              )}
-                              {draft.scheduledAt && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleShareMeeting(kind)}
-                                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#25D366] px-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#1EBA59]"
-                                >
-                                  <MessageCircle className="h-4 w-4" /> Bagikan WhatsApp
-                                </button>
-                              )}
-                              <button
-                                type="submit"
-                                disabled={savingMeetingKind !== null}
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand-accent px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <SaveIcon className="h-4 w-4" />
-                                {savingMeetingKind === kind ? 'Menyimpan...' : meeting ? 'Perbarui & Sinkronkan Kalender' : 'Simpan & Tambahkan ke Kalender'}
-                              </button>
-                            </div>
-                          </form>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-              )}
             </>
+          )}
+
+          {mobileSectionTab === 'meetings' && (
+            <ProjectMeetingsSection
+              projectMeetings={meetings.projectMeetings}
+              isLoadingMeetings={meetings.isLoadingMeetings}
+              savingMeetingKind={meetings.savingMeetingKind}
+              meetingCardOpen={meetings.meetingCardOpen}
+              setMeetingCardOpen={meetings.setMeetingCardOpen}
+              meetingDrafts={meetings.meetingDrafts}
+              setMeetingDrafts={meetings.setMeetingDrafts}
+              onSaveMeeting={meetings.handleSaveMeeting}
+              onDeleteMeeting={meetings.handleDeleteMeeting}
+              onShareMeeting={meetings.handleShareMeeting}
+            />
           )}
 
           {mobileSectionTab === 'terms' && (
@@ -922,82 +522,18 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             </section>
           )}
 
-          {/* ──────────── SEKSI 3: FILE & TAUTAN PENTING ───────────── */}
           {mobileSectionTab === 'files' && (
-            <div className="space-y-3.5 pt-3 border-t border-slate-200">
-              <SectionHeading title="File & Tautan Penting" action={sectionEditButton('files')} />
-              <SectionCard>
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#2A3547]">Brief / Moodboard</p>
-                      <p className="text-xs text-[#5A6A85] mt-0.5">Link internal untuk tim</p>
-                    </div>
-                    {selectedProject.driveLink ? (
-                      <a href={selectedProject.driveLink} target="_blank" rel="noopener noreferrer" className="button-secondary !py-1.5 !px-3 text-xs inline-flex items-center gap-1.5 shrink-0 border border-slate-200 bg-white text-[#2A3547]">
-                        <FileTextIcon className="w-3.5 h-3.5 text-brand-accent" /> Buka
-                      </a>
-                    ) : <span className="text-xs text-[#5A6A85] italic shrink-0">Belum ada</span>}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F8FAFC] border border-slate-200">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#2A3547]">File dari Pengantin</p>
-                      <p className="text-xs text-[#5A6A85] mt-0.5">Foto / dokumen diterima dari pengantin</p>
-                    </div>
-                    {selectedProject.clientDriveLink ? (
-                      <a href={selectedProject.clientDriveLink} target="_blank" rel="noopener noreferrer" className="button-secondary !py-1.5 !px-3 text-xs inline-flex items-center gap-1.5 shrink-0 border border-slate-200 bg-white text-[#2A3547]">
-                        <FileTextIcon className="w-3.5 h-3.5 text-brand-accent" /> Buka
-                      </a>
-                    ) : <span className="text-xs text-[#5A6A85] italic shrink-0">Belum ada</span>}
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#2A3547]">File Jadi (Hasil Akhir)</p>
-                        <p className="text-xs text-[#5A6A85] mt-0.5">Link hasil dokumentasi untuk dikirim ke pengantin</p>
-                      </div>
-                      {!isEditingFinalLink && (
-                        <div className="flex items-center gap-1.5">
-                          {selectedProject.finalDriveLink && (
-                            <button onClick={handleSendFinalLink} className="btn-box-wa !py-1.5 !px-2.5 text-xs">
-                              <SendIcon className="w-3.5 h-3.5 text-white" /> <span>Kirim WA</span>
-                            </button>
-                          )}
-                          <button onClick={() => { setTempFinalLink(selectedProject.finalDriveLink || ''); setIsEditingFinalLink(true); }} className="btn-box-edit !py-1.5 !px-2.5 text-xs">
-                            <PencilIcon className="w-3.5 h-3.5" /> <span>Edit</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {isEditingFinalLink ? (
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                        <input
-                          type="url"
-                          value={tempFinalLink}
-                          onChange={e => setTempFinalLink(e.target.value)}
-                          placeholder="https://drive.google.com/…"
-                          className="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-white text-[#2A3547] focus:outline-none focus:border-brand-accent transition-all"
-                        />
-                        <div className="flex items-center gap-2">
-                          <button onClick={handleSaveFinalLink} className="flex-1 sm:flex-none button-primary !py-2 !px-3.5 text-xs">Simpan</button>
-                          <button onClick={() => setIsEditingFinalLink(false)} className="flex-1 sm:flex-none px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-[#5A6A85] hover:text-[#2A3547]">Batal</button>
-                        </div>
-                      </div>
-                    ) : selectedProject.finalDriveLink ? (
-                      <a href={selectedProject.finalDriveLink} target="_blank" rel="noopener noreferrer" className="block text-xs sm:text-sm text-brand-accent hover:underline font-bold break-all bg-white p-2.5 rounded-lg border border-slate-200">
-                        {selectedProject.finalDriveLink}
-                      </a>
-                    ) : (
-                      <p className="text-xs text-[#5A6A85] italic">Belum tersedia — klik Edit untuk menambahkan.</p>
-                    )}
-                  </div>
-                </div>
-              </SectionCard>
-            </div>
+            <ProjectFilesSection
+              selectedProject={selectedProject}
+              isEditingFinalLink={isEditingFinalLink}
+              tempFinalLink={tempFinalLink}
+              setTempFinalLink={setTempFinalLink}
+              setIsEditingFinalLink={setIsEditingFinalLink}
+              onSaveFinalLink={handleSaveFinalLink}
+              onSendFinalLink={handleSendFinalLink}
+              actionButton={sectionEditButton('files')}
+            />
           )}
-
         </div>
       )}
     </div>
@@ -1005,189 +541,3 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 };
 
 export default ProjectDetailModal;
-
-// ══════════════════════════════════════════════════════════════════════════════
-// EDIT MODE CONTENT — sub-component agar ProjectDetailModal tetap terbaca
-// ══════════════════════════════════════════════════════════════════════════════
-
-interface EditModeContentProps {
-  editFormData: EditFormData;
-  section: ProjectEditSection | null;
-  profile: Profile;
-  isSaving: boolean;
-  onFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => void;
-  onSubStatusToggle: (name: string, checked: boolean) => void;
-  onSave: () => void;
-  onCancel: () => void;
-}
-
-const EditModeContent: React.FC<EditModeContentProps> = ({
-  editFormData, section, profile,
-  isSaving, onFormChange, onSubStatusToggle, onSave, onCancel,
-}) => {
-  return (
-    <div className="animate-fade-in">
-      {/* Padding bawah agar konten tidak tertutup sticky action bar (~64px) */}
-      <div className="pb-20 space-y-4">
-        {section === 'status' && (
-          <SectionCard title="Status & Progres Pengerjaan">
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="edit-status" className={labelCls}>Status Acara</label>
-                <select id="edit-status" name="status" value={editFormData.status} onChange={onFormChange} className={inputCls}>
-                  {profile.projectStatusConfig.map(status => <option key={status.id} value={status.name}>{status.name}</option>)}
-                </select>
-              </div>
-              {editFormData.customSubStatuses.map(subStatus => (
-                <label key={subStatus.name} className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3">
-                  <input
-                    type="checkbox"
-                    checked={editFormData.activeSubStatuses.includes(subStatus.name)}
-                    onChange={event => onSubStatusToggle(subStatus.name, event.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-accent"
-                  />
-                  <span className="text-sm font-semibold text-[#2A3547]">{subStatus.name}</span>
-                </label>
-              ))}
-              {editFormData.status === 'Dikirim' && (
-                <div>
-                  <label htmlFor="edit-status-shippingDetails" className={labelCls}>Detail Pengiriman</label>
-                  <input id="edit-status-shippingDetails" type="text" name="shippingDetails" value={editFormData.shippingDetails} onChange={onFormChange} className={inputCls} />
-                </div>
-              )}
-            </div>
-          </SectionCard>
-        )}
-        {section !== 'status' && (
-        <div className="grid grid-cols-1 gap-4">
-
-          {/* ── LEFT COLUMN ─────────────────────────────────────────────── */}
-          <div className="space-y-4">
-
-            {/* 1 — Informasi Dasar */}
-            {(section === null || section === 'info') && <SectionCard title="Informasi Dasar Acara">
-              <div className={section === 'info' ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4' : 'space-y-4'}>
-                <div className={section === 'info' ? 'sm:col-span-2' : ''}>
-                  <label htmlFor="edit-projectName" className={labelCls}>Nama Acara Pernikahan <span className="text-red-400">*</span></label>
-                  <input id="edit-projectName" type="text" name="projectName" value={editFormData.projectName} onChange={onFormChange} className={inputCls} placeholder="Contoh: Wedding Xander & Alya" required />
-                </div>
-                <div>
-                  <label htmlFor="edit-projectType" className={labelCls}>Jenis Acara Pernikahan <span className="text-red-400">*</span></label>
-                  <select id="edit-projectType" name="projectType" value={editFormData.projectType} onChange={onFormChange} className={inputCls} required>
-                    <option value="" disabled>Pilih Jenis...</option>
-                    {profile.projectTypes.map(pt => <option key={pt} value={pt}>{pt}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="edit-location" className={labelCls}>Lokasi / Kota</label>
-                  <input id="edit-location" type="text" name="location" value={editFormData.location} onChange={onFormChange} className={inputCls} placeholder="Contoh: Jakarta" />
-                </div>
-                <div className={section === 'info' ? 'sm:col-span-2' : ''}>
-                  <label htmlFor="edit-address" className={labelCls}>Alamat Lengkap / Gedung</label>
-                  <textarea id="edit-address" name="address" value={editFormData.address} onChange={onFormChange} className={inputCls} placeholder="Contoh: Gedung Mulia, Jl. Gatot Subroto No. 1" rows={section === 'info' ? 2 : 3} />
-                </div>
-                <div className={section === 'info' ? 'sm:col-span-2' : ''}>
-                  <label htmlFor="edit-googleMapsLink" className={labelCls}>Link Google Maps</label>
-                  <input id="edit-googleMapsLink" type="url" name="googleMapsLink" value={editFormData.googleMapsLink} onChange={onFormChange} className={inputCls} placeholder="https://maps.google.com/..." />
-                  <p className="mt-1 text-[11px] text-[#5A6A85]">Tempel tautan lokasi dari Google Maps.</p>
-                </div>
-              </div>
-            </SectionCard>}
-
-            {/* 2 — Jadwal & Detail */}
-            {(section === null || section === 'info') && <SectionCard title="Jadwal & Detail">
-              <div className="space-y-3 sm:space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="edit-date" className={labelCls}>Tanggal Acara <span className="text-red-400">*</span></label>
-                    <input id="edit-date" type="date" name="date" value={editFormData.date} onChange={onFormChange} className={inputCls} required />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-deadlineDate" className={labelCls}>Deadline</label>
-                    <input id="edit-deadlineDate" type="date" name="deadlineDate" value={editFormData.deadlineDate} onChange={onFormChange} className={inputCls} />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="edit-startTime" className={labelCls}>Waktu Mulai</label>
-                    <input id="edit-startTime" type="time" name="startTime" value={editFormData.startTime} onChange={onFormChange} className={inputCls} />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-endTime" className={labelCls}>Waktu Selesai</label>
-                    <input id="edit-endTime" type="time" name="endTime" value={editFormData.endTime} onChange={onFormChange} className={inputCls} />
-                  </div>
-                </div>
-                {editFormData.status === 'Dikirim' && (
-                  <div>
-                    <label htmlFor="edit-shippingDetails" className={labelCls}>Detail Pengiriman</label>
-                    <input id="edit-shippingDetails" type="text" name="shippingDetails" value={editFormData.shippingDetails} onChange={onFormChange} className={inputCls} placeholder="Informasi pengiriman hasil ke pengantin" />
-                  </div>
-                )}
-              </div>
-            </SectionCard>}
-
-            {(section === null || section === 'files') && <SectionCard title="File & Tautan Penting">
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="edit-driveLink" className={labelCls}>Link Brief / Moodboard (Internal)</label>
-                  <input id="edit-driveLink" type="url" name="driveLink" value={editFormData.driveLink} onChange={onFormChange} className={inputCls} placeholder="https://..." />
-                </div>
-                <div>
-                  <label htmlFor="edit-clientDriveLink" className={labelCls}>Link File dari Pengantin</label>
-                  <input id="edit-clientDriveLink" type="url" name="clientDriveLink" value={editFormData.clientDriveLink} onChange={onFormChange} className={inputCls} placeholder="https://drive.google.com/..." />
-                </div>
-                <div>
-                  <label htmlFor="edit-finalDriveLink" className={labelCls}>Link File Jadi (untuk Pengantin)</label>
-                  <input id="edit-finalDriveLink" type="url" name="finalDriveLink" value={editFormData.finalDriveLink} onChange={onFormChange} className={inputCls} placeholder="https://drive.google.com/..." />
-                </div>
-              </div>
-            </SectionCard>}
-            {(section === null || section === 'notes') && <SectionCard title="Catatan Khusus">
-              <label htmlFor="edit-notes" className={labelCls}>Catatan Acara</label>
-              <textarea id="edit-notes" name="notes" value={editFormData.notes} onChange={onFormChange} className={inputCls} placeholder="Catatan penting terkait acara ini..." rows={5} />
-            </SectionCard>}
-          </div>
-        </div>
-        )}
-      </div>
-
-      {/* ── Sticky Action Bar ─────────────────────────────────────────── */}
-      {/* z-50: di atas konten modal (overflow-y scroll), di bawah overlay (z-60) */}
-      <div className="sticky bottom-0 left-0 right-0 z-50 flex items-center gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
-        <p className="flex-1 text-xs text-[#5A6A85] hidden sm:block truncate">
-          <span className="font-bold text-amber-600">{section ? 'Edit Bagian Aktif' : 'Mode Edit Aktif'}</span> — Perubahan belum disimpan
-        </p>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isSaving}
-          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-[#F8FAFC] text-[#5A6A85] text-xs sm:text-sm font-bold hover:text-[#2A3547] transition-all active:scale-95 disabled:opacity-50"
-        >
-          <XIcon className="w-4 h-4" />
-          Batal
-        </button>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={isSaving}
-          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-accent text-white text-xs sm:text-sm font-bold hover:bg-brand-accent-hover transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed shadow-md shadow-brand-accent/25"
-        >
-          {isSaving ? (
-            <>
-              <svg className="w-4 h-4 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              Menyimpan...
-            </>
-          ) : (
-            <>
-              <SaveIcon className="w-4 h-4 flex-shrink-0" />
-              {section ? 'Update Bagian' : 'Simpan Perubahan'}
-            </>
-          )}
-        </button>
-      </div>
-    </div>
-  );
-};

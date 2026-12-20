@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Notification, ViewType } from '../../types';
 
-export interface NotificationCenterProps {
+interface NotificationCenterProps {
   isOpen: boolean;
   onClose: () => void;
   notifications: Notification[];
@@ -38,7 +38,7 @@ interface CategoryConfig {
 /**
  * Format timestamp into human-readable Indonesian relative time
  */
-export function formatRelativeTimeIndo(timestamp: string): string {
+function formatRelativeTimeIndo(timestamp: string): string {
   try {
     const now = new Date();
     const past = new Date(timestamp);
@@ -67,7 +67,7 @@ export function formatRelativeTimeIndo(timestamp: string): string {
 /**
  * Get category styling & icon based on notification properties
  */
-export function getCategoryConfig(notif: Notification): CategoryConfig {
+function getCategoryConfig(notif: Notification): CategoryConfig {
   const iconKey = notif.icon;
   const titleLower = (notif.title || '').toLowerCase();
   const msgLower = (notif.message || '').toLowerCase();
@@ -167,7 +167,7 @@ export function getCategoryConfig(notif: Notification): CategoryConfig {
   };
 }
 
-export const NotificationCenter: React.FC<NotificationCenterProps> = ({
+const NotificationCenter: React.FC<NotificationCenterProps> = ({
   isOpen,
   onClose,
   notifications,

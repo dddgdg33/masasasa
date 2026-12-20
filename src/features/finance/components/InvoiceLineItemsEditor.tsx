@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Trash2, Package as PackageIcon } from 'lucide-react';
 import { InvoiceLineItem } from '../types/invoiceForm';
+import { formatCurrency as formatIdr } from '../../../utils/currency';
 import { Package } from '../../../types';
 import RupiahInput from '../../../shared/form/RupiahInput';
 
@@ -12,15 +13,9 @@ interface InvoiceLineItemsEditorProps {
   packages?: Package[];
 }
 
-const formatCurrency = (val: number) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(val || 0);
+const formatCurrency = (val: number) => formatIdr(val || 0);
 
-export const InvoiceLineItemsEditor: React.FC<InvoiceLineItemsEditorProps> = ({
+const InvoiceLineItemsEditor: React.FC<InvoiceLineItemsEditorProps> = ({
   items,
   onAddItem,
   onUpdateItem,

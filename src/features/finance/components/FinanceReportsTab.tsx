@@ -5,29 +5,14 @@ import { DownloadIcon } from '../../../constants';
 import ClientProfitabilityReport from './ClientProfitabilityReport';
 import GeneralFinancialReport from './GeneralFinancialReport';
 import type { GeneralFinancialReportMetrics } from './GeneralFinancialReport';
-import { MobileCollapsibleSection } from '../../../components/ui/MobileProgressiveDisclosure';
+import { MobileCollapsibleSection } from '../../../shared/ui/MobileProgressiveDisclosure';
 import FinancialDetailReports from './FinancialDetailReports';
 import EventProfitabilityTab from './EventProfitabilityTab';
+import { summarizeClientProduction } from '../utils/financeCalculations';
 
-export type FinanceReportView = 'all' | 'overview' | 'clients' | 'categories' | 'balance';
+;
 
-export const PRODUCTION_COST_CATEGORIES = [
-    "Gaji Tim / Vendor",
-    "Transport",
-    "Transportasi",
-    "Konsumsi",
-    "Sewa Tempat",
-    "Sewa Alat",
-    "Produksi Fisik"
-];
-
-// Helper: returns true if the category matches any production cost category
-// Uses partial/case-insensitive matching so variants like "Transport & Akomodasi Fotografi" are also caught
-export function isProductionCostCategory(category: string): boolean {
-    if (!category) return false;
-    const normalized = category.toLowerCase();
-    return PRODUCTION_COST_CATEGORIES.some(c => normalized.includes(c.toLowerCase()));
-}
+type FinanceReportView = 'all' | 'overview' | 'clients' | 'categories' | 'balance';
 
 interface ReportFilters {
     client: string;
@@ -134,6 +119,10 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
     ] as const;
     const showTransactionFilters = reportView !== 'balance'
         && !(reportView === 'all' && (activeReportSection === 'balance' || activeReportSection === 'event'));
+    const clientProductionSummary = React.useMemo(
+        () => summarizeClientProduction(reportTransactions),
+        [reportTransactions],
+    );
 
     return (
         <div className="space-y-4 sm:space-y-6 printable-area widget-animate">
@@ -240,22 +229,19 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
                             <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
                                 <p className="text-[11px] text-brand-text-secondary">Income</p>
                                 <p className="font-semibold text-[#166534]">
-                                    {formatCurrency(reportTransactions.filter(t => t.type === TransactionType.INCOME).reduce((s, t) => s + t.amount, 0))}
+                                    {formatCurrency(clientProductionSummary.income)}
                                 </p>
                             </div>
                             <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
                                 <p className="text-[11px] text-brand-text-secondary">Biaya Produksi</p>
                                 <p className="font-semibold text-[#DC2626]">
-                                    {formatCurrency(reportTransactions.filter(t => t.type === TransactionType.EXPENSE && isProductionCostCategory(t.category)).reduce((s, t) => s + t.amount, 0))}
+                                    {formatCurrency(clientProductionSummary.productionCost)}
                                 </p>
                             </div>
                             <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white/5 border border-brand-border p-3">
                                 <p className="text-[11px] text-brand-text-secondary">Laba</p>
-                                <p className={`font-semibold ${reportTransactions.filter(t => t.type === TransactionType.INCOME).reduce((s, t) => s + t.amount, 0) >= reportTransactions.filter(t => t.type === TransactionType.EXPENSE && isProductionCostCategory(t.category)).reduce((s, t) => s + t.amount, 0) ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
-                                    {formatCurrency(
-                                        reportTransactions.filter(t => t.type === TransactionType.INCOME).reduce((s, t) => s + t.amount, 0) -
-                                        reportTransactions.filter(t => t.type === TransactionType.EXPENSE && isProductionCostCategory(t.category)).reduce((s, t) => s + t.amount, 0)
-                                    )}
+                                <p className={`font-semibold ${clientProductionSummary.profit >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+                                    {formatCurrency(clientProductionSummary.profit)}
                                 </p>
                             </div>
                         </div>

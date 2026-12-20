@@ -1,8 +1,5 @@
 import { Project, ProjectStatusConfig } from '../../../types';
-
-export const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-};
+;
 
 export const getSubStatusText = (project: Project): string => {
     if (project.activeSubStatuses && project.activeSubStatuses.length > 0) {
@@ -39,13 +36,7 @@ export const getStatusClass = (status: string, config: ProjectStatusConfig[]) =>
 export const getDisplayProgress = (project: Project, config: ProjectStatusConfig[]): number => {
     const raw = project.progress;
     if (typeof raw === 'number' && !Number.isNaN(raw) && raw >= 0 && raw <= 100) return Math.round(raw);
-    const idx = config.findIndex(s => s.name === project.status);
-    if (idx === -1) return 0;
-    const statusConfig = config[idx];
-    if (statusConfig.defaultProgress != null && statusConfig.defaultProgress !== undefined) {
-        return Math.min(100, Math.max(0, statusConfig.defaultProgress));
-    }
-    return Math.round(((idx + 1) / config.length) * 100);
+    return getProgressForStatus(project.status, config);
 };
 
 export const getProgressForStatus = (status: string, config: ProjectStatusConfig[]): number => {

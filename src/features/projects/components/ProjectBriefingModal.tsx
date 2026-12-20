@@ -11,7 +11,7 @@ interface ProjectBriefingModalProps {
     briefingData: ProjectBriefingData;
 }
 
-export const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
+const ProjectBriefingModal: React.FC<ProjectBriefingModalProps> = ({
     isOpen,
     onClose,
     project,

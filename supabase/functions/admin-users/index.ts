@@ -1,63 +1,22 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-const respond = (body: Record<string, unknown>, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+import { buildCorsHeaders, handleCorsPreflight, jsonResponse } from "../_shared/cors.ts";
+import { escapeLikePattern, requireAdminUser } from "../_shared/auth.ts";
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const corsHeaders = buildCorsHeaders(req, { methods: "POST, OPTIONS" });
+  const preflight = handleCorsPreflight(req, corsHeaders);
+  if (preflight) return preflight;
+
+  const respond = (body: Record<string, unknown>, status = 200) =>
+    jsonResponse(body, status, corsHeaders);
+
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
-  const authorization = req.headers.get("Authorization");
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!authorization) return respond({ error: "Unauthorized." }, 401);
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    console.error("[admin-users] Required Supabase secrets are unavailable.");
-    return respond({ error: "User service is not configured." }, 500);
-  }
-
   try {
-    const callerClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: callerData, error: callerError } = await callerClient.auth.getUser();
-    if (callerError || !callerData.user?.email) return respond({ error: "Unauthorized." }, 401);
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: callerById, error: callerIdError } = await adminClient
-      .from("users")
-      .select("id,email,role")
-      .eq("id", callerData.user.id)
-      .maybeSingle();
-    if (callerIdError) throw callerIdError;
-    let callerRecord = callerById?.email?.toLowerCase() === callerData.user.email.toLowerCase() ? callerById : null;
-    if (!callerRecord) {
-      const escapedEmail = callerData.user.email.replace(/[\\%_]/g, "\\$&");
-      const { data: callerMatches, error: callerLookupError } = await adminClient
-        .from("users")
-        .select("id,email,role")
-        .ilike("email", escapedEmail)
-        .limit(2);
-      if (callerLookupError) throw callerLookupError;
-      callerRecord = callerMatches?.length === 1 && callerMatches[0].email.toLowerCase() === callerData.user.email.toLowerCase()
-        ? callerMatches[0]
-        : null;
-    }
-    if (callerRecord?.role !== "Admin") return respond({ error: "Admin access is required." }, 403);
+    const admin = await requireAdminUser(req, corsHeaders);
+    if (admin instanceof Response) return admin;
+    const { adminClient, appUser: callerRecord, user: callerUser } = admin;
+    const callerData = { user: callerUser };
 
     const findAuthUser = async (record: { id: string; email: string }) => {
       const { data: directResult } = await adminClient.auth.admin.getUserById(record.id);
@@ -89,7 +48,7 @@ serve(async (req) => {
       if (!['Admin', 'Member', 'Kasir'].includes(role)) {
         return respond({ error: "Peran pengguna tidak valid." }, 400);
       }
-      const escapedEmail = email.replace(/[\\%_]/g, "\\$&");
+      const escapedEmail = escapeLikePattern(email);
       const { data: existingUsers, error: duplicateLookupError } = await adminClient
         .from("users")
         .select("id")
@@ -158,7 +117,7 @@ serve(async (req) => {
         .maybeSingle();
       if (targetLookupError) throw targetLookupError;
       if (!targetRecord?.email) return respond({ error: "Data pengguna tidak ditemukan." }, 404);
-      const escapedEmail = email.replace(/[\\%_]/g, "\\$&");
+      const escapedEmail = escapeLikePattern(email);
       const { data: otherUsers, error: duplicateLookupError } = await adminClient
         .from("users")
         .select("id")

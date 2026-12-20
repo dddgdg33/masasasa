@@ -36,10 +36,10 @@ export interface ReceiptPdfInput {
   client?: Client | null;
 }
 
-export const buildReceiptFileName = (transaction: Transaction): string =>
+const buildReceiptFileName = (transaction: Transaction): string =>
   `Tanda_Terima-${sanitize(transaction.id).slice(0, 8)}.pdf`;
 
-export const buildReceiptPdf = async (input: ReceiptPdfInput): Promise<jsPDF> => {
+const buildReceiptPdf = async (input: ReceiptPdfInput): Promise<jsPDF> => {
   const { transaction, project, client } = input;
   const profile = input.profile || ({} as Profile);
 

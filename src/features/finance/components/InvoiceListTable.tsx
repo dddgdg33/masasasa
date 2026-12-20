@@ -1,30 +1,13 @@
 import React from 'react';
 import { InvoiceDoc, SortField, SortDir } from '../hooks/useInvoices';
 import { ArrowUpDown, ChevronUp, ChevronDown, Eye, Trash2, Pencil, FileText, Plus } from 'lucide-react';
-import { MobileExpandableExtra } from '../../../components/ui/MobileProgressiveDisclosure';
+import { MobileExpandableExtra } from '../../../shared/ui/MobileProgressiveDisclosure';
+import { formatCurrency, formatDateId } from '../../../utils/formatters';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '—';
-  try {
-    return new Date(dateStr).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-  } catch {
-    return dateStr;
-  }
-};
+const formatDate = (dateStr: string) =>
+  formatDateId(dateStr, { day: 'numeric', month: 'short', year: 'numeric' }, '—');
 
 // ─── Status badge ─────────────────────────────────────────────────────────
 

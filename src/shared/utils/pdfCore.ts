@@ -3,6 +3,7 @@ import sansRegularUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf
 import sansBoldUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf?url';
 import sansItalicUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Italic.ttf?url';
 import sansBoldItalicUrl from 'pdfjs-dist/standard_fonts/LiberationSans-BoldItalic.ttf?url';
+import { formatDateId, formatRupiahPlain } from '../../utils/formatters';
 
 /**
  * Utilitas inti untuk renderer PDF berbasis teks/vector (jsPDF).
@@ -15,11 +16,11 @@ import sansBoldItalicUrl from 'pdfjs-dist/standard_fonts/LiberationSans-BoldItal
 
 export type RGB = [number, number, number];
 
-export const PAGE_W = 210; // A4 portrait (mm)
-export const PAGE_H = 297;
-export const MARGIN_X = 8;
+const PAGE_W = 210; // A4 portrait (mm)
+const PAGE_H = 297;
+const MARGIN_X = 8;
 export const MARGIN_TOP = 6;
-export const MARGIN_BOTTOM = 6;
+const MARGIN_BOTTOM = 6;
 export const CONTENT_LEFT = MARGIN_X;
 export const CONTENT_RIGHT = PAGE_W - MARGIN_X;
 export const CONTENT_W = CONTENT_RIGHT - CONTENT_LEFT;
@@ -72,36 +73,17 @@ export const sanitize = (value?: string | number | null): string =>
   String(value ?? '').replace(/\u00A0/g, ' ');
 
 export const formatCurrency = (amount?: number): string =>
-  `Rp ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(
-    Math.round(Number(amount) || 0),
-  )}`;
+  formatRupiahPlain(Math.round(Number(amount) || 0));
 
-export const formatDate = (dateString?: string): string => {
-  if (!dateString) return 'Tanpa Tanggal';
-  try {
-    return new Date(dateString).toLocaleDateString('id-ID', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-};
+export const formatDate = (dateString?: string): string =>
+  formatDateId(dateString, { day: 'numeric', month: 'long', year: 'numeric' }, 'Tanpa Tanggal');
 
-export const formatDateWithWeekday = (dateString?: string): string => {
-  if (!dateString) return '[Tanggal belum diisi]';
-  try {
-    return new Date(dateString).toLocaleDateString('id-ID', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  } catch {
-    return dateString;
-  }
-};
+const formatDateWithWeekday = (dateString?: string): string =>
+  formatDateId(
+    dateString,
+    { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' },
+    '[Tanggal belum diisi]',
+  );
 
 const loadHtmlImage = (src: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
@@ -154,9 +136,9 @@ export const createPdfDoc = (orientation: 'portrait' | 'landscape' = 'portrait')
  * meng-embed font ini (metrik identik dengan Helvetica/Arial) setiap viewer
  * merender teks dari outline asli sehingga tetap tajam dan konsisten.
  */
-export const PDF_FONT_FAMILY = 'VenaSans';
+const PDF_FONT_FAMILY = 'VenaSans';
 
-export type PdfFontStyle = 'normal' | 'bold' | 'italic' | 'bolditalic';
+type PdfFontStyle = 'normal' | 'bold' | 'italic' | 'bolditalic';
 
 interface EmbeddedFont {
   style: PdfFontStyle;
@@ -228,7 +210,7 @@ export const embedPdfFonts = async (doc: jsPDF): Promise<void> => {
   }
 };
 
-export type TextAlign = 'left' | 'center' | 'right';
+type TextAlign = 'left' | 'center' | 'right';
 
 export interface PdfTools {
   doc: jsPDF;

@@ -14,7 +14,53 @@ const TEMPLATE_ENVELOPE_KEYS = [
   'portalShareTemplate',
 ] as const;
 
-function asJsonObject<T = any>(value: any): T | null {
+type ProfilePublicPageConfig = NonNullable<Profile['publicPageConfig']>;
+
+interface ProfileRow extends Record<string, unknown> {
+  id: string;
+  admin_user_id?: string | null;
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  company_name?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  tiktok?: string | null;
+  facebook?: string | null;
+  youtube?: string | null;
+  secondary_phone?: string | null;
+  address?: string | null;
+  bank_account?: string | null;
+  authorized_signer?: string | null;
+  id_number?: string | null;
+  bio?: string | null;
+  income_categories?: string[] | null;
+  expense_categories?: string[] | null;
+  project_types?: string[] | null;
+  event_types?: string[] | null;
+  asset_categories?: string[] | null;
+  sop_categories?: string[] | null;
+  package_categories?: string[] | null;
+  lead_sources?: string[] | null;
+  project_status_config?: ProjectStatusConfig[] | null;
+  notification_settings?: Record<string, unknown> | null;
+  security_settings?: Record<string, unknown> | null;
+  briefing_template?: string | null;
+  terms_and_conditions?: string | null;
+  logo_base64?: string | null;
+  signature_base64?: string | null;
+  brand_color?: string | null;
+  public_page_config?: Partial<ProfilePublicPageConfig> | null;
+  public_page_template?: ProfilePublicPageConfig['template'] | null;
+  public_page_title?: string | null;
+  public_page_introduction?: string | null;
+  package_share_template?: string | null;
+  booking_form_template?: unknown;
+  chat_templates?: Profile['chatTemplates'] | null;
+  mobile_ui_scale?: number | string | null;
+}
+
+function asJsonObject<T = Record<string, unknown>>(value: unknown): T | null {
   if (!value) return null;
   if (typeof value === 'object') return value as T;
   if (typeof value === 'string') {
@@ -23,14 +69,14 @@ function asJsonObject<T = any>(value: any): T | null {
   return null;
 }
 
-function getTemplateEnvelope(value: any): Record<string, any> | null {
-  const parsed = asJsonObject<Record<string, any>>(value);
+function getTemplateEnvelope(value: unknown): Record<string, unknown> | null {
+  const parsed = asJsonObject<Record<string, unknown>>(value);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   return TEMPLATE_ENVELOPE_KEYS.some(key => key in parsed) ? parsed : null;
 }
 
-function fromRow(row: any): Profile {
-  row = canonicalizeStorageAssetUrls(row);
+function fromRow(rawRow: ProfileRow): Profile {
+  const row = canonicalizeStorageAssetUrls(rawRow) as ProfileRow;
   const templateEnvelope = getTemplateEnvelope(row.booking_form_template);
   return {
     id: row.id,
@@ -75,6 +121,7 @@ function fromRow(row: any): Profile {
       title: row.public_page_config.title || 'Masa Poto',
       introduction: row.public_page_config.introduction || '',
       galleryImages: row.public_page_config.galleryImages || [],
+      heroGalleryImages: row.public_page_config.heroGalleryImages || [],
       backgroundImages: row.public_page_config.backgroundImages || {},
       pricelistPdfUrl: row.public_page_config.pricelistPdfUrl || undefined,
       regionPricelists: row.public_page_config.regionPricelists || undefined,
@@ -88,10 +135,11 @@ function fromRow(row: any): Profile {
       socialMedia: row.public_page_config.socialMedia || undefined,
       secondaryPhone: row.public_page_config.secondaryPhone || undefined,
     } : {
-      template: (row.public_page_template || 'classic') as any,
+      template: (row.public_page_template || 'classic') as ProfilePublicPageConfig['template'],
       title: row.public_page_title || 'Masa Poto',
       introduction: row.public_page_introduction || '',
       galleryImages: [],
+      heroGalleryImages: [],
       backgroundImages: {},
       pricelistPdfUrl: undefined,
       regionPricelists: undefined,
@@ -122,7 +170,7 @@ function fromRow(row: any): Profile {
   } as Profile;
 }
 
-function toRow(p: Partial<Profile>): any {
+function toRow(p: Partial<Profile>): Record<string, unknown> {
   return {
     ...(p.adminUserId !== undefined ? { admin_user_id: p.adminUserId } : {}),
     ...(p.fullName !== undefined ? { full_name: p.fullName } : {}),
@@ -203,7 +251,7 @@ export async function getPublicContactProfile(): Promise<Profile | null> {
  * cache bisa langsung ditambal tanpa menarik ulang kolom besar (logo base64
  * dan public_page_config) yang ada di baris ini.
  */
-export function normalizeProfileRow(row: any): Profile {
+export function normalizeProfileRow(row: ProfileRow): Profile {
   return fromRow(row);
 }
 
@@ -216,19 +264,21 @@ export function buildProfilePatch(
   saved: Partial<Profile> | null | undefined,
   next: Partial<Profile> & { id?: string },
 ): Partial<Profile> & { id?: string } {
-  const patch: Record<string, any> = { id: next.id ?? (saved as any)?.id };
+  const patch: Record<string, unknown> = { id: next.id ?? saved?.id };
   if (!saved) return patch as Partial<Profile> & { id?: string };
-  Object.keys(next).forEach(key => {
+  const savedRecord = saved as Record<string, unknown>;
+  const nextRecord = next as Record<string, unknown>;
+  Object.keys(nextRecord).forEach(key => {
     if (key === 'id') return;
-    const value = (next as any)[key];
+    const value = nextRecord[key];
     if (value === undefined) return;
-    if (isSameProfileValue((saved as any)[key], value)) return;
+    if (isSameProfileValue(savedRecord[key], value)) return;
     patch[key] = value;
   });
   return patch as Partial<Profile> & { id?: string };
 }
 
-function isSameProfileValue(a: any, b: any): boolean {
+function isSameProfileValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (a == null || b == null) return false;
   if (typeof a === 'object' && typeof b === 'object') {
@@ -261,7 +311,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
     input.expenseShareTemplate !== undefined ||
     input.portalShareTemplate !== undefined
   ) {
-    let existingEnvelope: any = {};
+    let existingEnvelope: Record<string, unknown> = {};
     const hasCompleteEnvelope = TEMPLATE_ENVELOPE_KEYS.every(key =>
       Object.prototype.hasOwnProperty.call(input, key),
     );
@@ -285,7 +335,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
         existingEnvelope = { bookingFormTemplate: current.booking_form_template };
       }
     }
-    const merged: any = { ...existingEnvelope };
+    const merged: Record<string, unknown> = { ...existingEnvelope };
     if (input.bookingFormTemplate !== undefined) merged.bookingFormTemplate = input.bookingFormTemplate;
     if (input.chatTemplates !== undefined) merged.chatTemplates = input.chatTemplates;
     if (input.billingTemplates !== undefined) merged.billingTemplates = input.billingTemplates;
@@ -307,7 +357,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
   );
 
   if (hasSocialOrExtra) {
-    let existingConfig: any = input.publicPageConfig ? { ...input.publicPageConfig } : {};
+    let existingConfig: Partial<ProfilePublicPageConfig> = input.publicPageConfig ? { ...input.publicPageConfig } : {};
     if (!input.publicPageConfig && input.id) {
       try {
         const { data: current } = await supabase
@@ -325,6 +375,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
     const existingSocial = existingConfig.socialMedia || {};
     publicPageConfigPayload = {
       ...existingConfig,
+      template: existingConfig.template || 'classic',
       socialMedia: {
         ...existingSocial,
         ...(input.instagram !== undefined ? { instagram: input.instagram } : {}),
@@ -333,14 +384,14 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
         ...(input.youtube !== undefined ? { youtube: input.youtube } : {}),
       },
       ...(input.secondaryPhone !== undefined ? { secondaryPhone: input.secondaryPhone } : (existingConfig.secondaryPhone !== undefined ? { secondaryPhone: existingConfig.secondaryPhone } : {})),
-    };
+    } as ProfilePublicPageConfig;
   }
 
   const row = toRow({
     ...input,
     bookingFormTemplate: bookingFormTemplatePayload ?? input.bookingFormTemplate,
     ...(publicPageConfigPayload !== undefined ? { publicPageConfig: publicPageConfigPayload } : {}),
-  } as any);
+  } as Partial<Profile>);
   if (!input.id && !row.admin_user_id) {
     const { data, error } = await supabase.auth.getUser();
     if (error) throw error;
@@ -369,9 +420,14 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
       .eq('id', input.id)
       .select('*');
 
-    const { data, error } = typeof (query as any).maybeSingle === 'function'
-      ? await (query as any).maybeSingle()
-      : await (query as any).single();
+    type SingleQuery = {
+      maybeSingle?: () => Promise<{ data: ProfileRow | null; error: { code?: string } | null }>;
+      single: () => Promise<{ data: ProfileRow | null; error: { code?: string } | null }>;
+    };
+    const typedQuery = query as unknown as SingleQuery;
+    const { data, error } = typeof typedQuery.maybeSingle === 'function'
+      ? await typedQuery.maybeSingle()
+      : await typedQuery.single();
 
     if (error) {
       if (error.code === 'PGRST116') {
@@ -393,7 +449,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
   }
 }
 
-export async function updateProfile(patch: Partial<Profile>): Promise<Profile> {
+async function updateProfile(patch: Partial<Profile>): Promise<Profile> {
   const profile = await getProfile();
   if (!profile) throw new Error('Profile tidak ditemukan');
 

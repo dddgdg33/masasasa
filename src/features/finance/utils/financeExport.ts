@@ -2,41 +2,24 @@ import ExcelJS from 'exceljs';
 import { TransactionType } from '../../../types';
 import type { Card, FinancialPocket, Project, Transaction } from '../../../types';
 import { downloadCSV } from '../../../utils/export';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipe & definisi kolom (dipakai bersama oleh Excel dan CSV agar tidak ada
-// kolom yang hilang/berbeda antara kedua format).
-// ─────────────────────────────────────────────────────────────────────────────
-
-type CellValue = string | number | boolean | Date | null | undefined;
-type ExportRow = Record<string, CellValue>;
-type ColumnType = 'text' | 'number' | 'currency' | 'date' | 'status';
-
-interface ColumnDefinition {
-    header: string;
-    key: string;
-    type?: ColumnType;
-    wrap?: boolean;
-    align?: 'left' | 'center' | 'right';
-    minWidth?: number;
-    maxWidth?: number;
-}
-
-interface SheetDefinition {
-    name: string;
-    columns: ColumnDefinition[];
-    rows: ExportRow[];
-    /** Teks informasi bila sheet belum memiliki baris data. */
-    emptyMessage?: string;
-}
-
-interface SummaryRow {
-    section: string;
-    item: string;
-    value: number;
-    note: string;
-    format: 'currency' | 'number';
-}
+import {
+    createExcelDataWorksheet,
+    createExcelSummaryWorksheet,
+    downloadExcelWorkbook,
+    formatExcelValueForCsv,
+    getExportDateStamp,
+    type ExcelCellValue as CellValue,
+    type ExcelColumnDefinition as ColumnDefinition,
+    type ExcelExportRow as ExportRow,
+    type ExcelSheetDefinition as SheetDefinition,
+    type ExcelSummaryRow as SummaryRow,
+} from '../../../utils/excelExport';
+import {
+    formatDateForCsv,
+    formatDateTimeDisplay,
+    parseDateValue,
+    toFiniteNumber as toNumber,
+} from '../../../utils/formatters';
 
 /**
  * Konteks opsional untuk memperkaya kolom export (nama kartu/kantong/proyek).
@@ -65,21 +48,6 @@ interface CardStatsLike {
     cashBalance: number;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Format angka & tanggal (standar Indonesia)
-// ─────────────────────────────────────────────────────────────────────────────
-
-const currencyFormat = '"Rp" #,##0;[Red]-"Rp" #,##0';
-const numberFormat = '#,##0';
-const dateFormat = 'dd/mm/yyyy';
-
-const headerFill = 'FF1E3A8A';
-const headerBorder = 'FFBFDBFE';
-const zebraFill = 'FFF8FAFC';
-const borderColor = 'FFE2E8F0';
-const titleFill = 'FF1E3A8A';
-const infoColor = 'FF5A6A85';
-
 const SECTION_FILL: Record<string, string> = {
     'Ringkasan Keuangan': 'FFECFDF5',
     'Ringkasan Filter': 'FFEFF6FF',
@@ -89,37 +57,6 @@ const SECTION_FILL: Record<string, string> = {
     'Aset & Utang': 'FFFFF7ED',
     'Informasi': 'FFF5F3FF',
 };
-
-const pad = (value: number) => String(value).padStart(2, '0');
-
-const getExportDateStamp = (date: Date = new Date()) =>
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-const toNumber = (value: unknown) => {
-    const numeric = Number(value);
-    return Number.isFinite(numeric) ? numeric : 0;
-};
-
-const parseDateValue = (value?: string | null) => {
-    if (!value) return null;
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-        const [year, month, day] = trimmed.split('-').map(Number);
-        return new Date(year, month - 1, day);
-    }
-    const parsed = new Date(trimmed);
-    return Number.isNaN(parsed.getTime()) ? null : parsed;
-};
-
-const formatDateForCsv = (value?: string | null) => {
-    const date = parseDateValue(value);
-    if (!date) return '';
-    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-};
-
-const formatDateTimeDisplay = (date: Date) =>
-    `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 
 const typeLabel = (type: TransactionType) =>
     type === TransactionType.INCOME ? 'Pemasukan' : 'Pengeluaran';
@@ -316,225 +253,26 @@ const statusColor = (value: string) => {
     return null;
 };
 
-const formatCellForWidth = (value: CellValue, columnType?: ColumnType) => {
-    if (value == null) return '';
-    if (value instanceof Date) {
-        return `${pad(value.getDate())}/${pad(value.getMonth() + 1)}/${value.getFullYear()}`;
-    }
-    if (typeof value === 'number') {
-        if (columnType === 'currency') return `Rp ${value.toLocaleString('id-ID')}`;
-        return value.toLocaleString('id-ID');
-    }
-    if (typeof value === 'boolean') return value ? 'Ya' : 'Tidak';
-    return String(value);
-};
-
-const autoFitColumns = (worksheet: ExcelJS.Worksheet, columns: ColumnDefinition[]) => {
-    columns.forEach((columnDefinition, index) => {
-        const column = worksheet.getColumn(index + 1);
-        const minWidth = columnDefinition.minWidth ?? 14;
-        const maxWidth = columnDefinition.maxWidth ?? (columnDefinition.wrap ? 36 : 26);
-        let width = Math.max(minWidth, columnDefinition.header.length + 2);
-
-        column.eachCell({ includeEmpty: true }, (cell) => {
-            const value = formatCellForWidth(cell.value as CellValue, columnDefinition.type);
-            const longestLine = value
-                .split('\n')
-                .reduce((longest, line) => Math.max(longest, line.length), 0);
-            width = Math.max(width, longestLine + 2);
-        });
-
-        column.width = Math.min(maxWidth, width);
+const createDataWorksheet = (workbook: ExcelJS.Workbook, sheet: SheetDefinition) =>
+    createExcelDataWorksheet(workbook, sheet, {
+        resolveStatusColor: statusColor,
+        formatCurrencyWidth: true,
     });
-};
-
-const applyCellBorder = (cell: ExcelJS.Cell, color: string = borderColor) => {
-    cell.border = {
-        top: { style: 'thin', color: { argb: color } },
-        left: { style: 'thin', color: { argb: color } },
-        bottom: { style: 'thin', color: { argb: color } },
-        right: { style: 'thin', color: { argb: color } },
-    };
-};
-
-const styleHeaderRow = (row: ExcelJS.Row, columnCount: number) => {
-    row.height = 28;
-    for (let index = 1; index <= columnCount; index += 1) {
-        const cell = row.getCell(index);
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: headerFill } };
-        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
-        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-        applyCellBorder(cell, headerBorder);
-    }
-};
-
-const getAlignment = (columnDefinition: ColumnDefinition): 'left' | 'center' | 'right' => {
-    if (columnDefinition.align) return columnDefinition.align;
-    if (columnDefinition.type === 'currency' || columnDefinition.type === 'number') return 'right';
-    if (columnDefinition.type === 'date') return 'center';
-    return 'left';
-};
-
-const applyWorksheetStyles = (worksheet: ExcelJS.Worksheet, columns: ColumnDefinition[]) => {
-    worksheet.views = [{ state: 'frozen', ySplit: 1, topLeftCell: 'A2', showGridLines: false }];
-    worksheet.autoFilter = {
-        from: { row: 1, column: 1 },
-        to: { row: 1, column: columns.length },
-    };
-
-    styleHeaderRow(worksheet.getRow(1), columns.length);
-
-    worksheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return;
-        row.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-            const columnDefinition = columns[columnNumber - 1];
-            if (!columnDefinition) return;
-            cell.alignment = {
-                vertical: 'top',
-                horizontal: getAlignment(columnDefinition),
-                wrapText: Boolean(columnDefinition.wrap),
-            };
-            applyCellBorder(cell);
-            if (rowNumber % 2 === 0) {
-                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraFill } };
-            }
-        });
-    });
-};
-
-const applyColumnFormats = (worksheet: ExcelJS.Worksheet, columns: ColumnDefinition[]) => {
-    columns.forEach((columnDefinition, index) => {
-        const column = worksheet.getColumn(index + 1);
-        if (columnDefinition.type === 'currency') column.numFmt = currencyFormat;
-        else if (columnDefinition.type === 'number') column.numFmt = numberFormat;
-        else if (columnDefinition.type === 'date') column.numFmt = dateFormat;
-    });
-};
-
-/**
- * Pewarnaan kondisional untuk kolom bertipe status/jenis.
- * Transaction tidak memiliki field `status`, sehingga kolom "Jenis Transaksi"
- * (Pemasukan/Pengeluaran) yang diwarnai; kolom Laba memakai Profit/Rugi.
- */
-const applyStatusCellStyling = (worksheet: ExcelJS.Worksheet, columns: ColumnDefinition[]) => {
-    columns
-        .map((column, index) => ({ column, index: index + 1 }))
-        .filter(({ column }) => column.type === 'status')
-        .forEach(({ index }) => {
-            worksheet.getColumn(index).eachCell({ includeEmpty: false }, (cell, rowNumber) => {
-                if (rowNumber === 1 || typeof cell.value !== 'string' || !cell.value) return;
-                const color = statusColor(cell.value);
-                if (!color) return;
-                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color.fill } };
-                cell.font = { bold: true, color: { argb: color.font } };
-                cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-            });
-        });
-};
-
-const createDataWorksheet = (workbook: ExcelJS.Workbook, sheet: SheetDefinition) => {
-    const worksheet = workbook.addWorksheet(sheet.name);
-    worksheet.columns = sheet.columns.map((column) => ({
-        header: column.header,
-        key: column.key,
-        width: column.minWidth ?? 14,
-    }));
-
-    sheet.rows.forEach((row) => worksheet.addRow(row));
-
-    if (sheet.rows.length === 0 && sheet.emptyMessage) {
-        const lastColumn = Math.max(1, sheet.columns.length);
-        worksheet.mergeCells(2, 1, 2, lastColumn);
-        const infoCell = worksheet.getCell(2, 1);
-        infoCell.value = sheet.emptyMessage;
-        infoCell.font = { italic: true, color: { argb: infoColor } };
-        infoCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-        worksheet.getRow(2).height = 24;
-        applyCellBorder(infoCell);
-    }
-
-    applyWorksheetStyles(worksheet, sheet.columns);
-    applyColumnFormats(worksheet, sheet.columns);
-    applyStatusCellStyling(worksheet, sheet.columns);
-    autoFitColumns(worksheet, sheet.columns);
-
-    return worksheet;
-};
 
 const createSummaryWorksheet = (
     workbook: ExcelJS.Workbook,
     title: string,
     subtitle: string,
     summary: SummaryRow[],
-) => {
-    const worksheet = workbook.addWorksheet('Ringkasan');
-    const columnWidths = [22, 42, 20, 52];
-    columnWidths.forEach((width, index) => {
-        worksheet.getColumn(index + 1).width = width;
+) =>
+    createExcelSummaryWorksheet(workbook, {
+        title,
+        subtitle,
+        summary,
+        sectionFills: SECTION_FILL,
+        columnWidths: [22, 42, 20, 52],
+        colorizeValues: true,
     });
-
-    worksheet.mergeCells('A1:D1');
-    const titleCell = worksheet.getCell('A1');
-    titleCell.value = title;
-    titleCell.font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: titleFill } };
-    titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-    worksheet.getRow(1).height = 32;
-
-    worksheet.mergeCells('A2:D2');
-    const subtitleCell = worksheet.getCell('A2');
-    subtitleCell.value = subtitle;
-    subtitleCell.font = { italic: true, size: 10, color: { argb: infoColor } };
-    subtitleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-    worksheet.getRow(2).height = 20;
-
-    const headerRowNumber = 4;
-    const headerLabels = ['Bagian', 'Item', 'Nilai', 'Catatan'];
-    const headerRow = worksheet.getRow(headerRowNumber);
-    headerLabels.forEach((label, index) => {
-        headerRow.getCell(index + 1).value = label;
-    });
-    styleHeaderRow(headerRow, headerLabels.length);
-
-    let previousSection = '';
-    summary.forEach((row, index) => {
-        const targetRow = worksheet.getRow(headerRowNumber + 1 + index);
-        const isNewSection = row.section !== previousSection;
-        previousSection = row.section;
-
-        targetRow.getCell(1).value = isNewSection ? row.section : '';
-        targetRow.getCell(2).value = row.item;
-        targetRow.getCell(3).value = row.value;
-        targetRow.getCell(4).value = row.note;
-
-        const sectionFill = SECTION_FILL[row.section] || zebraFill;
-        targetRow.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
-            if (columnNumber > headerLabels.length) return;
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: sectionFill } };
-            applyCellBorder(cell);
-            cell.alignment = {
-                vertical: 'top',
-                horizontal: columnNumber === 3 ? 'right' : 'left',
-                wrapText: columnNumber === 2 || columnNumber === 4,
-            };
-            if (columnNumber === 3) {
-                cell.numFmt = row.format === 'currency' ? currencyFormat : numberFormat;
-                cell.font = { bold: true, color: { argb: row.value < 0 ? 'FFB91C1C' : 'FF166534' } };
-            }
-            if (columnNumber === 1 && isNewSection) {
-                cell.font = { bold: true, color: { argb: 'FF1E3A8A' } };
-            }
-        });
-    });
-
-    worksheet.views = [{ state: 'frozen', ySplit: headerRowNumber, showGridLines: false }];
-    worksheet.autoFilter = {
-        from: { row: headerRowNumber, column: 1 },
-        to: { row: headerRowNumber, column: headerLabels.length },
-    };
-
-    return worksheet;
-};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Penulisan file
@@ -551,37 +289,15 @@ const buildWorkbook = (context: FinanceExportContext, subject: string) => {
     return { workbook, companyName, generatedAt: now };
 };
 
-const downloadWorkbook = async (workbook: ExcelJS.Workbook, filename: string) => {
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer as BlobPart], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-};
-
-const formatCsvValue = (value: CellValue, column: ColumnDefinition): string | number => {
-    if (value == null) return '';
-    if (column.type === 'date') {
-        return value instanceof Date
-            ? `${pad(value.getDate())}/${pad(value.getMonth() + 1)}/${value.getFullYear()}`
-            : formatDateForCsv(String(value));
-    }
-    if (column.type === 'currency' || column.type === 'number') return toNumber(value);
-    return typeof value === 'string' ? value : String(value);
-};
+const downloadWorkbook = downloadExcelWorkbook;
 
 const toCsvPayload = (columns: ColumnDefinition[], rows: ExportRow[]): { headers: string[]; data: (string | number)[][] } => ({
     headers: columns.map((column) => column.header),
-    data: rows.map((row) => columns.map((column) => formatCsvValue(row[column.key], column))),
+    data: rows.map((row) => columns.map((column) => formatExcelValueForCsv(row[column.key], column))),
 });
 
 const makeCsvRow = (columns: ColumnDefinition[], values: Partial<Record<string, CellValue>>) =>
-    columns.map((column) => formatCsvValue(values[column.key], column));
+    columns.map((column) => formatExcelValueForCsv(values[column.key], column));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Export: Transaksi (tab Transaksi)

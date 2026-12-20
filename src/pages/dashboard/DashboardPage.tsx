@@ -1,542 +1,45 @@
 import React, { useMemo, useState } from 'react';
-import { Project, Client, Transaction, TransactionType, ViewType, Card, FinancialPocket, Lead, LeadStatus, ClientFeedback, ClientStatus, NavigationAction, ProjectStatusConfig, Profile, PaymentStatus } from '../../types';
-import StatCardModal from '../../shared/ui/StatCardModal';
-import Modal from '../../shared/ui/Modal';
-import { DollarSignIcon, FolderKanbanIcon, UsersIcon, CalendarIcon, StarIcon, TrendingUpIcon, AlertCircleIcon, MapPinIcon } from '../../constants';
+import {
+    Card,
+    Client,
+    ClientFeedback,
+    FinancialPocket,
+    Lead,
+    NavigationAction,
+    PaymentStatus,
+    Profile,
+    Project,
+    ProjectStatusConfig,
+    Transaction,
+    TransactionType,
+    ViewType,
+} from '../../types';
+import {
+    AlertCircleIcon,
+    CalendarIcon,
+    DollarSignIcon,
+    FolderKanbanIcon,
+    TrendingUpIcon,
+    UsersIcon,
+} from '../../constants';
 import { ModernStatCard } from '../../components/modernize';
-import { MobileCollapsibleSection } from '../../components/ui/MobileProgressiveDisclosure';
-
-// Helper Functions
-const formatCurrency = (amount: number, minimumFractionDigits = 0) => {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits }).format(amount);
-};
-
-const getStatusClass = (status: string, config: ProjectStatusConfig[]) => {
-    const statusConfig = config.find(c => c.name === status);
-    const color = statusConfig ? statusConfig.color : '#64748b'; // slate-500
-    // Note: Tailwind purge might not see this. Inline styles are safer for dynamic colors.
-    // This is a simplified approach.
-    const colorMap: { [key: string]: string } = {
-        '#10b981': 'solid-green text-white',
-        '#3b82f6': 'solid-blue text-white',
-        '#8b5cf6': 'solid-purple text-white',
-        '#f97316': 'solid-orange text-white',
-        '#06b6d4': 'solid-cyan text-white',
-        '#eab308': 'bg-amber-500 text-white',
-        '#6366f1': 'solid-indigo text-white',
-        '#ef4444': 'bg-red-600 text-white'
-    };
-    return colorMap[color] || 'bg-slate-500 text-white';
-};
-
-
-// --- Sub-components for Dashboard ---
-
-const IncomeChartWidget: React.FC<{ transactions: Transaction[]; projects?: Project[] }> = ({ transactions, projects = [] }) => {
-    const [chartView, setChartView] = useState<'monthly' | 'yearly' | 'projection'>('monthly');
-
-    const chartData = useMemo(() => {
-        const currentYear = new Date().getFullYear();
-        if (chartView === 'yearly') {
-            const totals: { [year: string]: { income: number, expense: number } } = {};
-            transactions.forEach(t => {
-                const year = new Date(t.date).getFullYear().toString();
-                if (!totals[year]) totals[year] = { income: 0, expense: 0 };
-                if (t.type === TransactionType.INCOME) totals[year].income += t.amount;
-                else totals[year].expense += t.amount;
-            });
-            return Object.entries(totals)
-                .sort(([yearA], [yearB]) => parseInt(yearA) - parseInt(yearB))
-                .map(([year, values]) => ({ name: year, isProjected: false, projectedReceivables: 0, ...values }));
-        } else if (chartView === 'projection') {
-            // Forward 6-month projection based on rolling monthly baseline + project receivables
-            const monthlyTotals: { [key: string]: { income: number; expense: number } } = {};
-            transactions.forEach(t => {
-                const d = new Date(t.date);
-                const key = `${d.getFullYear()}-${d.getMonth()}`;
-                if (!monthlyTotals[key]) monthlyTotals[key] = { income: 0, expense: 0 };
-                if (t.type === TransactionType.INCOME) monthlyTotals[key].income += t.amount;
-                else if (t.type === TransactionType.EXPENSE) monthlyTotals[key].expense += t.amount;
-            });
-            const histValues = Object.values(monthlyTotals);
-            const avgIncome = histValues.length > 0
-                ? Math.round(histValues.reduce((s, v) => s + v.income, 0) / histValues.length)
-                : 0;
-            const avgExpense = histValues.length > 0
-                ? Math.round(histValues.reduce((s, v) => s + v.expense, 0) / histValues.length)
-                : 0;
-
-            const now = new Date();
-            const projList = [];
-            for (let i = 0; i < 6; i++) {
-                const target = new Date(now.getFullYear(), now.getMonth() + i, 1);
-                const targetYear = target.getFullYear();
-                const targetMonth = target.getMonth();
-                const monthName = target.toLocaleString('id-ID', { month: 'short', year: '2-digit' });
-
-                // Find unpaid receivables for projects scheduled in this month
-                const monthProjects = projects.filter(p => {
-                    const pDate = new Date(p.date || p.deadlineDate || '');
-                    return !isNaN(pDate.getTime()) &&
-                           pDate.getFullYear() === targetYear &&
-                           pDate.getMonth() === targetMonth;
-                });
-                const receivables = monthProjects.reduce((sum, p) => {
-                    const cost = Number(p.totalCost) || 0;
-                    const paid = Number(p.amountPaid) || 0;
-                    return sum + Math.max(0, cost - paid);
-                }, 0);
-
-                projList.push({
-                    name: `${monthName}${i === 0 ? ' (Kini)' : ''}`,
-                    income: avgIncome + receivables,
-                    expense: avgExpense,
-                    isProjected: true,
-                    projectedReceivables: receivables
-                });
-            }
-            return projList;
-        } else {
-            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-            const data = months.map(month => ({ name: month, income: 0, expense: 0, isProjected: false, projectedReceivables: 0 }));
-            transactions.forEach(t => {
-                const d = new Date(t.date);
-                if (d.getFullYear() === currentYear) {
-                    const m = d.getMonth();
-                    if (t.type === TransactionType.INCOME) data[m].income += t.amount;
-                    else data[m].expense += t.amount;
-                }
-            });
-            return data;
-        }
-    }, [transactions, projects, chartView]);
-
-    const maxVal = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1);
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
-                <div>
-                    <h3 className="font-bold text-lg text-[#2A3547] flex items-center gap-2">
-                        Analisis Keuangan
-                        {chartView === 'projection' && (
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full grad-brand text-white">
-                                Proyeksi 6 Bln
-                            </span>
-                        )}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-4 mt-1">
-                        <div className="flex items-center gap-1.5">
-                            <div className="w-2.5 h-2.5 rounded-full bg-green-600"></div>
-                            <span className="text-[11px] text-[#5A6A85] uppercase font-bold tracking-tight">
-                                {chartView === 'projection' ? 'Est. Masuk (+Piutang)' : 'Pemasukan'}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                            <div className="w-2.5 h-2.5 rounded-full bg-red-600"></div>
-                            <span className="text-[11px] text-[#5A6A85] uppercase font-bold tracking-tight">
-                                {chartView === 'projection' ? 'Est. Pengeluaran' : 'Pengeluaran'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                <div className="p-1 bg-[#F4F6F9] rounded-xl flex items-center h-fit border border-[#EAEFF4]">
-                    {[
-                        { id: 'monthly', label: 'Bulanan' },
-                        { id: 'yearly', label: 'Tahunan' },
-                        { id: 'projection', label: 'Proyeksi Kas' }
-                    ].map(view => (
-                        <button
-                            key={view.id}
-                            onClick={() => setChartView(view.id as any)}
-                            className={`px-4 py-3 sm:px-3 sm:py-1.5 text-sm sm:text-xs font-bold rounded-lg transition-all ${chartView === view.id ? 'bg-brand-accent text-white shadow-xs' : 'text-[#5A6A85] hover:text-[#2A3547]'}`}
-                        >
-                            {view.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-            <div className="h-56 flex justify-between items-end gap-3 mt-4">
-                {chartData.map(item => (
-                    <div key={item.name} className="flex-1 flex flex-col items-center justify-end h-full group relative">
-                        <div className="absolute -top-16 left-1/2 -translate-x-1/2 hidden group-hover:flex flex-col items-center z-20">
-                            <div className="bg-white border border-[#EAEFF4] shadow-xl p-2.5 rounded-xl text-[10px] whitespace-nowrap">
-                                <p className="text-[#2A3547] font-bold border-b border-[#EAEFF4] pb-1">
-                                    {item.name} {item.isProjected ? '(Proyeksi)' : ''}
-                                </p>
-                                <p className="text-[#166534] font-bold mt-1">In: {formatCurrency(item.income, 0)}</p>
-                                {Boolean(item.projectedReceivables) && (
-                                    <p className="text-brand-accent font-semibold pl-2">↳ Piutang: {formatCurrency(item.projectedReceivables || 0, 0)}</p>
-                                )}
-                                <p className="text-[#DC2626] font-bold">Out: {formatCurrency(item.expense, 0)}</p>
-                                <p className={`font-bold mt-0.5 pt-0.5 border-t border-[#EAEFF4] ${(item.income - item.expense) >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
-                                    Net: {(item.income - item.expense) >= 0 ? '+' : ''}{formatCurrency(item.income - item.expense, 0)}
-                                </p>
-                            </div>
-                            <div className="w-2 h-2 bg-white border-r border-b border-[#EAEFF4] rotate-45 -mt-1"></div>
-                        </div>
-                        <div className="w-full flex items-end gap-1 h-full">
-                            <div
-                                className={`flex-1 rounded-t-md transition-all duration-300 ${
-                                    item.isProjected
-                                        ? 'bg-white border-t-2 border-x-2 border-dashed border-green-600 group-hover:bg-green-600'
-                                        : 'bg-green-600 group-hover:bg-green-700'
-                                }`}
-                                style={{ height: `${(item.income / maxVal) * 100}%` }}
-                            ></div>
-                            <div
-                                className={`flex-1 rounded-t-md transition-all duration-300 ${
-                                    item.isProjected
-                                        ? 'bg-white border-t-2 border-x-2 border-dashed border-red-600 group-hover:bg-red-600'
-                                        : 'bg-red-600 group-hover:bg-red-700'
-                                }`}
-                                style={{ height: `${(item.expense / maxVal) * 100}%` }}
-                            ></div>
-                        </div>
-                        <span className={`text-[10px] font-bold mt-3 uppercase tracking-tighter truncate max-w-full ${item.isProjected ? 'text-brand-accent' : 'text-[#5A6A85]'}`}>
-                            {item.name}
-                        </span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
-
-
-const RecentTransactionsWidget: React.FC<{ transactions: Transaction[]; handleNavigation: (view: ViewType) => void }> = ({ transactions, handleNavigation }) => {
-    const latestTransactions = [...transactions]
-        .sort((a, b) => {
-            const dateDifference = new Date(b.date).getTime() - new Date(a.date).getTime();
-            if (dateDifference !== 0) return dateDifference;
-            return new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime();
-        })
-        .slice(0, 5);
-
-    return (
-    <div className="bg-white p-4 sm:p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-        <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-lg text-[#2A3547]">Transaksi Terbaru</h3>
-            <button onClick={() => handleNavigation(ViewType.FINANCE)} className="p-2 text-sm font-semibold text-brand-accent hover:underline rounded-lg hover:bg-brand-accent/10">Lihat Semua &rarr;</button>
-        </div>
-        <div className="space-y-3.5">
-            {latestTransactions.map(t => (
-                <div key={t.id} className="flex items-center gap-3.5">
-                    <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${t.type === TransactionType.INCOME ? 'solid-green text-white' : 'bg-red-600 text-white'}`}>
-                        <DollarSignIcon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-grow overflow-hidden">
-                        <p className="font-bold text-[#2A3547] truncate text-sm">{t.description}</p>
-                        <p className="text-xs text-[#5A6A85]">{new Date(t.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</p>
-                    </div>
-                    <div className={`font-bold text-sm ${t.type === TransactionType.INCOME ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
-                        {t.type === TransactionType.INCOME ? '+' : '-'}{formatCurrency(t.amount, 0)}
-                    </div>
-                </div>
-            ))}
-            {latestTransactions.length === 0 && <p className="py-8 text-center text-sm text-[#5A6A85]">Belum ada transaksi.</p>}
-        </div>
-    </div>
-    );
-};
-
-const UpcomingCalendarWidget: React.FC<{ projects: Project[], handleNavigation: (view: ViewType, action?: NavigationAction) => void }> = ({ projects, handleNavigation }) => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const upcoming = projects
-        .filter(p => {
-            const eventDate = new Date(p.date);
-            eventDate.setHours(0, 0, 0, 0);
-            return !Number.isNaN(eventDate.getTime()) && eventDate >= today && p.status !== 'Selesai' && p.status !== 'Dibatalkan';
-        })
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-        .slice(0, 5);
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold text-lg text-[#2A3547] flex items-center gap-2">Acara Pernikahan Mendatang</h3>
-                <button onClick={() => handleNavigation(ViewType.CALENDAR)} className="p-2 text-sm font-semibold text-brand-accent hover:underline rounded-lg hover:bg-brand-accent/10">Lihat Semua &rarr;</button>
-            </div>
-            <div className="space-y-3">
-                {upcoming.map(p => {
-                    const daysAway = Math.ceil((new Date(p.date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-                    const isToday = daysAway === 0;
-                    const countdownText = isToday ? 'Hari Ini' : daysAway > 0 ? `${daysAway} Hari Lagi` : 'Selesai';
-
-                    return (
-                        <div key={p.id} className="group flex items-center gap-4 p-3 rounded-xl hover:bg-[#F4F6F9] border border-[#EAEFF4]/60 hover:border-brand-accent/20 cursor-pointer transition-all duration-200" onClick={() => handleNavigation(ViewType.CLIENTS, { type: 'VIEW_CLIENT_DETAILS', id: p.clientId })}>
-                            <div className="w-12 h-12 rounded-xl grad-brand flex-shrink-0 flex flex-col items-center justify-center border border-transparent">
-                                <p className="text-[10px] font-bold text-white/90 uppercase tracking-wider">{new Date(p.date).toLocaleString('id-ID', { month: 'short' })}</p>
-                                <p className="text-xl font-extrabold text-white">{new Date(p.date).getDate()}</p>
-                            </div>
-                            <div className="flex-grow overflow-hidden">
-                                <p className="font-bold text-[#2A3547] truncate text-sm group-hover:text-brand-accent transition-colors">{p.projectName}</p>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                    <span className="text-[10px] font-semibold text-[#5A6A85] uppercase tracking-tight">{p.projectType}</span>
-                                    {p.location && (
-                                        <div className="flex items-center gap-1 text-[10px] text-[#5A6A85] truncate">
-                                            <MapPinIcon className="w-3 h-3 text-brand-accent" />
-                                            <span className="truncate">{p.location}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isToday ? 'bg-red-600 text-white' : 'solid-blue text-white'}`}>
-                                    {countdownText}
-                                </span>
-                                <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${getStatusClass(p.status, [])}`}>{p.status}</span>
-                            </div>
-                        </div>
-                    );
-                })}
-                {upcoming.length === 0 && <p className="text-center text-sm text-[#5A6A85] py-8">Tidak ada Acara Pernikahan mendatang.</p>}
-            </div>
-        </div>
-    );
-}
-
-const ProjectStatusWidget: React.FC<{ projects: Project[], projectStatusConfig: ProjectStatusConfig[], handleNavigation: (view: ViewType) => void }> = ({ projects, projectStatusConfig, handleNavigation }) => {
-    const statusOrder = projectStatusConfig.map(s => s.name).filter(name => name !== 'Selesai' && name !== 'Dibatalkan');
-
-    const statusCounts = useMemo(() => {
-        return statusOrder.map(statusName => {
-            const count = projects.filter(p => p.status === statusName).length;
-            const config = projectStatusConfig.find(s => s.name === statusName);
-            return {
-                name: statusName,
-                count: count,
-                color: config ? config.color : '#64748b'
-            };
-        }).filter(s => s.count > 0);
-
-    }, [projects, statusOrder, projectStatusConfig]);
-
-    const total = statusCounts.reduce((sum, item) => sum + item.count, 0);
-
-    return (
-        <div className="bg-white p-4 sm:p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full flex flex-col">
-            <h3 className="font-bold text-lg text-[#2A3547] mb-4">Progres Acara Pernikahan Pengantin Aktif</h3>
-            <div className="space-y-3 flex-grow">
-                {statusCounts.map(status => (
-                    <div key={status.name} className="text-sm">
-                        <div className="flex justify-between mb-1">
-                            <span className="text-[#2A3547] font-semibold">{status.name}</span>
-                            <span className="text-[#5A6A85] font-bold">{status.count}</span>
-                        </div>
-                        <div className="w-full bg-[#F4F6F9] rounded-full h-2 overflow-hidden">
-                            <div className="h-2 rounded-full transition-all duration-500" style={{ width: `${total > 0 ? (status.count / total) * 100 : 0}%`, backgroundColor: status.color }}></div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-            <button onClick={() => handleNavigation(ViewType.CLIENTS)} className="p-2 mt-4 text-sm font-semibold text-brand-accent hover:underline self-start rounded-lg hover:bg-brand-accent/10">Kelola di Manajemen Pengantin &rarr;</button>
-        </div>
-    );
-};
-
-const LatestLeadsWidget: React.FC<{ leads: Lead[]; handleNavigation: (view: ViewType) => void }> = ({ leads, handleNavigation }) => {
-    const latestLeads = [...leads]
-        .sort((a, b) => new Date(b.createdAt || b.date).getTime() - new Date(a.createdAt || a.date).getTime())
-        .slice(0, 5);
-    const statusColors: Record<LeadStatus, string> = {
-        [LeadStatus.DISCUSSION]: 'bg-blue-100 text-blue-800',
-        [LeadStatus.FOLLOW_UP]: 'bg-amber-100 text-amber-800',
-        [LeadStatus.CONVERTED]: 'bg-emerald-100 text-emerald-800',
-        [LeadStatus.REJECTED]: 'bg-rose-100 text-rose-800',
-    };
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="font-bold text-lg text-[#2A3547]">Prospek Terbaru</h3>
-                <button onClick={() => handleNavigation(ViewType['Calon Pengantin'])} className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-brand-accent hover:bg-brand-accent/10">Semua &rarr;</button>
-            </div>
-            <div className="space-y-3">
-                {latestLeads.map(lead => (
-                    <div key={lead.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#EAEFF4] bg-[#F8FAFC] p-3">
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-[#2A3547]">{lead.name}</p>
-                            <p className="mt-0.5 text-xs text-[#5A6A85]">{new Date(lead.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} · {lead.contactChannel}</p>
-                        </div>
-                        <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${statusColors[lead.status] || 'bg-slate-100 text-slate-700'}`}>{lead.status}</span>
-                    </div>
-                ))}
-                {latestLeads.length === 0 && <p className="py-8 text-center text-sm text-[#5A6A85]">Belum ada prospek.</p>}
-            </div>
-        </div>
-    );
-};
-
-const ClientSatisfactionWidget: React.FC<{ feedback: ClientFeedback[]; handleNavigation: (view: ViewType) => void }> = ({ feedback, handleNavigation }) => {
-    const totalFeedback = feedback.length;
-    const avgRating = totalFeedback > 0 ? feedback.reduce((sum, f) => sum + f.rating, 0) / totalFeedback : 0;
-    const StarRatingDisplay = ({ rating }: { rating: number }) => (<div className="flex items-center">{[1, 2, 3, 4, 5].map(star => (<StarIcon key={star} className={`w-5 h-5 ${star <= rating ? 'text-amber-500 fill-current' : 'text-slate-200'}`} />))}</div>);
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full flex flex-col justify-between">
-            <div>
-                <h3 className="font-bold text-lg text-[#2A3547] mb-2">Kepuasan Pengantin</h3>
-                <div className="flex items-baseline gap-2">
-                    <p className="text-3xl font-extrabold text-[#2A3547]">{avgRating.toFixed(1)}</p>
-                    <p className="text-[#5A6A85] font-semibold">/ 5.0</p>
-                </div>
-                <div className="my-3"><StarRatingDisplay rating={avgRating} /></div>
-                <p className="text-xs text-[#5A6A85]">Berdasarkan {totalFeedback} ulasan kepuasan.</p>
-            </div>
-            <button onClick={() => handleNavigation(ViewType.CLIENT_REPORTS)} className="p-2 mt-4 text-sm font-semibold text-brand-accent hover:underline self-start rounded-lg hover:bg-brand-accent/10">Lihat Laporan &rarr;</button>
-        </div>
-    );
-};
-
-const PackageDistributionWidget: React.FC<{ projects: Project[] }> = ({ projects }) => {
-    const distribution = useMemo(() => {
-        const counts: Record<string, number> = {};
-        projects.forEach(p => {
-            counts[p.packageName] = (counts[p.packageName] || 0) + 1;
-        });
-        const total = projects.length || 1;
-        return Object.entries(counts)
-            .sort(([, a], [, b]) => b - a)
-            .map(([name, count]) => ({ name, count, percentage: (count / total) * 100 }));
-    }, [projects]);
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <h3 className="font-bold text-lg text-[#2A3547] mb-4">Distribusi Paket</h3>
-            <div className="space-y-4">
-                {distribution.slice(0, 5).map((pkg, idx) => (
-                    <div key={pkg.name}>
-                        <div className="flex justify-between text-sm mb-1">
-                            <span className="text-[#2A3547] font-semibold truncate">{pkg.name}</span>
-                            <span className="text-[#5A6A85] font-bold">{pkg.count} ({pkg.percentage.toFixed(0)}%)</span>
-                        </div>
-                        <div className="w-full bg-[#F4F6F9] rounded-full h-2 overflow-hidden">
-                            <div 
-                                className={`h-full rounded-full ${idx === 0 ? 'bg-blue-600' : 'bg-cyan-600'}`} 
-                                style={{ width: `${pkg.percentage}%` }}
-                            ></div>
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
-
-const ConversionFunnelWidget: React.FC<{ leads: Lead[] }> = ({ leads }) => {
-    const total = leads.length || 1;
-    const stats = [
-        { label: 'Total Leads', count: leads.length, color: 'bg-blue-600' },
-        { label: 'Diskusi', count: leads.filter(l => l.status === LeadStatus.DISCUSSION || l.status === LeadStatus.CONVERTED).length, color: 'bg-cyan-600' },
-        { label: 'Converted', count: leads.filter(l => l.status === LeadStatus.CONVERTED).length, color: 'bg-green-600' },
-    ];
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <h3 className="font-bold text-lg text-[#2A3547] mb-6">Funnel Konversi</h3>
-            <div className="flex flex-col items-center space-y-2">
-                {stats.map((step, i) => {
-                    const width = (step.count / total) * 100;
-                    return (
-                        <div key={step.label} className="w-full flex flex-col items-center">
-                            <div 
-                                className={`${step.color} h-10 flex items-center justify-center text-white text-xs font-bold rounded-xl transition-all duration-500 shadow-2xs`}
-                                style={{ width: `${Math.max(width, 30)}%` }}
-                            >
-                                {step.label}: {step.count}
-                            </div>
-                            {i < stats.length - 1 && <div className="w-px h-2 bg-[#EAEFF4]"></div>}
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-};
-
-
-const LeadSourceWidget: React.FC<{ leads: Lead[] }> = ({ leads }) => {
-    const sourceData = useMemo(() => {
-        const counts: Record<string, number> = {};
-        leads.forEach(l => {
-            counts[l.contactChannel] = (counts[l.contactChannel] || 0) + 1;
-        });
-        const total = leads.length || 1;
-        return Object.entries(counts)
-            .sort(([, a], [, b]) => b - a)
-            .map(([name, count]) => ({ name, count, percentage: (count / total) * 100 }));
-    }, [leads]);
-
-    const modernColors = ['#2563EB', '#0891B2', '#16A34A', '#EA580C', '#DB2777'];
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <h3 className="font-bold text-lg text-[#2A3547] mb-4">Sumber Calon Pengantin</h3>
-            <div className="grid grid-cols-1 gap-4">
-                {sourceData.map((source, idx) => (
-                    <div key={source.name} className="flex items-center gap-3">
-                        <div className="flex-grow">
-                            <div className="flex justify-between text-xs mb-1">
-                                <span className="text-[#2A3547] font-semibold uppercase tracking-tight">{source.name}</span>
-                                <span className="text-[#5A6A85] font-bold">{source.count}</span>
-                            </div>
-                            <div className="w-full bg-[#F4F6F9] rounded-full h-2 overflow-hidden">
-                                <div 
-                                    className="h-full rounded-full transition-all duration-500"
-                                    style={{ 
-                                        width: `${source.percentage}%`,
-                                        backgroundColor: modernColors[idx % modernColors.length]
-                                    }}
-                                ></div>
-                            </div>
-                        </div>
-                        <span className="text-xs font-bold text-[#2A3547] w-10 text-right">{source.percentage.toFixed(0)}%</span>
-                    </div>
-                ))}
-                {leads.length === 0 && <p className="text-center text-sm text-[#5A6A85] py-8">Belum ada data calon pengantin.</p>}
-            </div>
-        </div>
-    );
-};
-
-const BusinessHealthWidget: React.FC<{ transactions: Transaction[] }> = ({ transactions }) => {
-    const stats = useMemo(() => {
-        const now = new Date();
-        const monthTransactions = transactions.filter(transaction => {
-            const date = new Date(transaction.date);
-            return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-        });
-        const monthlyRevenue = monthTransactions.filter(t => t.type === TransactionType.INCOME).reduce((sum, t) => sum + t.amount, 0);
-        const monthlyExpense = monthTransactions.filter(t => t.type === TransactionType.EXPENSE).reduce((sum, t) => sum + t.amount, 0);
-        const margin = monthlyRevenue > 0 ? ((monthlyRevenue - monthlyExpense) / monthlyRevenue) * 100 : 0;
-
-        return [
-            { label: 'Pemasukan Bulan Ini', value: formatCurrency(monthlyRevenue), icon: <TrendingUpIcon className="w-4 h-4" />, iconBg: 'grad-green', iconColor: 'text-white', valueColor: 'text-green-700' },
-            { label: 'Pengeluaran Bulan Ini', value: formatCurrency(monthlyExpense), icon: <DollarSignIcon className="w-4 h-4" />, iconBg: 'grad-orange', iconColor: 'text-white', valueColor: 'text-orange-700' },
-            { label: 'Margin Bulan Ini', value: `${margin.toFixed(1)}%`, icon: <StarIcon className="w-4 h-4" />, iconBg: 'grad-brand', iconColor: 'text-white', valueColor: 'text-brand-accent' },
-        ];
-    }, [transactions]);
-
-    return (
-        <div className="bg-white p-5 md:p-6 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)] h-full">
-            <h3 className="font-bold text-lg text-[#2A3547] mb-6">Ringkasan Performa Bisnis</h3>
-            <div className="space-y-4">
-                {stats.map(stat => (
-                    <div key={stat.label} className="flex items-center justify-between p-3.5 bg-[#F4F6F9] rounded-xl border border-[#EAEFF4]">
-                        <div className="flex items-center gap-3">
-                            <div className={`p-2 rounded-lg ${stat.iconBg} ${stat.iconColor}`}>{stat.icon}</div>
-                            <span className="text-sm font-semibold text-[#5A6A85]">{stat.label}</span>
-                        </div>
-                        <span className={`text-base font-extrabold ${stat.valueColor}`}>{stat.value}</span>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
-};
-
+import { MobileCollapsibleSection } from '../../shared/ui/MobileProgressiveDisclosure';
+import { formatCurrency } from '../../utils/currency';
+import { IncomeChartWidget } from './components/IncomeChartWidget';
+import {
+    ProjectStatusWidget,
+    RecentTransactionsWidget,
+    UpcomingCalendarWidget,
+} from './components/OperationalWidgets';
+import {
+    BusinessHealthWidget,
+    ClientSatisfactionWidget,
+    ConversionFunnelWidget,
+    LatestLeadsWidget,
+    LeadSourceWidget,
+    PackageDistributionWidget,
+} from './components/CrmAnalyticsWidgets';
+import DashboardDetailModals from './components/DashboardDetailModals';
 
 const EMPTY_DASHBOARD_TOTALS = {
     projects: 0,
@@ -581,16 +84,6 @@ const Dashboard: React.FC<DashboardProps> = ({
     const [activeModal, setActiveModal] = useState<'balance' | 'projects' | 'clients' | null>(null);
     const safeTotals = totals ?? EMPTY_DASHBOARD_TOTALS;
 
-    const getSubStatusDisplay = (project: Project) => {
-        if (project.activeSubStatuses?.length) {
-            return `${project.status}: ${project.activeSubStatuses.join(', ')}`;
-        }
-        if (project.status === 'Dikirim' && project.shippingDetails) {
-            return `Dikirim: ${project.shippingDetails}`;
-        }
-        return project.status;
-    };
-
     const summary = useMemo(() => {
         const now = new Date();
         const currentMonth = now.getMonth();
@@ -601,10 +94,12 @@ const Dashboard: React.FC<DashboardProps> = ({
             return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
         }).length;
 
-        const incomeThisMonth = transactions.filter(t => {
-            const d = new Date(t.date);
-            return t.type === TransactionType.INCOME && d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-        }).reduce((sum, t) => sum + t.amount, 0);
+        const incomeThisMonth = transactions
+            .filter(t => {
+                const d = new Date(t.date);
+                return t.type === TransactionType.INCOME && d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+            })
+            .reduce((sum, t) => sum + t.amount, 0);
 
         const unpaidInvoices = projects.filter(p => p.paymentStatus !== PaymentStatus.LUNAS && p.status !== 'Dibatalkan').length;
 
@@ -614,30 +109,19 @@ const Dashboard: React.FC<DashboardProps> = ({
             activeClients: safeTotals.activeClients,
             eventsThisMonth,
             incomeThisMonth,
-            unpaidInvoices
+            unpaidInvoices,
         };
     }, [cards, safeTotals.activeProjects, safeTotals.activeClients, projects, transactions]);
 
-    const activeProjects = useMemo(() => projects.filter(p => p.status !== 'Selesai' && p.status !== 'Dibatalkan'), [projects]);
-    const activeClients = useMemo(() => clients.filter(c => c.status === ClientStatus.ACTIVE), [clients]);
-
-    const modalTitles: { [key: string]: string } = {
-        balance: 'Rincian Saldo',
-        projects: 'Daftar Acara Pernikahan Aktif',
-        clients: 'Daftar Pengantin Aktif',
-    };
-
     return (
         <div className="space-y-3 sm:space-y-6">
-            {/* Command Center Quick Action Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 bg-white p-3.5 sm:p-5 md:p-6 rounded-xl sm:rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]">
                 <div>
                     <h1 className="text-base sm:text-2xl font-extrabold text-[#2A3547] tracking-tight">
-                        {'{companyName} Dashboard'
-                            .replaceAll('{companyName}', profile.companyName || 'Studio')}
+                        {'{companyName} Dashboard'.replaceAll('{companyName}', profile.companyName || 'Studio')}
                     </h1>
                     <p className="text-[11px] sm:text-sm text-[#5A6A85] mt-0.5 sm:mt-1">
-                        {'Pusat kendali operasional, agenda pernikahan, dan kesehatan finansial studio.'}
+                        Pusat kendali operasional, agenda pernikahan, dan kesehatan finansial studio.
                     </p>
                 </div>
                 <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-2.5">
@@ -658,7 +142,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </div>
 
-            {/* 4 Core Primary Vital KPI Cards using ModernStatCard */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 md:gap-5">
                 <ModernStatCard
                     icon={<DollarSignIcon className="w-6 h-6" />}
@@ -698,7 +181,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 />
             </div>
 
-            {/* Action Alert Bar (Operational Signals) */}
             <div className="bg-white p-4 md:p-5 rounded-2xl border border-[#EAEFF4] shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]">
                 <div className="dashboard-action-grid grid min-w-0 grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <button
@@ -729,7 +211,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </div>
 
-            {/* SECTION 1: Operasional & Agenda */}
             <div className="space-y-3">
                 <div className="flex items-center gap-2">
                     <CalendarIcon className="w-4 h-4 text-brand-accent" />
@@ -747,7 +228,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </div>
 
-            {/* SECTION 2: Finansial & Arus Kas */}
             <MobileCollapsibleSection
                 title="Kesehatan Finansial & Arus Kas"
                 subtitle={`${cards.length} kartu · ${transactions.length} transaksi`}
@@ -776,7 +256,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </MobileCollapsibleSection>
 
-            {/* SECTION 3: CRM & Penjualan */}
             <MobileCollapsibleSection
                 title="Pipeline Pengantin & Analitik Penjualan"
                 subtitle={`${leads.length} prospek · ${projects.length} acara`}
@@ -811,142 +290,16 @@ const Dashboard: React.FC<DashboardProps> = ({
                 </div>
             </MobileCollapsibleSection>
 
-            {/* StatCard Detail Modals */}
-            <StatCardModal
-                isOpen={activeModal === 'balance'}
+            <DashboardDetailModals
+                activeModal={activeModal}
                 onClose={() => setActiveModal(null)}
-                icon={<DollarSignIcon className="w-6 h-6" />}
-                title="Total Saldo"
-                value={formatCurrency(summary.totalBalance)}
-                subtitle="Saldo semua kartu & kas"
-                colorVariant="blue"
-                description={`Total saldo mencakup semua kartu bank, kartu kredit, dan uang tunai yang Anda miliki.\n\nRincian:\n• Kartu Bank: ${cards.filter(c => c.cardType === 'Debit').length} kartu\n• Kartu Kredit: ${cards.filter(c => c.cardType === 'Kredit').length} kartu\n• Tunai: ${cards.filter(c => c.cardType === 'Tunai').length} akun\n\nSaldo ini diperbarui secara real-time berdasarkan transaksi yang Anda catat.`}
-            >
-                <div className="space-y-4">
-                    <h4 className="font-semibold text-brand-text-light border-b border-brand-border pb-2">Kartu & Tunai</h4>
-                    <div className="space-y-3">
-                        {cards.map(card => (
-                            <div key={card.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center hover:bg-brand-input transition-colors">
-                                <p className="font-semibold text-brand-text-light">{card.bankName} {card.id !== 'CARD_CASH' ? `**** ${card.lastFourDigits}` : '(Tunai)'}</p>
-                                <p className="font-semibold text-brand-accent">{formatCurrency(card.balance)}</p>
-                            </div>
-                        ))}
-                    </div>
-                    {pockets.length > 0 && (
-                        <>
-                            <h4 className="font-semibold text-brand-text-light border-b border-brand-border pb-2 mt-6">Kantong</h4>
-                            <div className="space-y-3">
-                                {pockets.map(pocket => (
-                                    <div key={pocket.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center hover:bg-brand-input transition-colors">
-                                        <p className="font-semibold text-brand-text-light">{pocket.name}</p>
-                                        <p className="font-semibold text-brand-accent">{formatCurrency(pocket.amount)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </>
-                    )}
-                </div>
-            </StatCardModal>
-
-            <StatCardModal
-                isOpen={activeModal === 'projects'}
-                onClose={() => setActiveModal(null)}
-                icon={<FolderKanbanIcon className="w-6 h-6" />}
-                title="Acara Pernikahan Aktif"
-                value={summary.activeProjects.toString()}
-                subtitle="Acara Pernikahan yang sedang berjalan"
-                colorVariant="purple"
-                description={`Acara Pernikahan aktif adalah Acara Pernikahan yang statusnya bukan "Selesai" atau "Dibatalkan".\n\nAcara Pernikahan aktif memerlukan perhatian dan tindak lanjut untuk memastikan penyelesaian tepat waktu.`}
-            >
-                <div className="space-y-3">
-                    {projects.filter(p => p.status !== 'Selesai' && p.status !== 'Dibatalkan').map(project => (
-                        <div key={project.id} className="p-4 bg-brand-bg rounded-lg hover:bg-brand-input transition-colors cursor-pointer" onClick={() => { setActiveModal(null); handleNavigation(ViewType.CLIENTS, { type: 'VIEW_CLIENT_DETAILS', id: project.clientId }); }}>
-                            <div className="flex justify-between items-start mb-2">
-                                <p className="font-semibold text-brand-text-light">{project.projectName}</p>
-                                <span className="text-xs px-2 py-1 rounded-full bg-brand-accent/20 text-brand-accent">{project.status}</span>
-                            </div>
-                            <p className="text-sm text-brand-text-secondary">{clients.find(c => c.id === project.clientId)?.name || 'Unknown Client'}</p>
-                            <p className="text-sm text-brand-accent font-semibold mt-2">{formatCurrency(project.totalCost)}</p>
-                        </div>
-                    ))}
-                </div>
-            </StatCardModal>
-
-            <StatCardModal
-                isOpen={activeModal === 'clients'}
-                onClose={() => setActiveModal(null)}
-                icon={<UsersIcon className="w-6 h-6" />}
-                title="Pengantin Aktif"
-                value={summary.activeClients.toString()}
-                subtitle="Pengantin dengan Acara Pernikahan berjalan"
-                colorVariant="green"
-                description={`Pengantin aktif adalah pengantin yang memiliki minimal satu Acara Pernikahan yang sedang berjalan.\n\nMempertahankan hubungan baik dengan pengantin aktif sangat penting untuk bisnis Anda.`}
-            >
-                <div className="space-y-3">
-                    {clients.filter(c => projects.some(p => p.clientId === c.id && p.status !== 'Selesai' && p.status !== 'Dibatalkan')).map(client => {
-                        const clientProjects = projects.filter(p => p.clientId === client.id && p.status !== 'Selesai' && p.status !== 'Dibatalkan');
-                        return (
-                            <div key={client.id} className="p-4 bg-brand-bg rounded-lg hover:bg-brand-input transition-colors cursor-pointer" onClick={() => { setActiveModal(null); handleNavigation(ViewType.CLIENTS); }}>
-                                <p className="font-semibold text-brand-text-light">{client.name}</p>
-                                <p className="text-sm text-brand-text-secondary mt-1">{clientProjects.length} Acara Pernikahan aktif</p>
-                                <p className="text-xs text-brand-text-secondary mt-1">{client.email}</p>
-                            </div>
-                        );
-                    })}
-                </div>
-            </StatCardModal>
-
-            <Modal isOpen={!!activeModal && !['balance', 'projects', 'clients'].includes(activeModal)} onClose={() => setActiveModal(null)} title={activeModal ? modalTitles[activeModal] : ''} size="2xl">
-                <div className="max-h-[60vh] overflow-y-auto pr-2">
-                    {activeModal === 'balance' && (
-                        <div className="space-y-4">
-                            <h4 className="font-semibold text-gradient border-b border-brand-border pb-2">Kartu & Tunai</h4>
-                            <div className="space-y-3">
-                                {cards.map(card => (
-                                    <div key={card.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                        <p className="font-semibold text-brand-text-light">{card.bankName} {card.id !== 'CARD_CASH' ? `**** ${card.lastFourDigits}` : '(Tunai)'}</p>
-                                        <p className="font-semibold text-brand-text-light">{formatCurrency(card.balance)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                            <h4 className="font-semibold text-gradient border-b border-brand-border pb-2 mt-6">Kantong</h4>
-                            <div className="space-y-3">
-                                {pockets.map(pocket => (
-                                    <div key={pocket.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                        <p className="font-semibold text-brand-text-light">{pocket.name}</p>
-                                        <p className="font-semibold text-brand-text-light">{formatCurrency(pocket.amount)}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                    {activeModal === 'projects' && (
-                        <div className="space-y-3">
-                            {activeProjects.length > 0 ? activeProjects.map(project => (
-                                <div key={project.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                    <div>
-                                        <p className="font-semibold text-brand-text-light">{project.projectName}</p>
-                                        <p className="text-sm text-brand-text-secondary">{project.clientName}</p>
-                                    </div>
-                                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusClass(project.status, projectStatusConfig)}`}>
-                                        {getSubStatusDisplay(project)}
-                                    </span>
-                                </div>
-                            )) : <p className="text-center text-brand-text-secondary py-8">Tidak ada Acara Pernikahan aktif.</p>}
-                        </div>
-                    )}
-                    {activeModal === 'clients' && (
-                        <div className="space-y-3">
-                            {activeClients.map(client => (
-                                <div key={client.id} className="p-3 bg-brand-bg rounded-lg">
-                                    <p className="font-semibold text-brand-text-light">{client.name}</p>
-                                    <p className="text-sm text-brand-text-secondary">{client.email}</p>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </Modal>
+                summary={summary}
+                cards={cards}
+                pockets={pockets}
+                projects={projects}
+                clients={clients}
+                handleNavigation={handleNavigation}
+            />
         </div>
     );
 };

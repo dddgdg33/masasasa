@@ -431,10 +431,10 @@ export function useInvoiceFormModal({
         packageId: projectToEdit?.packageId,
         date: (formData.eventDate || formData.invoiceDate)
           ? (formData.eventDate || formData.invoiceDate) + 'T00:00:00+07:00'
-          : null,
+          : '',
         deadlineDate: (formData.eventDate || formData.invoiceDate)
           ? (formData.eventDate || formData.invoiceDate) + 'T00:00:00+07:00'
-          : null,
+          : undefined,
         location: formData.location || '',
         address: formData.address || '',
         // Preserve status, progress and substatus workflows without accidental resets

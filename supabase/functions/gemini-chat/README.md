@@ -13,8 +13,8 @@ Proxy ke Google Gemini agar API key tidak dipakai di frontend.
    ```
 
 3. **Frontend**  
-   Aplikasi memanggil `supabase.functions.invoke('gemini-chat', { body: { prompt } })`.  
-   Jika function belum di-deploy atau error, frontend bisa fallback ke direct API bila `GEMINI_API_KEY` masih di-set di env build (untuk backward compatibility).
+   Aplikasi memanggil `supabase.functions.invoke('gemini-chat', { body: { prompt } })` dengan sesi pengguna yang telah login.  
+   API key Gemini hanya disimpan di Supabase Edge Function Secrets (`GEMINI_API_KEY`) dan tidak boleh ditaruh di variabel environment `VITE_*`.
 
 ## Request body
 

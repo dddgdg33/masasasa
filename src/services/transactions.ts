@@ -2,6 +2,13 @@ import supabase from '../lib/supabaseClient';
 import { Transaction, TransactionType } from '../types';
 import { validateCardBalance } from './balanceValidator';
 import { canonicalizeStorageAssetUrls, uploadImageDataUrl } from './storage';
+import { logger } from '../utils/logger';
+import {
+  escapePostgrestOrTerm,
+  fetchAllPages,
+  hasMorePages,
+  normalizePagination,
+} from './utils/queryHelpers';
 
 const TRANSACTIONS = 'transactions';
 const CARDS = 'cards';
@@ -56,6 +63,40 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
       vendor_signature: null,
     };
 
+    const isMissingRpcError = (err: unknown): boolean => {
+      const candidate = err as { code?: string; message?: string } | null;
+      return (
+        candidate?.code === 'PGRST202' ||
+        Boolean(candidate?.message?.includes('not find the function'))
+      );
+    };
+
+    const insertWithCompensatingRollback = async (): Promise<Transaction> => {
+      logger.warn('[Transactions] Atomic RPC unavailable; using compensating rollback fallback.');
+      const { data: inserted, error: insErr } = await supabase
+        .from(TRANSACTIONS)
+        .insert([{ ...transactionData, card_id: row.cardId }])
+        .select('*')
+        .single();
+      if (insErr) throw insErr;
+
+      try {
+        await updateCardBalance(row.cardId!, amountDelta);
+      } catch (balanceErr) {
+        // Compensate immediately so the ledger never diverges from the card balance.
+        const { error: rollbackErr } = await supabase
+          .from(TRANSACTIONS)
+          .delete()
+          .eq('id', inserted.id);
+        if (rollbackErr) {
+          logger.error('[Transactions] Failed to roll back transaction after balance error:', rollbackErr);
+        }
+        throw balanceErr;
+      }
+
+      return normalizeTransaction(inserted);
+    };
+
     try {
       const { data, error } = await supabase.rpc('create_transaction_with_balance_update', {
         p_transaction_data: transactionData,
@@ -64,35 +105,15 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
       });
 
       if (error) {
-        // If RPC doesn't exist (PGRST202), fallback to manual steps
-        if (error.code === 'PGRST202' || error.message.includes('not find the function')) {
-          console.warn('[Supabase] RPC missing, falling back to manual transaction creation.');
-          const { data: inserted, error: insErr } = await supabase
-            .from(TRANSACTIONS)
-            .insert([{ ...transactionData, card_id: row.cardId }])
-            .select('*')
-            .single();
-          if (insErr) throw insErr;
-
-          await updateCardBalance(row.cardId, amountDelta);
-          return normalizeTransaction(inserted);
+        if (isMissingRpcError(error)) {
+          return await insertWithCompensatingRollback();
         }
         throw error;
       }
       return normalizeTransaction(data);
-    } catch (err: any) {
-      // Catch network or other errors and double check for missing RPC
-      if (err.code === 'PGRST202' || (err.message && err.message.includes('not find the function'))) {
-        console.warn('[Supabase] RPC call failed/missing, falling back to manual transaction creation.');
-        const { data: inserted, error: insErr } = await supabase
-          .from(TRANSACTIONS)
-          .insert([{ ...transactionData, card_id: row.cardId }])
-          .select('*')
-          .single();
-        if (insErr) throw insErr;
-
-        await updateCardBalance(row.cardId, amountDelta);
-        return normalizeTransaction(inserted);
+    } catch (err: unknown) {
+      if (isMissingRpcError(err)) {
+        return await insertWithCompensatingRollback();
       }
       throw err;
     }
@@ -120,7 +141,7 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
   return normalizeTransaction(data);
 }
 
-export async function createTransactions(items: Omit<Transaction, 'id' | 'vendorSignature'>[]): Promise<Transaction[]> {
+async function createTransactions(items: Omit<Transaction, 'id' | 'vendorSignature'>[]): Promise<Transaction[]> {
   const rows = items.map(item => denormalizeTransaction(item as Partial<Transaction>));
   const { data, error } = await supabase
     .from(TRANSACTIONS)
@@ -148,6 +169,23 @@ export async function listTransactions(options: { limit?: number; offset?: numbe
   return (data || []).map(normalizeTransaction);
 }
 
+async function listAllTransactions(maxRows = 5000): Promise<Transaction[]> {
+  const rows = await fetchAllPages<TransactionRow>(
+    async (from, to) => {
+      const { data, error } = await supabase
+        .from(TRANSACTIONS)
+        .select('*')
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      return (data || []) as TransactionRow[];
+    },
+    { pageSize: 500, maxRows },
+  );
+  return rows.map(normalizeTransaction);
+}
+
 /**
  * Ambil SEMUA transaksi yang tertaut ke daftar project tertentu.
  *
@@ -159,26 +197,20 @@ export async function listTransactionsByProjectIds(projectIds: string[]): Promis
   const ids = [...new Set(projectIds.filter(Boolean))];
   if (ids.length === 0) return [];
 
-  const PAGE_SIZE = 500;
-  const rows: TransactionRow[] = [];
-  let offset = 0;
-
-  for (;;) {
-    const { data, error } = await supabase
-      .from(TRANSACTIONS)
-      .select('*')
-      .in('project_id', ids)
-      .order('date', { ascending: false })
-      .order('id', { ascending: false })
-      .range(offset, offset + PAGE_SIZE - 1);
-
-    if (error) throw error;
-
-    const batch = data || [];
-    rows.push(...batch);
-    if (batch.length < PAGE_SIZE) break;
-    offset += PAGE_SIZE;
-  }
+  const rows = await fetchAllPages<TransactionRow>(
+    async (from, to) => {
+      const { data, error } = await supabase
+        .from(TRANSACTIONS)
+        .select('*')
+        .in('project_id', ids)
+        .order('date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      return (data || []) as TransactionRow[];
+    },
+    { pageSize: 500, maxRows: 5000 },
+  );
 
   return rows.map(normalizeTransaction);
 }
@@ -187,7 +219,7 @@ export async function listTransactionsByProjectIds(projectIds: string[]): Promis
  * Transaksi kas yang belum tertaut ke acara mana pun (project_id NULL).
  * Dipakai untuk menampilkan & menautkan catatan lama dari halaman Keuangan.
  */
-export async function listUnlinkedTransactions(limit = 300): Promise<Transaction[]> {
+async function listUnlinkedTransactions(limit = 300): Promise<Transaction[]> {
   const size = Math.min(1000, Math.max(1, Math.floor(limit)));
   const { data, error } = await supabase
     .from(TRANSACTIONS)
@@ -206,25 +238,30 @@ export async function listTransactionsPaginated(
   pageSize = 10,
   filters: { search?: string; dateFrom?: string; dateTo?: string; type?: TransactionType | 'all'; category?: string } = {},
 ): Promise<{ transactions: Transaction[]; total: number; hasMore: boolean }> {
-  const size = [10, 20, 50].includes(pageSize) ? pageSize : 10;
-  const safePage = Math.max(1, Math.floor(page) || 1);
+  const { page: safePage, pageSize: size, offset, rangeEnd } = normalizePagination(page, pageSize);
   let query = supabase.from(TRANSACTIONS).select('*', { count: 'exact' });
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
-    query = query.or(`description.ilike.${term},category.ilike.${term},method.ilike.${term}`);
+    const escapedSearch = escapePostgrestOrTerm(filters.search);
+    if (escapedSearch) {
+      const term = `%${escapedSearch}%`;
+      query = query.or(`description.ilike.${term},category.ilike.${term},method.ilike.${term}`);
+    }
   }
   if (filters.type && filters.type !== 'all') query = query.eq('type', filters.type);
   if (filters.category) query = query.eq('category', filters.category);
   if (filters.dateFrom) query = query.gte('date', filters.dateFrom);
   if (filters.dateTo) query = query.lte('date', filters.dateTo);
-  const offset = (safePage - 1) * size;
   const { data, error, count } = await query
     .order('date', { ascending: false })
     .order('id', { ascending: false })
-    .range(offset, offset + size - 1);
+    .range(offset, rangeEnd);
   if (error) throw error;
   const total = count || 0;
-  return { transactions: (data || []).map(normalizeTransaction), total, hasMore: safePage * size < total };
+  return {
+    transactions: (data || []).map(normalizeTransaction),
+    total,
+    hasMore: hasMorePages(total, safePage, size),
+  };
 }
 
 export async function getTransaction(id: string): Promise<Transaction | null> {
@@ -272,10 +309,11 @@ export function normalizeTransaction(row: any): Transaction {
   };
 }
 
-type TransactionPatch = Partial<Omit<Transaction, 'projectId' | 'pocketId' | 'cardId'>> & {
+type TransactionPatch = Partial<Omit<Transaction, 'projectId' | 'pocketId' | 'cardId' | 'vendorSignature'>> & {
   projectId?: string | null;
   pocketId?: string | null;
   cardId?: string | null;
+  vendorSignature?: string | null;
 };
 
 function denormalizeTransaction(patch: TransactionPatch): Partial<TransactionRow> {
@@ -290,7 +328,7 @@ function denormalizeTransaction(patch: TransactionPatch): Partial<TransactionRow
     ...(patch.pocketId !== undefined ? { pocket_id: patch.pocketId ?? null } : {}),
     ...(patch.cardId !== undefined ? { card_id: patch.cardId ?? null } : {}),
     ...(patch.printingItemId !== undefined ? { printing_item_id: patch.printingItemId ?? null } : {}),
-    ...(patch.vendorSignature !== undefined ? { vendor_signature: patch.vendorSignature } : {}),
+    ...(patch.vendorSignature !== undefined ? { vendor_signature: patch.vendorSignature ?? null } : {}),
   };
 }
 
@@ -318,7 +356,7 @@ export async function deleteTransaction(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export const transactionService = {
+const transactionService = {
   list: listTransactions,
   get: getTransaction,
   add: createTransaction,

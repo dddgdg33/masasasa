@@ -10,7 +10,7 @@ import {
     DownloadIcon,
     PrinterIcon
 } from '../../../constants';
-import { MobileCollapsibleSection } from '../../../components/ui/MobileProgressiveDisclosure';
+import { MobileCollapsibleSection } from '../../../shared/ui/MobileProgressiveDisclosure';
 
 interface ProfitReportFilters {
     year: number;

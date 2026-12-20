@@ -3,6 +3,7 @@ import { canonicalizeStorageAssetUrls, compressImage } from './storage';
 import { Client, ClientStatus, ClientType } from '../types';
 import { publicNamePatternsFromSlug } from '../utils/publicRouting';
 import { generateUUID } from '../utils/uuid';
+import { escapePostgrestOrTerm, hasMorePages, normalizePagination } from './utils/queryHelpers';
 
 const TABLE = 'clients';
 
@@ -56,7 +57,7 @@ export async function listClients(options: { limit?: number; offset?: number } =
   return (data || []).map(row => normalizeClient(row));
 }
 
-export async function listClientsPaginated(
+async function listClientsPaginated(
   page: number = 1,
   limit: number = 10,
   searchQuery?: string,
@@ -73,17 +74,18 @@ export async function listClientsPaginated(
   total: number;
   hasMore: boolean;
 }> {
-  const pageSize = [10, 20, 50].includes(limit) ? limit : 10;
-  const safePage = Math.max(1, Math.floor(page) || 1);
-  const offset = (safePage - 1) * pageSize;
+  const { page: safePage, pageSize, offset, rangeEnd } = normalizePagination(page, limit);
 
   // Build query with search and filters
   let query = supabase.from(TABLE).select('*', { count: 'exact' });
 
   // Apply search
   if (searchQuery && searchQuery.trim()) {
-    const searchTerm = `%${searchQuery.trim()}%`;
-    query = query.or(`name.ilike.${searchTerm},email.ilike.${searchTerm},phone.ilike.${searchTerm}`);
+    const escapedSearch = escapePostgrestOrTerm(searchQuery);
+    if (escapedSearch) {
+      const searchTerm = `%${escapedSearch}%`;
+      query = query.or(`name.ilike.${searchTerm},email.ilike.${searchTerm},phone.ilike.${searchTerm}`);
+    }
   }
 
   // Apply filters
@@ -103,7 +105,7 @@ export async function listClientsPaginated(
   else if (filters?.sortBy === 'status') query = query.order('status', { ascending: true }).order('since', { ascending: false }).order('id', { ascending: false });
   else query = query.order('since', { ascending: false }).order('id', { ascending: false });
 
-  const { data, error, count } = await query.range(offset, offset + pageSize - 1);
+  const { data, error, count } = await query.range(offset, rangeEnd);
 
   if (error) throw error;
 
@@ -113,7 +115,7 @@ export async function listClientsPaginated(
   return {
     clients,
     total,
-    hasMore: safePage * pageSize < total
+    hasMore: hasMorePages(total, safePage, pageSize)
   };
 }
 
@@ -218,7 +220,6 @@ export async function updateClient(id: string, patch: Partial<Client>): Promise<
   const safePatch: Partial<Client> = {
     ...patch,
     ...(patch.lastContact === undefined && patch.since ? { lastContact: patch.since } : {}),
-    ...(patch.clientType === undefined && patch.status ? {} : {}),
   };
 
   const { data, error } = await supabase
@@ -282,7 +283,7 @@ function denormalizeClient(obj: Partial<Client>): any {
   };
 }
 
-export const clientService = {
+const clientService = {
   list: listClients,
   get: getClient,
   getByPortalAccessId: getClientByPortalAccessId,

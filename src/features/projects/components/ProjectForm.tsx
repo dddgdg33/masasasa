@@ -4,7 +4,7 @@ import Modal from '../../../shared/ui/Modal';
 import CollapsibleSection from '../../../shared/ui/CollapsibleSection';
 import { Trash2Icon } from 'lucide-react';
 
-export interface ProjectFormProps {
+interface ProjectFormProps {
     isOpen: boolean;
     onClose: () => void;
     mode: 'add' | 'edit';
@@ -22,7 +22,7 @@ export interface ProjectFormProps {
     setFormData: React.Dispatch<React.SetStateAction<any>>;
 }
 
-export const ProjectForm: React.FC<ProjectFormProps> = ({
+const ProjectForm: React.FC<ProjectFormProps> = ({
     isOpen, onClose, mode, formData, onFormChange, onSubStatusChange, onClientChange,
     onCustomSubStatusChange, onAddCustomSubStatus, onRemoveCustomSubStatus,
     onSubmit, clients,

@@ -47,7 +47,7 @@ export function validateCardBalance(
 /**
  * Validate pocket balance before transaction
  */
-export function validatePocketBalance(
+function validatePocketBalance(
   pocket: FinancialPocket,
   amount: number
 ): void {
@@ -85,7 +85,7 @@ export function hasCardBalance(
 /**
  * Check if pocket has sufficient balance (non-throwing)
  */
-export function hasPocketBalance(
+function hasPocketBalance(
   pocket: FinancialPocket,
   amount: number
 ): boolean {

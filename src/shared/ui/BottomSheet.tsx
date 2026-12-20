@@ -11,7 +11,7 @@ interface BottomSheetProps {
     defaultSnap?: number; // Index of default snap point
 }
 
-export const BottomSheet: React.FC<BottomSheetProps> = ({
+const BottomSheet: React.FC<BottomSheetProps> = ({
     isOpen,
     onClose,
     title,

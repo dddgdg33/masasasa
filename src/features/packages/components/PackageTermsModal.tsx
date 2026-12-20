@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PackageTermItem, Profile } from '../../../types';
 import { DEFAULT_PACKAGE_TERMS } from '../packageTerms';
+import { getProfile } from '../../../services/profile';
 import {
     FileText,
     X,
@@ -9,11 +10,11 @@ import {
     Trash2,
     Copy,
     Check,
-    Sparkles,
     ShieldCheck,
     Info,
     CheckCircle2
 } from 'lucide-react';
+import { appAlert, confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
 interface PackageTermsModalProps {
     isOpen: boolean;
@@ -46,14 +47,30 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
         if (wasOpen.current) return;
         wasOpen.current = true;
 
+        let cancelled = false;
+
         if (profile.publicPageConfig?.packageTerms && profile.publicPageConfig.packageTerms.length > 0) {
             setTerms(profile.publicPageConfig.packageTerms);
         } else {
-            setTerms(DEFAULT_PACKAGE_TERMS);
+            getProfile()
+                .then((fresh) => {
+                    if (cancelled) return;
+                    if (fresh?.publicPageConfig?.packageTerms && fresh.publicPageConfig.packageTerms.length > 0) {
+                        setTerms(fresh.publicPageConfig.packageTerms);
+                    } else {
+                        setTerms(DEFAULT_PACKAGE_TERMS);
+                    }
+                })
+                .catch(() => {
+                    if (!cancelled) setTerms(DEFAULT_PACKAGE_TERMS);
+                });
         }
 
         setEditingTermId(null);
         setErrorMsg('');
+        return () => {
+            cancelled = true;
+        };
     }, [isOpen, profile.publicPageConfig]);
 
     if (!isOpen) return null;
@@ -82,12 +99,12 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
         showNotification(`Kategori "${newTerm.title}" berhasil diduplikasi.`);
     };
 
-    const handleDelete = (termId: string, title: string) => {
+    const handleDelete = async (termId: string, title: string) => {
         if (terms.length <= 1) {
-            alert('Minimal harus memiliki 1 bagian syarat & ketentuan.');
+            appAlert('Minimal harus memiliki 1 bagian syarat & ketentuan.');
             return;
         }
-        if (window.confirm(`Hapus bagian syarat & ketentuan "${title}"?`)) {
+        if (await confirmDialog(`Hapus bagian syarat & ketentuan "${title}"?`)) {
             setTerms(prev => prev.filter(t => t.id !== termId));
             if (editingTermId === termId) {
                 setEditingTermId(null);
@@ -142,7 +159,7 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
 
     const handleSaveAll = async () => {
         if (terms.length === 0) {
-            alert('Minimal harus ada 1 bagian syarat & ketentuan.');
+            appAlert('Minimal harus ada 1 bagian syarat & ketentuan.');
             return;
         }
 
@@ -153,7 +170,7 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
             onClose();
         } catch (err) {
             console.error('Error saving package terms:', err);
-            alert('Gagal menyimpan syarat & ketentuan. Silakan coba lagi.');
+            appAlert('Gagal menyimpan syarat & ketentuan. Silakan coba lagi.');
         } finally {
             setIsSaving(false);
         }
@@ -206,7 +223,7 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
                         <div className="bg-[#FAFBFD] p-4 sm:p-5 rounded-2xl border-2 border-brand-accent/30 space-y-4 animate-fade-in">
                             <div className="flex items-center justify-between border-b border-[#EAEFF4] pb-2.5">
                                 <span className="text-xs font-bold text-[#2A3547] uppercase tracking-wider flex items-center gap-1.5">
-                                    <Sparkles className="w-3.5 h-3.5 text-brand-accent" />
+                                    <FileText className="w-3.5 h-3.5 text-brand-accent" />
                                     {editingTermId === 'new' ? 'Tambah Kategori Syarat Baru' : 'Edit Kategori Syarat'}
                                 </span>
                                 <button

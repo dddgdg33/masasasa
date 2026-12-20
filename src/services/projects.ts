@@ -1,118 +1,32 @@
 import supabase from '../lib/supabaseClient';
-import { Project, AddOn, PaymentStatus, BookingStatus } from '../types';
+import { Project, AddOn } from '../types';
 import { publicNamePatternsFromSlug } from '../utils/publicRouting';
-import { canonicalizeStorageAssetUrls, uploadImageDataUrl } from './storage';
+import { uploadImageDataUrl } from './storage';
+import {
+  normalizeProject,
+  type CreateProjectInput,
+  type UpdateProjectInput,
+  type ProjectRow,
+  type SanitizableProjectInput,
+  validateProjectData,
+  sanitizeProjectData,
+} from './projectMappers';
+
+export {
+  
+  
+  sanitizeProjectData,
+  type CreateProjectInput,
+  type UpdateProjectInput,
+  
+};
 
 const PROJECTS = 'projects';
 const PROJECT_ADD_ONS = 'project_add_ons';
 const ADD_ONS = 'add_ons';
 const PACKAGES = 'packages';
 
-export type CreateProjectInput = {
-  projectName: string;
-  clientName: string;
-  clientId: string;
-  projectType: string;
-  packageName: string;
-  packageId?: string;
-  date: string; // ISO date
-  location: string;
-  status: string;
-  progress?: number;
-  totalCost: number;
-  amountPaid: number;
-  paymentStatus: PaymentStatus;
-  bookingStatus?: BookingStatus;
-  notes?: string;
-  accommodation?: string;
-  driveLink?: string;
-  promoCodeId?: string;
-  discountAmount?: number;
-  printingCost?: number;
-  transportCost?: number;
-  completedDigitalItems?: string[];
-  dpProofUrl?: string;
-  paymentProofs?: { url: string; amount: number; date: string }[];
-  addOns: { id: string; name: string; price: number }[];
-  additionalPackages?: { id: string; name: string; price: number }[];
-  customCosts?: { id: string; description: string; amount: number }[];
-  durationSelection?: string;
-  unitPrice?: number;
-  address?: string;
-};
-
-/** Partial project fields for updates (camelCase). Allows any Project optional field. */
-export type UpdateProjectInput = Partial<CreateProjectInput> & Partial<Pick<Project,
-  | 'deadlineDate' | 'progress' | 'clientDriveLink' | 'finalDriveLink' | 'startTime' | 'endTime'
-  | 'printingDetails' | 'customCosts' | 'transportPaid' | 'transportNote' | 'printingCardId' | 'transportCardId'
-  | 'shippingDetails' | 'activeSubStatuses' | 'customSubStatuses' | 'confirmedSubStatuses' | 'clientSubStatusNotes'
-  | 'subStatusConfirmationSentAt' | 'invoiceSignature' | 'isEditingConfirmedByClient' | 'isPrintingConfirmedByClient'
-  | 'isDeliveryConfirmedByClient' | 'durationSelection' | 'statusHistory' | 'address' | 'googleMapsLink' | 'paymentProofs'
->> & { addOns?: { id: string; name: string; price: number }[] };
-
-export function normalizeProject(row: any): Project {
-  row = canonicalizeStorageAssetUrls(row);
-  return {
-    id: row.id,
-    projectName: row.project_name,
-    clientName: row.client_name,
-    clientId: row.client_id,
-    projectType: row.project_type,
-    packageName: row.package_name,
-    packageId: row.package_id || '',
-    addOns: [],
-    additionalPackages: Array.isArray(row.additional_packages) ? row.additional_packages : [],
-    date: row.date || '',
-    deadlineDate: row.deadline_date || undefined,
-    location: row.location || '',
-    progress: row.progress ?? 0,
-    status: row.status,
-    totalCost: Number(row.total_cost || 0),
-    // Harga package saat acara dibuat (dapat berbeda dari harga katalog saat ini).
-    unitPrice: row.unit_price !== undefined && row.unit_price !== null ? Number(row.unit_price) : undefined,
-    durationSelection: row.duration_selection || undefined,
-    amountPaid: Number(row.amount_paid || 0),
-    paymentStatus: row.payment_status,
-    bookingStatus: row.booking_status || undefined,
-    notes: row.notes || undefined,
-    accommodation: row.accommodation || undefined,
-    driveLink: row.drive_link || undefined,
-    clientDriveLink: row.client_drive_link || undefined,
-    finalDriveLink: row.final_drive_link || undefined,
-    startTime: row.start_time || undefined,
-    endTime: row.end_time || undefined,
-    promoCodeId: row.promo_code_id || undefined,
-    discountAmount: row.discount_amount || undefined,
-    printingDetails: row.printing_details || undefined,
-    customCosts: row.custom_costs || undefined,
-    printingCost: row.printing_cost || undefined,
-    transportCost: row.transport_cost || undefined,
-    transportPaid: row.transport_paid || false,
-    transportNote: row.transport_note || undefined,
-    printingCardId: row.printing_card_id || undefined,
-    transportCardId: row.transport_card_id || undefined,
-    completedDigitalItems: row.completed_digital_items || [],
-    dpProofUrl: row.dp_proof_url || undefined,
-    paymentProofs: Array.isArray(row.payment_proofs) ? row.payment_proofs : [],
-    shippingDetails: row.shipping_details || undefined,
-    activeSubStatuses: row.active_sub_statuses || undefined,
-    customSubStatuses: row.custom_sub_statuses || undefined,
-    confirmedSubStatuses: row.confirmed_sub_statuses || undefined,
-    clientSubStatusNotes: row.client_sub_status_notes || undefined,
-    subStatusConfirmationSentAt: row.sub_status_confirmation_sent_at || undefined,
-    invoiceSignature: row.invoice_signature || undefined,
-    isEditingConfirmedByClient: row.is_editing_confirmed_by_client || false,
-    isPrintingConfirmedByClient: row.is_printing_confirmed_by_client || false,
-    isDeliveryConfirmedByClient: row.is_delivery_confirmed_by_client || false,
-    statusHistory: row.status_history || [],
-    address: row.address || undefined,
-    googleMapsLink: row.google_maps_link || undefined,
-    createdAt: row.created_at || (row.status_history && row.status_history.length > 0 ? row.status_history[0]?.timestamp : undefined) || row.date,
-    updatedAt: row.updated_at || (row.status_history && row.status_history.length > 0 ? row.status_history[row.status_history.length - 1]?.timestamp : undefined) || row.date,
-  } as Project;
-}
-
-export async function listProjects(options: { limit?: number; offset?: number } = {}): Promise<Project[]> {
+async function listProjects(options: { limit?: number; offset?: number } = {}): Promise<Project[]> {
   const limit = Math.min(100, options.limit || 50); // Default 50, max 100
   const offset = options.offset || 0;
 
@@ -303,18 +217,18 @@ export async function updateProject(projectId: string, input: UpdateProjectInput
     ...(input.isPrintingConfirmedByClient !== undefined ? { is_printing_confirmed_by_client: input.isPrintingConfirmedByClient } : {}),
     ...(input.isDeliveryConfirmedByClient !== undefined ? { is_delivery_confirmed_by_client: input.isDeliveryConfirmedByClient } : {}),
     ...(input.durationSelection !== undefined && input.durationSelection !== '' ? { duration_selection: input.durationSelection } : {}),
-    ...(input as any).unitPrice !== undefined && (input as any).unitPrice !== null && !Number.isNaN(Number((input as any).unitPrice)) ? { unit_price: (input as any).unitPrice } : {},
+    ...(input.unitPrice !== undefined && input.unitPrice !== null && !Number.isNaN(Number(input.unitPrice)) ? { unit_price: input.unitPrice } : {}),
     ...(input.statusHistory !== undefined ? { status_history: input.statusHistory } : {}),
     ...(input.address !== undefined ? { address: input.address || null } : {}),
     ...(input.googleMapsLink !== undefined ? { google_maps_link: input.googleMapsLink || null } : {}),
   };
 
   // map duration/unit price if provided
-  if ((input as any).durationSelection !== undefined && (input as any).durationSelection !== '') {
-    payload.duration_selection = (input as any).durationSelection;
+  if (input.durationSelection !== undefined && input.durationSelection !== '') {
+    payload.duration_selection = input.durationSelection;
   }
-  if ((input as any).unitPrice !== undefined && (input as any).unitPrice !== null && !Number.isNaN(Number((input as any).unitPrice))) {
-    payload.unit_price = (input as any).unitPrice;
+  if (input.unitPrice !== undefined && input.unitPrice !== null && !Number.isNaN(Number(input.unitPrice))) {
+    payload.unit_price = input.unitPrice;
   }
 
   const updateResult = Object.keys(payload).length > 0
@@ -356,11 +270,11 @@ export async function deleteProject(projectId: string): Promise<boolean> {
   }
 }
 
-export async function createProject(input: CreateProjectInput): Promise<Project> {
+export async function createProject(input: CreateProjectInput & Partial<UpdateProjectInput>): Promise<Project> {
   // Resolve package_id by package name (optional)
   // Sanitize promo code id: UI may pass local id, ensure UUID or null
   const isUuid = (v?: string) => !!v && /^[0-9a-fA-F-]{36}$/.test(v);
-  const promoCodeId = isUuid(input.promoCodeId as any) ? (input.promoCodeId as any) : null;
+  const promoCodeId = isUuid(input.promoCodeId) ? input.promoCodeId! : null;
   let packageId: string | null = isUuid(input.packageId) ? input.packageId! : null;
   if (input.packageName && !packageId) {
     const { data: pkg, error: packageError } = await supabase
@@ -373,7 +287,7 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
   }
 
   // Build insert row and only include optional columns when provided to avoid PostgREST errors
-  const insertRow: any = {
+  const insertRow: Record<string, unknown> = {
     project_name: input.projectName,
     client_name: input.clientName,
     client_id: input.clientId,
@@ -382,9 +296,9 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
     package_id: packageId,
     additional_packages: input.additionalPackages ?? [],
     date: input.date || null,
-    deadline_date: (input as any).deadlineDate ?? null,
+    deadline_date: input.deadlineDate ?? null,
     location: input.location,
-    progress: (input as any).progress ?? 0,
+    progress: input.progress ?? 0,
     status: input.status,
     total_cost: input.totalCost,
     amount_paid: input.amountPaid,
@@ -393,30 +307,30 @@ export async function createProject(input: CreateProjectInput): Promise<Project>
     notes: input.notes ?? null,
     accommodation: input.accommodation ?? null,
     drive_link: input.driveLink ?? null,
-    client_drive_link: (input as any).clientDriveLink ?? null,
-    final_drive_link: (input as any).finalDriveLink ?? null,
-    start_time: (input as any).startTime ?? null,
-    end_time: (input as any).endTime ?? null,
+    client_drive_link: input.clientDriveLink ?? null,
+    final_drive_link: input.finalDriveLink ?? null,
+    start_time: input.startTime ?? null,
+    end_time: input.endTime ?? null,
     promo_code_id: promoCodeId,
     discount_amount: input.discountAmount ?? null,
-    printing_details: (input as any).printingDetails ?? null,
-    custom_costs: (input as any).customCosts ?? null,
+    printing_details: input.printingDetails ?? null,
+    custom_costs: input.customCosts ?? null,
     printing_cost: input.printingCost ?? null,
     transport_cost: input.transportCost ?? null,
-    transport_paid: (input as any).transportPaid ?? false,
-    transport_note: (input as any).transportNote ?? null,
-    printing_card_id: (input as any).printingCardId ?? null,
-    transport_card_id: (input as any).transportCardId ?? null,
+    transport_paid: input.transportPaid ?? false,
+    transport_note: input.transportNote ?? null,
+    printing_card_id: input.printingCardId ?? null,
+    transport_card_id: input.transportCardId ?? null,
     dp_proof_url: input.dpProofUrl ?? null,
     completed_digital_items: input.completedDigitalItems ?? [],
-    shipping_details: (input as any).shippingDetails ?? null,
-    status_history: (input as any).statusHistory ?? [],
+    shipping_details: input.shippingDetails ?? null,
+    status_history: input.statusHistory ?? [],
     address: input.address ?? null,
-  } as any;
+  };
 
   // Only add duration/unit price if explicitly provided by the caller
-  if ((input as any).durationSelection !== undefined && (input as any).durationSelection !== '') insertRow.duration_selection = (input as any).durationSelection;
-  if ((input as any).unitPrice !== undefined && (input as any).unitPrice !== null && !Number.isNaN(Number((input as any).unitPrice))) insertRow.unit_price = (input as any).unitPrice;
+  if (input.durationSelection !== undefined && input.durationSelection !== '') insertRow.duration_selection = input.durationSelection;
+  if (input.unitPrice !== undefined && input.unitPrice !== null && !Number.isNaN(Number(input.unitPrice))) insertRow.unit_price = input.unitPrice;
 
   // Insert project
   const { data: inserted, error } = await supabase
@@ -456,16 +370,16 @@ export async function listProjectsByClientId(clientId: string): Promise<Project[
 export async function getProjectWithRelations(
   projectId: string,
 ): Promise<Project | null> {
-  let data: any = null;
+  let data: ProjectRow | null = null;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId)) {
     const result = await supabase.from(PROJECTS).select('*').eq('id', projectId).maybeSingle();
     if (result.error) throw result.error;
-    data = result.data;
+    data = result.data as ProjectRow | null;
   }
 
   if (!data) {
     const patterns = publicNamePatternsFromSlug(projectId);
-    let resolvedProjects: any[] | null = null;
+    let resolvedProjects: ProjectRow[] | null = null;
     if (patterns === null) {
       const { data: matchingProjects, error: nameError } = await supabase
         .from(PROJECTS)
@@ -473,10 +387,10 @@ export async function getProjectWithRelations(
         .eq('project_name', projectId)
         .limit(2);
       if (nameError) throw nameError;
-      resolvedProjects = matchingProjects;
+      resolvedProjects = matchingProjects as ProjectRow[] | null;
     } else {
       if (patterns.length === 0) return null;
-      const matches = new Map<string, any>();
+      const matches = new Map<string, ProjectRow>();
       for (const pattern of patterns) {
         const { data: candidates, error: patternError } = await supabase
           .from(PROJECTS)
@@ -484,21 +398,21 @@ export async function getProjectWithRelations(
           .ilike('project_name', pattern)
           .limit(2);
         if (patternError) throw patternError;
-        for (const candidate of candidates || []) matches.set(candidate.id, candidate);
+        for (const candidate of (candidates as ProjectRow[] | null) || []) matches.set(candidate.id, candidate);
         if (matches.size > 1) return null;
       }
       resolvedProjects = [...matches.values()];
     }
     if (!resolvedProjects?.length) {
       const clientPatterns = patterns ?? [projectId];
-      const clientMatches = new Map<string, any>();
+      const clientMatches = new Map<string, ProjectRow>();
       for (const pattern of clientPatterns) {
         const query = supabase.from(PROJECTS).select('*');
         const { data: candidates, error: clientPatternError } = patterns === null
           ? await query.eq('client_name', pattern).limit(2)
           : await query.ilike('client_name', pattern).limit(2);
         if (clientPatternError) throw clientPatternError;
-        for (const candidate of candidates || []) clientMatches.set(candidate.id, candidate);
+        for (const candidate of (candidates as ProjectRow[] | null) || []) clientMatches.set(candidate.id, candidate);
         if (clientMatches.size > 1) return null;
       }
       resolvedProjects = [...clientMatches.values()];
@@ -513,7 +427,7 @@ export async function getProjectWithRelations(
 
   // Fetch add-ons in parallel
   try {
-    const addOnsResult = await (async (): Promise<any[]> => {
+    const addOnsResult = await (async (): Promise<AddOn[]> => {
       try {
         const { data: addOnData, error: addOnError } = await supabase
           .from(PROJECT_ADD_ONS)
@@ -526,7 +440,10 @@ export async function getProjectWithRelations(
           `)
           .eq('project_id', projectId);
         if (addOnError || !addOnData) return [];
-        return addOnData.map((item: any) => item.add_ons).filter(Boolean);
+        const rows = addOnData as unknown as Array<{ add_ons?: AddOn | AddOn[] | null }>;
+        return rows
+          .flatMap(item => (Array.isArray(item.add_ons) ? item.add_ons : item.add_ons ? [item.add_ons] : []))
+          .filter((addOn): addOn is AddOn => Boolean(addOn));
       } catch (e) {
         console.warn('Failed to fetch add-ons:', e);
         return [];
@@ -574,11 +491,13 @@ export async function listProjectsWithRelations(options: { limit?: number; offse
       .in('project_id', projectIds);
 
     if (!addOnError && addOnData) {
-      const addOnsByProject = addOnData.reduce((acc, item) => {
+      const rows = addOnData as unknown as Array<{ project_id: string; add_ons?: AddOn | AddOn[] | null }>;
+      const addOnsByProject = rows.reduce((acc, item) => {
         if (!acc[item.project_id]) acc[item.project_id] = [];
-        if (item.add_ons) acc[item.project_id].push(item.add_ons);
+        const related = Array.isArray(item.add_ons) ? item.add_ons : item.add_ons ? [item.add_ons] : [];
+        acc[item.project_id].push(...related);
         return acc;
-      }, {} as Record<string, any[]>);
+      }, {} as Record<string, AddOn[]>);
 
       projects.forEach(project => {
         project.addOns = addOnsByProject[project.id] || [];
@@ -606,80 +525,9 @@ export async function listProjectPackageIds(limit = 5000): Promise<string[]> {
   return (data || []).map(row => row.package_id).filter((id: string | null) => Boolean(id));
 }
 
-// Utility function to validate project data before persistence
-export function validateProjectData(data: any): { isValid: boolean; errors: string[] } {
-  const errors: string[] = [];
 
-  if (!data.projectName || data.projectName.trim() === '') {
-    errors.push('Nama acara tidak boleh kosong');
-  }
 
-  if (!data.clientName || data.clientName.trim() === '') {
-    errors.push('Nama pengantin tidak boleh kosong');
-  }
-
-  if (!data.clientId || data.clientId.trim() === '') {
-    errors.push('ID pengantin tidak boleh kosong');
-  }
-
-  if (!data.date || !data.date.match(/^\d{4}-\d{2}-\d{2}/)) {
-    errors.push('Tanggal Acara Pernikahan tidak valid');
-  }
-
-  if (!data.status || data.status.trim() === '') {
-    errors.push('Status acara tidak boleh kosong');
-  }
-
-  if (data.deadlineDate && !data.deadlineDate.match(/^\d{4}-\d{2}-\d{2}/)) {
-    errors.push('Tanggal deadline tidak valid');
-  }
-
-  if (data.totalCost !== undefined && (isNaN(data.totalCost) || data.totalCost < 0)) {
-    errors.push('Total biaya harus berupa angka positif');
-  }
-
-  if (data.amountPaid !== undefined && (isNaN(data.amountPaid) || data.amountPaid < 0)) {
-    errors.push('Jumlah yang dibayar harus berupa angka positif');
-  }
-
-  return {
-    isValid: errors.length === 0,
-    errors
-  };
-}
-
-// Utility function to sanitize project data
-export function sanitizeProjectData(data: any): any {
-  return {
-    ...data,
-    projectName: data.projectName?.trim() || '',
-    clientName: data.clientName?.trim() || '',
-    location: data.location?.trim() || '',
-    notes: data.notes?.trim() || undefined,
-    driveLink: data.driveLink?.trim() || undefined,
-    clientDriveLink: data.clientDriveLink?.trim() || undefined,
-    finalDriveLink: data.finalDriveLink?.trim() || undefined,
-    shippingDetails: data.shippingDetails?.trim() || undefined,
-    totalCost: data.totalCost ? Number(data.totalCost) : 0,
-    amountPaid: data.amountPaid ? Number(data.amountPaid) : 0,
-    printingCost: data.printingCost ? Number(data.printingCost) : 0,
-    transportCost: data.transportCost ? Number(data.transportCost) : 0,
-    transportPaid: Boolean((data as any).transportPaid),
-    transportNote: (data as any).transportNote ? String((data as any).transportNote).trim() : undefined,
-    printingCardId: (data as any).printingCardId || undefined,
-    transportCardId: (data as any).transportCardId || undefined,
-    activeSubStatuses: Array.isArray(data.activeSubStatuses) ? data.activeSubStatuses : [],
-    customSubStatuses: Array.isArray(data.customSubStatuses) ? data.customSubStatuses : [],
-    completedDigitalItems: Array.isArray(data.completedDigitalItems) ? data.completedDigitalItems : [],
-    printingDetails: Array.isArray(data.printingDetails) ? data.printingDetails : (Array.isArray((data as any).printing_details) ? (data as any).printing_details : []),
-    isEditingConfirmedByClient: Boolean(data.isEditingConfirmedByClient),
-    isPrintingConfirmedByClient: Boolean(data.isPrintingConfirmedByClient),
-    isDeliveryConfirmedByClient: Boolean(data.isDeliveryConfirmedByClient),
-    statusHistory: Array.isArray(data.statusHistory) ? data.statusHistory : [],
-  };
-}
-
-export async function getProjectsSummary(): Promise<{ totalCount: number; totalRevenue: number; totalAmountPaid: number }> {
+async function getProjectsSummary(): Promise<{ totalCount: number; totalRevenue: number; totalAmountPaid: number }> {
   const { data, count, error } = await supabase
     .from(PROJECTS)
     .select('total_cost, amount_paid', { count: 'exact' });
@@ -696,7 +544,7 @@ export async function getProjectsSummary(): Promise<{ totalCount: number; totalR
   return { totalCount: count || 0, totalRevenue, totalAmountPaid };
 }
 
-export const projectService = {
+const projectService = {
   list: listProjects,
   get: async (id: string) => {
     const { data, error } = await supabase.from(PROJECTS).select('*').eq('id', id).maybeSingle();

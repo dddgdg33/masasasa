@@ -26,6 +26,15 @@ function normalize(row: any): Package {
     }
   }
 
+  // Handle migration from single cover_image to cover_images array
+  let coverImages: string[] | undefined = undefined;
+  if (row.cover_images && Array.isArray(row.cover_images)) {
+    coverImages = row.cover_images.map((url: string) => canonicalizeStorageAssetUrl(url)).filter(Boolean);
+  } else if (row.cover_image) {
+    // Legacy: migrate single cover_image to array
+    coverImages = [canonicalizeStorageAssetUrl(row.cover_image)].filter(Boolean);
+  }
+
   return {
     id: row.id,
     name: row.name,
@@ -39,7 +48,7 @@ function normalize(row: any): Package {
     defaultTransportCost: row.default_transport_cost ?? undefined,
     photographers: row.photographers ?? undefined,
     videographers: row.videographers ?? undefined,
-    coverImage: row.cover_image ? canonicalizeStorageAssetUrl(row.cover_image) : undefined,
+    coverImages,
     // Store flexible options in the same duration_prices column for backward compatibility
     durationOptions,
   };
@@ -58,7 +67,7 @@ function denormalize(obj: Partial<Package>): any {
     ...(obj.defaultTransportCost !== undefined ? { default_transport_cost: obj.defaultTransportCost } : {}),
     ...(obj.photographers !== undefined ? { photographers: obj.photographers } : {}),
     ...(obj.videographers !== undefined ? { videographers: obj.videographers } : {}),
-    ...(obj.coverImage !== undefined ? { cover_image: obj.coverImage } : {}),
+    ...(obj.coverImages !== undefined ? { cover_images: obj.coverImages } : {}),
     ...(obj.durationOptions !== undefined ? { duration_options: obj.durationOptions } : {}),
   };
 }
@@ -109,27 +118,39 @@ export async function listPackagesForInvoice(
 }
 
 export async function createPackage(payload: Omit<Package, 'id' | 'createdAt'>): Promise<Package> {
-  if (payload.coverImage?.startsWith('data:image/')) {
-    payload = { ...payload, coverImage: await uploadImageDataUrl(payload.coverImage, 'package-covers') };
+  // Upload any data URL images in coverImages
+  if (payload.coverImages && payload.coverImages.length > 0 && payload.coverImages.some(img => img.startsWith('data:image/'))) {
+    const uploadPromises = payload.coverImages
+      .filter(img => img.startsWith('data:image/'))
+      .map(img => uploadImageDataUrl(img, 'package-covers'));
+    const uploadedUrls = await Promise.all(uploadPromises);
+    // Replace data URLs with uploaded URLs
+    const finalCoverImages = payload.coverImages!.map(img =>
+      img.startsWith('data:image/')
+        ? uploadedUrls[payload.coverImages!.indexOf(img)]
+        : img
+    );
+    payload = { ...payload, coverImages: finalCoverImages };
   }
 
   // First try verbose payload
-  let { data, error } = await supabase
+  const { data: initialData, error } = await supabase
     .from(TABLE)
     .insert([denormalize(payload)])
     .select('*')
     .single();
+  let data = initialData;
   if (error) {
     if (!isMissingPackageColumnError(error)) throw error;
     // Fallback only for legacy schemas missing newer package columns.
-    // Minimal: name, price, category, processing_time, cover_image
+    // Minimal: name, price, category, processing_time, cover_images
     console.warn('[Supabase][packages.create] verbose insert failed, retrying with minimal payload. Error:', error);
     const minimal: any = {
       name: payload.name,
       price: payload.price,
       ...(payload.category !== undefined ? { category: payload.category } : {}),
       ...(payload.processingTime !== undefined ? { processing_time: payload.processingTime } : {}),
-      ...(payload.coverImage !== undefined ? { cover_image: payload.coverImage } : {}),
+      ...(payload.coverImages !== undefined ? { cover_images: payload.coverImages } : {}),
     };
     const retry = await supabase.from(TABLE).insert([minimal]).select('*').single();
     if (retry.error) throw retry.error;
@@ -139,16 +160,28 @@ export async function createPackage(payload: Omit<Package, 'id' | 'createdAt'>):
 }
 
 export async function updatePackage(id: string, patch: Partial<Package>): Promise<Package> {
-  if (patch.coverImage?.startsWith('data:image/')) {
-    patch = { ...patch, coverImage: await uploadImageDataUrl(patch.coverImage, 'package-covers') };
+  // Upload any data URL images in coverImages
+  if (patch.coverImages && patch.coverImages.length > 0 && patch.coverImages.some(img => img.startsWith('data:image/'))) {
+    const uploadPromises = patch.coverImages
+      .filter(img => img.startsWith('data:image/'))
+      .map(img => uploadImageDataUrl(img, 'package-covers'));
+    const uploadedUrls = await Promise.all(uploadPromises);
+    // Replace data URLs with uploaded URLs
+    const finalCoverImages = patch.coverImages!.map(img =>
+      img.startsWith('data:image/')
+        ? uploadedUrls[patch.coverImages!.indexOf(img)]
+        : img
+    );
+    patch = { ...patch, coverImages: finalCoverImages };
   }
 
-  let { data, error } = await supabase
+  const { data: initialData, error } = await supabase
     .from(TABLE)
     .update(denormalize(patch))
     .eq('id', id)
     .select('*')
     .single();
+  let data = initialData;
   if (error) {
     if (!isMissingPackageColumnError(error)) throw error;
     console.warn('[Supabase][packages.update] verbose update failed, retrying with minimal payload. Error:', error);
@@ -157,7 +190,7 @@ export async function updatePackage(id: string, patch: Partial<Package>): Promis
       ...(patch.price !== undefined ? { price: patch.price } : {}),
       ...(patch.category !== undefined ? { category: patch.category } : {}),
       ...(patch.processingTime !== undefined ? { processing_time: patch.processingTime } : {}),
-      ...(patch.coverImage !== undefined ? { cover_image: patch.coverImage } : {}),
+      ...(patch.coverImages !== undefined ? { cover_images: patch.coverImages } : {}),
     };
     const retry = await supabase
       .from(TABLE)

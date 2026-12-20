@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatCurrency, formatDateId } from '../../../utils/formatters';
 import { Transaction, Profile, Project, Client, TransactionType } from '../../../types';
 import { DownloadIcon } from '../../../constants';
 import { getTransaction } from '../../../services/transactions';
@@ -96,21 +97,7 @@ const PublicReceipt: React.FC<PublicReceiptProps> = ({ transactionId }) => {
         }
     };
 
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            minimumFractionDigits: 0,
-        }).format(amount);
-    };
-
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('id-ID', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-    };
+    const formatDate = (dateString: string) => formatDateId(dateString);
 
     if (loading) {
         return (

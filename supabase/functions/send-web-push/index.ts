@@ -1,12 +1,23 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { buildCorsHeaders, handleCorsPreflight, jsonResponse } from "../_shared/cors.ts";
+import { requireAdminUser } from "../_shared/auth.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+function sanitizePushUrl(rawUrl: unknown): string {
+  if (typeof rawUrl !== "string") return "/";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "/";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    return "/";
+  }
+  return "/";
+}
 
 const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY");
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY");
@@ -19,75 +30,22 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
 }
 
 serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsHeaders = buildCorsHeaders(req, { methods: "POST, OPTIONS" });
+  const preflight = handleCorsPreflight(req, corsHeaders);
+  if (preflight) return preflight;
 
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "Method not allowed" }, 405, corsHeaders);
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-    const supabaseServiceKey =
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
-
-    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
-      return new Response(
-        JSON.stringify({ error: "Supabase credentials not configured in Edge Function" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const authorization = req.headers.get("Authorization");
-    if (!authorization) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authorization } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: authData, error: authError } = await callerClient.auth.getUser();
-    if (authError || !authData.user?.email) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
-    const { data: appUsers, error: appUserError } = await supabase
-      .from("users")
-      .select("id,email,role")
-      .ilike("email", authData.user.email.replace(/[\\%_]/g, "\\$&"))
-      .limit(2);
-    if (appUserError) throw appUserError;
-    const appUser = appUsers?.length === 1 && appUsers[0].email.toLowerCase() === authData.user.email.toLowerCase()
-      ? appUsers[0]
-      : null;
-    if (appUser?.role !== "Admin") {
-      return new Response(JSON.stringify({ error: "Admin access is required." }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const admin = await requireAdminUser(req, corsHeaders);
+    if (admin instanceof Response) return admin;
+    const { adminClient: supabase, user: authUser, authorization } = admin;
+    const authData = { user: authUser };
 
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
-      return new Response(JSON.stringify({ error: "Web Push is not configured." }), {
-        status: 503,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ error: "Web Push is not configured." }, 503, corsHeaders);
     }
 
     const body = await req.json().catch(() => ({}));
@@ -114,14 +72,17 @@ serve(async (req: Request) => {
       }
 
       const token = authorization.replace(/^Bearer\s+/i, "").split(".")[1] || "";
-      const normalizedToken = token.replace(/-/g, "+").replace(/_/g, "/");
-      const paddedToken = normalizedToken.padEnd(Math.ceil(normalizedToken.length / 4) * 4, "=");
-      const currentSessionId = token ? JSON.parse(atob(paddedToken)).session_id : null;
+      let currentSessionId: string | null = null;
+      try {
+        const normalizedToken = token.replace(/-/g, "+").replace(/_/g, "/");
+        const paddedToken = normalizedToken.padEnd(Math.ceil(normalizedToken.length / 4) * 4, "=");
+        const payload = token ? JSON.parse(atob(paddedToken)) : null;
+        currentSessionId = typeof payload?.session_id === "string" ? payload.session_id : null;
+      } catch {
+        currentSessionId = null;
+      }
       if (!currentSessionId) {
-        return new Response(JSON.stringify({ error: "Current login session could not be verified." }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ error: "Current login session could not be verified." }, 401, corsHeaders);
       }
 
       const { data: activeEndpoints, error: sessionsError } = await supabase.rpc(
@@ -177,7 +138,7 @@ serve(async (req: Request) => {
       body: message || "Ada pembaruan baru di aplikasi.",
       icon: icon || "/pwa-192x192.png",
       badge: "/pwa-192x192.png",
-      url: url || "/",
+      url: sanitizePushUrl(url),
       tag: tag || `masa-poto-${Date.now()}`,
       timestamp: Date.now(),
     });
@@ -212,28 +173,28 @@ serve(async (req: Request) => {
 
     // Deactivate stale subscriptions
     if (staleSubscriptionIds.length > 0) {
-      await supabase
+      const { error: cleanErr } = await supabase
         .from("push_subscriptions")
         .update({ is_active: false, updated_at: new Date().toISOString() })
-        .in("id", staleSubscriptionIds)
-        .catch((cleanErr) => console.warn("[send-web-push] Stale cleanup error:", cleanErr));
+        .in("id", staleSubscriptionIds);
+      if (cleanErr) {
+        console.warn("[send-web-push] Stale cleanup error:", cleanErr);
+      }
     }
 
-    return new Response(
-      JSON.stringify({
+    return jsonResponse(
+      {
         success: true,
         deliveredCount,
         failedCount,
         totalSubscriptions: subscriptions.length,
         cleanedStaleCount: staleSubscriptionIds.length,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      },
+      200,
+      corsHeaders,
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("[send-web-push] Unhandled error:", error);
-    return new Response(JSON.stringify({ error: error.message || "Push dispatch failed" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "Push dispatch failed." }, 500, corsHeaders);
   }
 });

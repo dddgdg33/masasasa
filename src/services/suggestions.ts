@@ -32,7 +32,7 @@ function toRow(input: Partial<Suggestion>): any {
 
 const TABLE = 'suggestions';
 
-export async function listSuggestions(): Promise<Suggestion[]> {
+async function listSuggestions(): Promise<Suggestion[]> {
   const { data, error } = await supabase.from(TABLE).select('*').order('date', { ascending: false });
   if (error) throw error;
   return (data || []).map(fromRow);

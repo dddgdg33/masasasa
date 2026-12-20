@@ -1,0 +1,330 @@
+/* Global Tables, Forms, and Details Borders */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  border: 2px solid var(--color-border);
+  table-layout: auto;
+}
+
+th, td {
+  border: 2px solid var(--color-border);
+  padding: 0.75rem;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+td p,
+th p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+thead th {
+  background-color: var(--color-input-bg);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.report-table thead th {
+  background-color: var(--color-accent);
+  color: #fff;
+}
+
+/* Smooth horizontal scroll for table wrappers */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+button,
+a,
+svg,
+img {
+  max-width: 100%;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"],
+.tab,
+.chip,
+.drag-handle {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button:active,
+a:active,
+[role="button"]:active {
+  transform: scale(0.97);
+  transition: transform var(--dur-press, 140ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+button svg,
+button img,
+.button-primary svg,
+.button-secondary svg,
+.button-danger svg,
+.button-success svg,
+.btn-box-read svg,
+.btn-box-edit svg,
+.btn-box-delete svg,
+.btn-box-wa svg,
+.btn-box-add svg {
+  flex-shrink: 0;
+}
+
+/* ========================================
+   MOBILE & TABLET TABLE BORDERS
+   Memastikan tabel selalu punya garis jelas
+   di semua ukuran layar (md dan bawah)
+   ======================================== */
+
+@media (max-width: 1279px) {
+  table {
+    border: 2px solid var(--color-border);
+    border-collapse: collapse;
+  }
+
+  table th,
+  table td {
+    border: 2px solid var(--color-border) !important;
+    padding: 0.625rem 0.75rem;
+  }
+
+  table thead th {
+    background-color: var(--color-input-bg);
+    border-bottom: 2px solid var(--color-border);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  table tbody tr:hover {
+    background-color: var(--color-input-bg);
+  }
+
+  /* Stripe rows untuk keterbacaan di tablet */
+  table tbody tr:nth-child(even) {
+    background-color: #e2e8f0;
+  }
+}
+
+/* ========================================
+   MOBILE: SEMUA TEKS TABEL SATU BARIS (NOWRAP)
+   Mencegah teks tabel mengkerut/putus ke bawah
+   di layar sempit; tabel yang lebih lebar dari
+   layar digeser horizontal. Dokumen cetak
+   (invoice, slip honor, kontrak, PDF) dikecualikan
+   agar teks tetap membungkus di dalam kertas.
+   ======================================== */
+@media screen and (max-width: 1279px) {
+  table th,
+  table td,
+  table th p,
+  table td p {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+
+  :is(.invoice-container, .printable-content, .printable-area, .print-invoice, .pdf-viewer) :is(th, td, th p, td p) {
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    word-break: break-word !important;
+  }
+}
+
+/* ========================================
+   DESKTOP (≥1280px): TABEL RINCIAN (KPI)
+   Kolom melebar mengikuti isi, teks tetap
+   satu baris lurus (tidak mengerucut ke bawah).
+   ======================================== */
+@media screen and (min-width: 1280px) {
+  table.kpi-detail-table {
+    table-layout: auto !important;
+    width: max-content !important;
+    min-width: 100% !important;
+  }
+
+  table.kpi-detail-table col {
+    width: auto !important;
+  }
+
+  table.kpi-detail-table :is(th, td, th p, td p, th span, td span) {
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+  }
+
+  table.kpi-detail-table td span {
+    min-width: auto !important;
+  }
+
+  table.kpi-detail-table :is(td p.truncate, td span.truncate) {
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+}
+
+/* Match labelled CRUD actions to the solid btn-box palette. */
+button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]) {
+  background-color: var(--color-accent) !important;
+  background-image: none !important;
+  border-color: var(--color-accent) !important;
+  color: #FFFFFF !important;
+}
+button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]):hover {
+  background-color: var(--color-accent-hover) !important;
+  border-color: var(--color-accent-hover) !important;
+}
+
+button:is([title*="edit" i], [title*="update" i], [title*="ubah" i], [aria-label*="edit" i], [aria-label*="update" i], [aria-label*="ubah" i]) {
+  background-color: #F59E0B !important;
+  background-image: none !important;
+  border-color: #F59E0B !important;
+  color: #111827 !important;
+}
+button:is([title*="edit" i], [title*="update" i], [title*="ubah" i], [aria-label*="edit" i], [aria-label*="update" i], [aria-label*="ubah" i]):hover {
+  background-color: #D97706 !important;
+  border-color: #D97706 !important;
+}
+
+.delete-image-button {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #FCA5A5 !important;
+  color: #DC2626 !important;
+  box-shadow: 0 6px 16px -8px rgba(220, 38, 38, 0.45) !important;
+  transform: translateZ(0);
+}
+.delete-image-button:hover {
+  background-color: #FEF2F2 !important;
+  border-color: #F87171 !important;
+  color: #B91C1C !important;
+}
+
+button:is([title*="hapus" i], [title*="delete" i], [title*="remove" i], [aria-label*="hapus" i], [aria-label*="delete" i], [aria-label*="remove" i]) {
+  background-color: #DC2626 !important;
+  background-image: none !important;
+  border-color: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+button:is([title*="hapus" i], [title*="delete" i], [title*="remove" i], [aria-label*="hapus" i], [aria-label*="delete" i], [aria-label*="remove" i]):hover {
+  background-color: #B91C1C !important;
+  border-color: #B91C1C !important;
+}
+
+button:is([title*="tambah" i], [title*="add" i], [title*="create" i], [title*="buat" i], [aria-label*="tambah" i], [aria-label*="add" i], [aria-label*="create" i], [aria-label*="buat" i]) {
+  background-color: #059669 !important;
+  background-image: none !important;
+  border-color: #059669 !important;
+  color: #FFFFFF !important;
+}
+button:is([title*="tambah" i], [title*="add" i], [title*="create" i], [title*="buat" i], [aria-label*="tambah" i], [aria-label*="add" i], [aria-label*="create" i], [aria-label*="buat" i]):hover {
+  background-color: #047857 !important;
+  border-color: #047857 !important;
+}
+
+button:is([title*="simpan" i], [title*="save" i], [aria-label*="simpan" i], [aria-label*="save" i]) {
+  background-color: #16A34A !important;
+  background-image: none !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+button:is([title*="simpan" i], [title*="save" i], [aria-label*="simpan" i], [aria-label*="save" i]):hover {
+  background-color: #15803D !important;
+  border-color: #15803D !important;
+}
+
+/* ========================================
+   MOBILE CARD ROWS — border & separator
+   Kartu pengganti tabel di mobile (<768px)
+   ======================================== */
+@media (max-width: 767px) {
+  .mobile-table-card {
+    border: 1.5px solid var(--color-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07) !important;
+    overflow: hidden !important;
+  }
+
+  .mobile-table-card + .mobile-table-card {
+    margin-top: 8px;
+  }
+
+  .mobile-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 2px solid var(--color-border);
+    gap: 0.5rem;
+  }
+
+  .mobile-row:last-child {
+    border-bottom: none;
+  }
+
+  .mobile-row-label {
+    font-size: 0.52rem;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    flex-shrink: 0;
+    min-width: 70px;
+  }
+
+  .mobile-row-value {
+    font-size: 0.56rem;
+    color: var(--color-text-light);
+    text-align: right;
+    font-weight: 500;
+  }
+}
+
+input:not([type="checkbox"]):not([type="radio"]), 
+textarea, 
+select {
+  border: 2px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--color-surface);
+  color: inherit;
+  font-size: max(16px, 1rem); /* Prevent zoom on iOS */
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+input:focus:not([type="checkbox"]):not([type="radio"]), 
+textarea:focus, 
+select:focus {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+details {
+  border: 2px solid var(--color-border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background-color: var(--color-surface);
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  outline: none;
+}

@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { canonicalizeStorageAssetUrls, compressImage } from './storage';
 import { VendorProfile } from '../types';
 import { generateUUID } from '../utils/uuid';
+import { fileToBase64 } from '../utils/file';
 
 const LOCAL_STORAGE_KEY = 'weddfin-vendor-profile';
 
@@ -19,14 +20,6 @@ const DEFAULT_PROFILE: Omit<VendorProfile, 'id' | 'created_at' | 'updated_at'> =
     videos: []
 };
 
-const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
-    });
-};
 
 export const getVendorProfile = async (): Promise<VendorProfile | null> => {
     const sanitizeProfile = (p: any): VendorProfile => {

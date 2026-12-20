@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { NavigationAction, ViewType } from "../types";
-import { LAST_ROUTE_STORAGE_KEY, ROUTE_TO_VIEW_MAP, VIEW_NAVIGATION_PATH_MAP } from "../routes/routesConfig";
+import { LAST_ROUTE_STORAGE_KEY, ROUTE_TO_VIEW_MAP } from "../routes/routesConfig";
 
 const LEGACY_VIEW_ALIASES: Record<string, ViewType> = {
   "manajemen klien": ViewType.CLIENTS,
@@ -32,17 +33,6 @@ export function resolveAuthenticatedViewFromHash(hash: string): ViewType | null 
   const firstSegment = segments[0];
   if (!firstSegment) return null;
 
-  // Alias: /dashboard/katalog-paket → halaman pengelola Katalog Paket.
-  if (firstSegment.toLowerCase() === "dashboard" && segments[1]?.toLowerCase() === "katalog-paket") {
-    return ViewType.PACKAGE_CATALOG;
-  }
-
-  // '/katalog-paket' (dan detailnya '/katalog-paket/<slug>') adalah halaman
-  // publik, bukan halaman pengelola. Pengelola dibuka lewat alias
-  // '/dashboard/katalog-paket' agar tidak menabrak rute publik ini.
-  const lowerPath = decodedPath.toLowerCase();
-  if (lowerPath === "katalog-paket" || lowerPath.startsWith("katalog-paket/")) return null;
-
   if (firstSegment.toLowerCase() === "gallery" && decodedPath.includes("/")) return null;
 
   const routeView = ROUTE_TO_VIEW_MAP[firstSegment.toLowerCase()];
@@ -63,8 +53,8 @@ export function resolveAuthenticatedViewFromHash(hash: string): ViewType | null 
   ) ?? null;
 }
 
-function getInitialActiveView(isAuthenticated: boolean): ViewType {
-  const routeView = resolveAuthenticatedViewFromHash(window.location.hash);
+function getInitialActiveView(isAuthenticated: boolean, currentPath: string): ViewType {
+  const routeView = resolveAuthenticatedViewFromHash(currentPath);
   if (routeView) return routeView;
 
   if (isAuthenticated) {
@@ -107,99 +97,95 @@ export interface UseAppRoutingReturn {
 
 export function useAppRouting({
   isAuthenticated,
-  profile,
   onMarkNotificationRead,
-  appDataLoader,
 }: UseAppRoutingProps): UseAppRoutingReturn {
-  const [activeView, setActiveView] = useState<ViewType>(() => getInitialActiveView(isAuthenticated));
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const fullPath = `${location.pathname}${location.search}`;
+  const [activeView, setActiveView] = useState<ViewType>(() => getInitialActiveView(isAuthenticated, location.pathname));
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [initialAction, setInitialAction] = useState<NavigationAction | null>(null);
-  // Route sebagai reactive state agar App re-render saat hash berubah
-  const [route, setRoute] = useState<string>(
-    () => window.location.hash.slice(1) || "/"
-  );
+  const [route, setRoute] = useState<string>(() => fullPath || "/");
 
-  // Sync route hash with active view
+  // Sync react-router-dom location with activeView & deep-link query params
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.slice(1); // Remove #
-      if (hash) {
-        const [pathAndQuery, queryString] = hash.split("?");
-        const resolvedView = resolveAuthenticatedViewFromHash(pathAndQuery);
-        if (resolvedView) {
-          setActiveView(resolvedView);
-          setRoute(`/${resolvedView}`);
+    const pathname = location.pathname || "/";
+    const search = location.search || "";
 
-          if (queryString) {
-            const params = new URLSearchParams(queryString);
-            const actionType = params.get('action');
-            const id = params.get('id');
-            const tab = params.get('tab') as any;
-            const notifId = params.get('notifId');
+    if (pathname !== "/" && pathname !== "") {
+      const resolvedView = resolveAuthenticatedViewFromHash(pathname);
+      if (resolvedView) {
+        setActiveView(resolvedView);
+        setRoute(`/${resolvedView}`);
 
-            if (actionType || id) {
-              setInitialAction({
-                type: actionType || 'VIEW',
-                id: id || undefined,
-                tab: tab || undefined,
-              });
-            }
-            if (notifId && onMarkNotificationRead) {
-              onMarkNotificationRead(notifId);
-            }
+        if (search) {
+          const params = new URLSearchParams(search);
+          const actionType = params.get("action");
+          const id = params.get("id");
+          const tab = params.get("tab") as NavigationAction["tab"] | undefined;
+          const notifId = params.get("notifId");
+
+          if (actionType || id) {
+            setInitialAction({
+              type: actionType || "VIEW",
+              id: id || undefined,
+              tab: tab || undefined,
+            });
           }
-        } else {
-          setRoute(hash);
+          if (notifId && onMarkNotificationRead) {
+            onMarkNotificationRead(notifId);
+          }
         }
-      } else {
-        setRoute("/");
+        return;
       }
-    };
+      setRoute(`${pathname}${search}`);
+      return;
+    }
 
-    window.addEventListener("hashchange", handleHashChange);
-    handleHashChange(); // Initial check
-
-    return () => {
-      window.removeEventListener("hashchange", handleHashChange);
-    };
-  }, [onMarkNotificationRead]);
+    setRoute(`/${search}`);
+  }, [location.pathname, location.search, onMarkNotificationRead]);
 
   // Persist last route for post-login redirect
   useEffect(() => {
     if (isAuthenticated) {
       try {
-        window.localStorage.setItem(LAST_ROUTE_STORAGE_KEY, `#/${encodeURIComponent(activeView)}`);
+        const navigationPath = encodeURIComponent(activeView);
+        window.localStorage.setItem(LAST_ROUTE_STORAGE_KEY, `#/${navigationPath}`);
       } catch (e) {
         console.warn("[Routing] Failed to persist last route:", e);
       }
     }
   }, [isAuthenticated, activeView]);
 
-  // Handle navigation with optional action and notificationId for deep linking
+  // Handle navigation via react-router-dom with optional deep-link action & notificationId
   const handleNavigation = useCallback(
     (view: ViewType, action?: NavigationAction, notificationId?: string) => {
       const resolvedView = view === ViewType.PROJECTS ? ViewType.CLIENTS : view;
       setActiveView(resolvedView);
       if (action) {
         setInitialAction(action);
+      } else {
+        setInitialAction(null);
       }
       if (notificationId && onMarkNotificationRead) {
         onMarkNotificationRead(notificationId);
       }
-      const queryParts = [];
-      if (action?.type) queryParts.push(`action=${encodeURIComponent(action.type)}`);
-      if (action?.id) queryParts.push(`id=${encodeURIComponent(action.id)}`);
-      if (action?.tab) queryParts.push(`tab=${encodeURIComponent(action.tab)}`);
-      if (notificationId) queryParts.push(`notifId=${encodeURIComponent(notificationId)}`);
 
-      const queryString = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
-      const navigationPath = VIEW_NAVIGATION_PATH_MAP[resolvedView] ?? encodeURIComponent(resolvedView);
-      window.location.hash = `/${navigationPath}${queryString}`;
+      const params = new URLSearchParams();
+      if (action?.type) params.set("action", action.type);
+      if (action?.id) params.set("id", action.id);
+      if (action?.tab) params.set("tab", action.tab);
+      if (notificationId) params.set("notifId", notificationId);
+
+      const queryString = params.toString() ? `?${params.toString()}` : "";
+      const navigationPath = encodeURIComponent(resolvedView);
+      navigate(`/${navigationPath}${queryString}`);
       setIsSidebarOpen(false);
       setIsSearchOpen(false);
     },
-    [onMarkNotificationRead],
+    [navigate, onMarkNotificationRead],
   );
 
   return {
@@ -216,4 +202,3 @@ export function useAppRouting({
   };
 }
 
-export default useAppRouting;

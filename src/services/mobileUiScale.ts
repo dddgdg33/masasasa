@@ -19,7 +19,7 @@ export const MOBILE_UI_SCALE_SYNC_EVENT = 'venapindah-mobile-ui-scale-sync';
  */
 
 /** Never hold the first paint hostage to a slow or offline Supabase. */
-export const MOBILE_UI_SCALE_INITIALIZE_TIMEOUT_MS = 8000;
+const MOBILE_UI_SCALE_INITIALIZE_TIMEOUT_MS = 8000;
 
 // --- Global state (one load pipeline for the whole app) ---
 let activeUserId: string | null = null;
@@ -34,7 +34,7 @@ let bootstrapPromise: Promise<void> | null = null;
  * row yet, or an interactive error) so callers keep the cached value instead of
  * falling back to 100%.
  */
-export async function loadRemoteMobileUiScale(userId?: string): Promise<number | undefined> {
+async function loadRemoteMobileUiScale(userId?: string): Promise<number | undefined> {
     if (!isSupabaseConfigured) return undefined;
 
     try {
@@ -115,7 +115,7 @@ export async function saveRemoteMobileUiScale(value: number): Promise<number | u
  * Passing `null` (signed out) stops tracking the previous account but keeps the
  * cached value untouched.
  */
-export function refreshMobileUiScaleForUser(userId: string | null): Promise<number | null> {
+function refreshMobileUiScaleForUser(userId: string | null): Promise<number | null> {
     if (!isSupabaseConfigured) return Promise.resolve(null);
 
     if (!userId) {

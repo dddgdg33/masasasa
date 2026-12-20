@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Check, Layers, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { normalizePackageRegionTag } from '../../../utils/packageRegions';
+import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
-export interface PackageRegionTag {
+interface PackageRegionTag {
   value: string;
   label: string;
   packageCount: number;
@@ -71,15 +72,15 @@ const PackageRegionTagsModal: React.FC<Props> = ({
     });
   };
 
-  const handleDelete = (region: PackageRegionTag) => {
+  const handleDelete = async (region: PackageRegionTag) => {
     const itemCount = region.packageCount + region.addOnCount;
     const itemText = `${region.packageCount} paket dan ${region.addOnCount} Add-On`;
-    if (!window.confirm(`Hapus tag “${region.label}”${itemCount ? ` dari ${itemText}` : ''}? Item tetap tersimpan, tetapi wilayahnya akan dikosongkan.`)) return;
+    if (!(await confirmDialog(`Hapus tag “${region.label}”${itemCount ? ` dari ${itemText}` : ''}? Item tetap tersimpan, tetapi wilayahnya akan dikosongkan.`))) return;
     void runAction(() => onDelete(region.value));
   };
 
-  const handleApplyToAll = (region: PackageRegionTag) => {
-    if (!window.confirm(`Terapkan tag “${region.label}” ke semua paket dan Add-On? Item yang belum memakai tag ini akan dipindahkan.`)) return;
+  const handleApplyToAll = async (region: PackageRegionTag) => {
+    if (!(await confirmDialog(`Terapkan tag “${region.label}” ke semua paket dan Add-On? Item yang belum memakai tag ini akan dipindahkan.`))) return;
     void runAction(() => onApplyToAll(region.value));
   };
 

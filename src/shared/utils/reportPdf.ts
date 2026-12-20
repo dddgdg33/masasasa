@@ -29,9 +29,9 @@ import {
  * (VenaSans) sehingga tetap tajam di semua viewer.
  */
 
-export type ReportAlign = 'left' | 'center' | 'right';
+type ReportAlign = 'left' | 'center' | 'right';
 
-export interface ReportColumn {
+interface ReportColumn {
   header: string;
   /** Bobot lebar kolom relatif terhadap kolom lain (default 1). */
   width?: number;
@@ -54,7 +54,7 @@ export interface ReportSection {
   emptyText?: string;
 }
 
-export interface ReportSummaryCard {
+interface ReportSummaryCard {
   label: string;
   value: string;
   tone?: 'default' | 'positive' | 'negative';

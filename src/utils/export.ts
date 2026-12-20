@@ -1,3 +1,5 @@
+import { downloadBlob } from './file';
+
 export const downloadCSV = (
     headers: string[],
     data: (string | number | undefined)[][],
@@ -27,12 +29,5 @@ export const downloadCSV = (
     // Add UTF-8 BOM so Excel (Windows) recognizes encoding and Indonesian characters
     const BOM = '\uFEFF';
     const blob = new Blob([BOM + csvString], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadBlob(blob, filename);
 };

@@ -37,7 +37,7 @@ export const SharePackageModal: React.FC<SharePackageModalProps> = ({
     };
 
     // Satu pusat tautan: setiap cakupan (semua wilayah / wilayah tertentu) punya dua
-    // tautan — formulir booking (form + paket tersaring) dan katalog paket (lihat harga).
+    // tautan: formulir booking (form + paket tersaring) dan katalog paket (lihat harga).
     const scopes: ShareScope[] = [
         {
             key: 'all',

@@ -73,7 +73,7 @@ function buildEditFormData(project: Project, profile: Profile): EditFormData {
     const statusConfig = profile.projectStatusConfig.find(s => s.name === project.status);
     const subStatuses = project.customSubStatuses ?? statusConfig?.subStatuses ?? [];
 
-    let printingDetailsBase = (project.printingDetails || []) as PrintingItem[];
+    const printingDetailsBase = (project.printingDetails || []) as PrintingItem[];
     const printingDetailsWithStatus = printingDetailsBase.map(item => ({
         ...item,
         paymentStatus: item.paymentStatus || ('Unpaid' as const),

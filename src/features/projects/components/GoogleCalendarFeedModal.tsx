@@ -6,6 +6,7 @@ import {
   getGoogleCalendarFeedStatus,
   revokeGoogleCalendarFeed,
 } from '../../../services/googleCalendarFeed';
+import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
 interface GoogleCalendarFeedModalProps {
   isOpen: boolean;
@@ -40,7 +41,7 @@ const GoogleCalendarFeedModal: React.FC<GoogleCalendarFeedModalProps> = ({ isOpe
   }, [isOpen]);
 
   const handleCreate = async () => {
-    if (isActive && !window.confirm('Tautan lama akan berhenti berfungsi. Anda perlu menggantinya di Google Calendar. Lanjutkan?')) return;
+    if (isActive && !(await confirmDialog('Tautan lama akan berhenti berfungsi. Anda perlu menggantinya di Google Calendar. Lanjutkan?'))) return;
     setIsBusy(true);
     setError('');
     setMessage('');
@@ -67,7 +68,7 @@ const GoogleCalendarFeedModal: React.FC<GoogleCalendarFeedModalProps> = ({ isOpe
   };
 
   const handleRevoke = async () => {
-    if (!window.confirm('Matikan feed ini? Kalender Google yang berlangganan akan berhenti diperbarui.')) return;
+    if (!(await confirmDialog('Matikan feed ini? Kalender Google yang berlangganan akan berhenti diperbarui.'))) return;
     setIsBusy(true);
     setError('');
     setMessage('');

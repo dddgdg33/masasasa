@@ -57,12 +57,12 @@ export const hexToHsl = (hex: string): string => {
         b = parseInt(hex.substring(5, 7), 16);
     }
     r /= 255; g /= 255; b /= 255;
-    let max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
     let h = 0, s, l = (max + min) / 2;
     if (max == min) {
         h = s = 0; // achromatic
     } else {
-        let d = max - min;
+        const d = max - min;
         s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
         switch (max) {
             case r: h = (g - b) / d + (g < b ? 6 : 0); break;
@@ -148,7 +148,6 @@ import {
     Images,
     BookOpen,
     Check,
-    Sparkles,
     QrCode,
     Instagram,
     Hash,
@@ -171,8 +170,8 @@ export const ChartPieIcon = PieChart;
 export const TargetIcon = Target;
 export const PlusIcon = Plus;
 export const LogOutIcon = LogOut;
-export const MoonIcon = Moon;
-export const SunIcon = Sun;
+const MoonIcon = Moon;
+const SunIcon = Sun;
 export const ChevronRightIcon = ChevronRight;
 export const CreditCardIcon = CreditCard;
 export const ClipboardListIcon = ClipboardList;
@@ -185,11 +184,11 @@ export const PencilIcon = Pencil;
 export const Trash2Icon = Trash2;
 export const PrinterIcon = Printer;
 export const XIcon = X;
-export const PhoneIcon = Phone;
-export const MailIcon = Mail;
+const PhoneIcon = Phone;
+const MailIcon = Mail;
 export const ChevronDownIcon = ChevronDown;
 export const ChevronUpIcon = ChevronUp;
-export const CopyIcon = Copy;
+const CopyIcon = Copy;
 export const RefreshCwIcon = RefreshCw;
 export const BellIcon = Bell;
 export const Share2Icon = Share2;
@@ -197,7 +196,7 @@ export const HistoryIcon = History;
 export const TrendingUpIcon = TrendingUp;
 export const AlertCircleIcon = AlertCircle;
 export const MessageSquareIcon = MessageSquare;
-export const MessageCircleIcon = MessageCircle;
+const MessageCircleIcon = MessageCircle;
 export const PhoneIncomingIcon = PhoneIncoming;
 export const MapPinIcon = MapPin;
 export const TrendingDownIcon = TrendingDown;
@@ -209,15 +208,15 @@ export const LayoutGridIcon = LayoutGrid;
 export const CheckSquareIcon = CheckSquare;
 export const ClockIcon = Clock;
 export const SendIcon = Send;
-export const MicrophoneIcon = Mic;
-export const MicrophoneOffIcon = MicOff;
+const MicrophoneIcon = Mic;
+const MicrophoneOffIcon = MicOff;
 export const CheckCircleIcon = CheckCircle;
 export const PiggyBankIcon = PiggyBank;
 export const UserCheckIcon = UserCheck;
 export const LockIcon = Lock;
-export const Users2Icon = Users;
+const Users2Icon = Users;
 export const BarChart2Icon = BarChart2;
-export const BanIcon = Ban;
+const BanIcon = Ban;
 export const CashIcon = Banknote;
 export const KeyIcon = Key;
 export const SmileIcon = Smile;
@@ -225,21 +224,20 @@ export const ThumbsUpIcon = ThumbsUp;
 export const MehIcon = Meh;
 export const FrownIcon = Frown;
 export const ChevronLeftIcon = ChevronLeft;
-export const GalleryHorizontalIcon = Images;
+const GalleryHorizontalIcon = Images;
 export const BookOpenIcon = BookOpen;
 export const CheckIcon = Check;
-export const SparkleIcon = Sparkles;
-export const QrCodeIcon = QrCode;
-export const InstagramIcon = Instagram;
-export const HashtagIcon = Hash;
+const QrCodeIcon = QrCode;
+const InstagramIcon = Instagram;
+const HashtagIcon = Hash;
 export const UploadIcon = Upload;
 export const TrashIcon = Trash2;
 export const LinkIcon = Link;
 export const ImageIcon = Image;
 export const UserCircleIcon = CircleUser;
-export const FileSpreadsheetIcon = FileSpreadsheet;
+const FileSpreadsheetIcon = FileSpreadsheet;
 
-export const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
+const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
         <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
@@ -275,7 +273,6 @@ export const NAV_ITEMS = [
     { view: ViewType.CLIENTS, label: 'Data Pengantin', icon: UsersIcon },
     { view: ViewType.FINANCE, label: 'Keuangan', icon: DollarSignIcon },
     { view: ViewType.PACKAGES, label: 'Layanan / Package', icon: PackageIcon },
-    { view: ViewType.PACKAGE_CATALOG, label: 'Katalog Paket', icon: BookOpenIcon },
     { view: ViewType.PROMO_CODES, label: 'Voucher', icon: LightbulbIcon },
     { view: ViewType.GALLERY, label: 'Upload Pricelist Publik', icon: ImageIcon },
     { view: ViewType.VENDOR_PROFILE, label: 'Profil Vendor', icon: UserCircleIcon },
@@ -290,14 +287,14 @@ export const NAV_ITEMS = [
  * Maps old generic project management terms to wedding-specific terms.
  * Each entry includes context information and target files for the change.
  */
-export interface TerminologyChange {
+interface TerminologyChange {
     oldTerm: string;
     newTerm: string;
     context: 'navigation' | 'page-title' | 'table-header' | 'label' | 'button';
     files: string[];
 }
 
-export const TERMINOLOGY_CHANGES: TerminologyChange[] = [
+const TERMINOLOGY_CHANGES: TerminologyChange[] = [
     {
         oldTerm: 'Klien Pengantin',
         newTerm: 'Data Pengantin',

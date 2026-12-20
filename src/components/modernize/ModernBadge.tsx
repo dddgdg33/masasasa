@@ -2,7 +2,7 @@ import React from 'react';
 
 export type BadgeVariant = 'primary' | 'secondary' | 'success' | 'warning' | 'error' | 'info';
 
-export interface ModernBadgeProps {
+interface ModernBadgeProps {
   variant?: BadgeVariant;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
@@ -53,7 +53,7 @@ const sizeStyles = {
  * Modernize Badge Component (Tailwind CSS implementation)
  * Solid / gradient pill with high-contrast white foreground text.
  */
-export const ModernBadge: React.FC<ModernBadgeProps> = ({
+const ModernBadge: React.FC<ModernBadgeProps> = ({
   variant = 'primary',
   children,
   size = 'md',

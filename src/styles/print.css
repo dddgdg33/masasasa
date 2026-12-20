@@ -19,26 +19,6 @@
   }
 
 @media print {
-  .print-slip-compact {
-    font-size: 10pt !important;
-  }
-
-  .print-slip-compact table {
-    font-size: 9pt !important;
-  }
-
-  .print-slip-compact .invoice-totals .font-bold {
-    font-size: 11pt !important;
-  }
-
-  .print-slip-compact .text-right,
-  .print-slip-compact .tabular-nums,
-  .print-slip-compact .amount {
-    font-size: 10pt !important;
-  }
-}
-
-@media print {
 
   /* Hide UI elements not intended for print */
   .non-printable {

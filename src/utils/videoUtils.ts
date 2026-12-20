@@ -25,7 +25,7 @@ export const getEmbedVideoUrl = (url?: string): string => {
 /**
  * Extracts a thumbnail URL if possible (e.g. YouTube maxresdefault or hqdefault)
  */
-export const getVideoThumbnail = (url?: string): string | null => {
+const getVideoThumbnail = (url?: string): string | null => {
   if (!url) return null;
   const trimmed = url.trim();
   const ytRegex = /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|shorts\/)|youtu\.be\/)([^"&?/\s]{11})/i;

@@ -3,6 +3,7 @@ import { canonicalizeStorageAssetUrls, compressImage } from './storage';
 import { Gallery, GalleryImage } from '../types';
 import { toGalleryPublicSlug, toPublicNameSlug } from '../utils/publicRouting';
 import { generateUUID } from '../utils/uuid';
+import { logger } from '../utils/logger';
 
 const LOCAL_STORAGE_GALLERIES_KEY = 'weddfin-galleries';
 export const MAX_PUBLIC_PDF_BYTES = 5 * 1024 * 1024;
@@ -40,7 +41,7 @@ export const createGallery = async (galleryData: Omit<Gallery, 'id' | 'public_id
     const userId = galleryData.user_id || '11111111-1111-1111-1111-111111111111';
 
     const payload = { ...galleryData, user_id: userId, public_id: publicId };
-    console.log('[Gallery] Creating gallery with payload:', payload);
+    logger.log('[Gallery] Creating gallery with payload:', payload);
 
     if (isSupabaseConfigured) {
         try {
@@ -95,7 +96,7 @@ export const listGalleries = async (): Promise<Gallery[]> => {
     return getStoredGalleries();
 };
 
-export const getGallery = async (id: string): Promise<Gallery | null> => {
+const getGallery = async (id: string): Promise<Gallery | null> => {
     if (isSupabaseConfigured !== false) {
         try {
             const { data, error } = await supabase
@@ -416,7 +417,7 @@ export const reorderGalleryImages = async (
     await updateGallery(galleryId, { images: reorderedImages });
 };
 
-export const getGalleriesByRegion = async (region: string): Promise<Gallery[]> => {
+const getGalleriesByRegion = async (region: string): Promise<Gallery[]> => {
     const { data, error } = await supabase
         .from('galleries')
         .select('*')

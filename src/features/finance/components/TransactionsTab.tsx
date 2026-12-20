@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { FinancialPocket, Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
 import { DownloadIcon, PencilIcon, Trash2Icon } from '../../../constants';
-import { SlidersHorizontal, ChevronDown, ChevronUp, Eye, X, FileSpreadsheet } from 'lucide-react';
-import { MobileCollapsibleSection } from '../../../components/ui/MobileProgressiveDisclosure';
+import { SlidersHorizontal, ChevronDown, ChevronUp, Eye, FileSpreadsheet } from 'lucide-react';
+import { MobileCollapsibleSection } from '../../../shared/ui/MobileProgressiveDisclosure';
 import TablePagination from '../../../shared/ui/TablePagination';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { listTransactionsPaginated } from '../../../services/transactions';
+import { TransactionDetailModal } from './TransactionDetailModal';
 
 interface CategoryTotals {
     income: { [key: string]: number };
@@ -375,7 +376,7 @@ const TransactionsTab: React.FC<TransactionsTabProps> = ({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => { if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) onDeleteTransaction(t.id); }}
+                                                    onClick={() => onDeleteTransaction(t.id)}
                                                     className="w-7 h-7 min-w-7 min-h-7 rounded-lg border border-[#EAEFF4] bg-white text-red-600 flex items-center justify-center"
                                                     title="Hapus Transaksi"
                                                     aria-label="Hapus Transaksi"
@@ -452,7 +453,7 @@ const TransactionsTab: React.FC<TransactionsTabProps> = ({
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={(e) => { e.stopPropagation(); if (window.confirm('Apakah Anda yakin ingin menghapus transaksi ini?')) onDeleteTransaction(t.id); }}
+                                                    onClick={(e) => { e.stopPropagation(); onDeleteTransaction(t.id); }}
                                                     className="w-8 h-8 rounded-xl bg-red-600/10 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center transition-all"
                                                     title="Hapus Transaksi"
                                                 >
@@ -482,91 +483,11 @@ const TransactionsTab: React.FC<TransactionsTabProps> = ({
             </div>
 
             {selectedTransaction && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-                    onClick={() => setSelectedTransaction(null)}
-                >
-                    <section
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="transaction-detail-title"
-                        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-brand-border bg-brand-surface p-5 shadow-xl sm:p-6"
-                        onClick={event => event.stopPropagation()}
-                    >
-                        <div className="flex items-center justify-between gap-3 border-b border-brand-border pb-3">
-                            <div className="min-w-0">
-                                <h3 id="transaction-detail-title" className="text-sm font-bold text-brand-text-primary">Detail Transaksi</h3>
-                                <p className="mt-0.5 truncate font-mono text-[10px] text-brand-text-secondary">{selectedTransaction.id}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTransaction(null)}
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-brand-text-secondary transition-colors hover:bg-brand-bg"
-                                aria-label="Tutup detail transaksi"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-3 text-xs">
-                            <div className="flex justify-between gap-4 border-b border-brand-border/50 py-1.5">
-                                <span className="text-brand-text-secondary">Tipe</span>
-                                <span className={`font-bold ${selectedTransaction.type === TransactionType.INCOME ? 'text-emerald-600' : 'text-rose-500'}`}>
-                                    {selectedTransaction.type === TransactionType.INCOME ? 'Pemasukan (+)' : 'Pengeluaran (-)'}
-                                </span>
-                            </div>
-                            <div className="flex justify-between gap-4 border-b border-brand-border/50 py-1.5">
-                                <span className="text-brand-text-secondary">Jumlah</span>
-                                <span className={`text-sm font-black ${selectedTransaction.type === TransactionType.INCOME ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
-                                    {formatCurrency(selectedTransaction.amount)}
-                                </span>
-                            </div>
-                            <div className="flex justify-between gap-4 border-b border-brand-border/50 py-1.5">
-                                <span className="text-brand-text-secondary">Tanggal</span>
-                                <span className="text-right font-semibold text-brand-text-primary">
-                                    {new Date(selectedTransaction.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-                                </span>
-                            </div>
-                            <div className="flex justify-between gap-4 border-b border-brand-border/50 py-1.5">
-                                <span className="text-brand-text-secondary">Kategori</span>
-                                <span className="text-right font-semibold text-brand-text-primary">{selectedTransaction.category || '-'}</span>
-                            </div>
-                            {selectedTransaction.method && (
-                                <div className="flex justify-between gap-4 border-b border-brand-border/50 py-1.5">
-                                    <span className="text-brand-text-secondary">Metode Pembayaran</span>
-                                    <span className="text-right font-semibold text-brand-text-primary">{selectedTransaction.method}</span>
-                                </div>
-                            )}
-                            <div className="pt-1">
-                                <span className="mb-1 block text-brand-text-secondary">Deskripsi</span>
-                                <p className="rounded-xl bg-brand-bg p-3 text-xs font-medium leading-relaxed text-brand-text-primary">
-                                    {selectedTransaction.description || 'Tidak ada deskripsi'}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex justify-end gap-2 pt-1">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const transaction = selectedTransaction;
-                                    setSelectedTransaction(null);
-                                    onOpenModal('transaction', 'edit', transaction);
-                                }}
-                                className="min-h-11 rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-orange-700"
-                            >
-                                Edit Transaksi
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedTransaction(null)}
-                                className="min-h-11 rounded-xl bg-brand-bg px-4 py-2 text-xs font-bold text-brand-text-primary transition-colors hover:bg-brand-border"
-                            >
-                                Tutup
-                            </button>
-                        </div>
-                    </section>
-                </div>
+                <TransactionDetailModal
+                    transaction={selectedTransaction}
+                    onClose={() => setSelectedTransaction(null)}
+                    onEdit={(transaction) => onOpenModal('transaction', 'edit', transaction)}
+                />
             )}
         </div>
     );

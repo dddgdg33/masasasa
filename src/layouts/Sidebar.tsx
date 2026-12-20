@@ -15,7 +15,6 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
-  BookOpenIcon,
 } from '../constants';
 
 interface SidebarProps {
@@ -106,12 +105,6 @@ const NAV_MENUS: NavMenuItem[] = [
     icon: PackageIcon,
     view: ViewType.PACKAGES,
     section: 'Produk & Katalog',
-  },
-  {
-    id: 'package_catalog',
-    label: 'Katalog Paket',
-    icon: BookOpenIcon,
-    view: ViewType.PACKAGE_CATALOG,
   },
   {
     id: 'promo_codes',

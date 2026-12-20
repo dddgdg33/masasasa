@@ -50,8 +50,11 @@ const BioLinksPage: React.FC = () => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
-  const handleImageUpload = async (kind: 'avatar' | 'cover', file?: File) => {
-    if (!file) return;
+  const handleImageUpload = async (kind: 'avatar' | 'cover', event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || uploading) return;
     if (!file.type.startsWith('image/')) {
       setMessage('File harus berupa gambar.');
       return;
@@ -85,6 +88,10 @@ const BioLinksPage: React.FC = () => {
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     setMessage('');
+    if (uploading) {
+      setMessage('Tunggu sampai unggahan gambar selesai sebelum menyimpan.');
+      return;
+    }
     const slug = form.slug.trim().toLowerCase();
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
       setMessage('Nama link hanya boleh berisi huruf kecil, angka, dan tanda hubung.');
@@ -145,8 +152,8 @@ const BioLinksPage: React.FC = () => {
           <h1 className="mt-1 text-2xl font-bold text-slate-900">{'Kelola Link Publik'}</h1>
           <p className="mt-1 text-sm text-slate-500">{'Atur profil, WhatsApp, foto, dan semua tautan yang dibagikan.'}</p>
         </div>
-        <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8f7b65] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#77644f] disabled:cursor-not-allowed disabled:opacity-60">
-          <Save size={17} />{saving ? 'Menyimpan...' : 'Simpan perubahan'}
+        <button type="submit" disabled={saving || uploading !== null} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8f7b65] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#77644f] disabled:cursor-not-allowed disabled:opacity-60">
+          <Save size={17} />{uploading ? 'Mengunggah gambar...' : saving ? 'Menyimpan...' : 'Simpan perubahan'}
         </button>
       </header>
 
@@ -170,7 +177,7 @@ const BioLinksPage: React.FC = () => {
             <span className="mb-2 block text-sm font-medium text-slate-700">Foto sampul</span>
             <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50">
               {form.cover_url ? <img src={form.cover_url} alt="Sampul halaman" className="h-full w-full object-cover"  loading="lazy" decoding="async" /> : <div className="text-center text-slate-400"><ImagePlus className="mx-auto mb-2" /><span className="text-sm">Pilih foto sampul</span></div>}
-              <input type="file" accept="image/*" aria-label="Unggah foto sampul" className="absolute inset-0 cursor-pointer opacity-0" onChange={(event) => handleImageUpload('cover', event.target.files?.[0])} />
+              <input type="file" accept="image/*" aria-label="Unggah foto sampul" className="absolute inset-0 cursor-pointer opacity-0" disabled={uploading !== null} onChange={(event) => handleImageUpload('cover', event)} />
               {uploading === 'cover' && <span className="absolute bottom-2 rounded-lg bg-white/90 px-3 py-1 text-xs font-medium">Mengunggah...</span>}
             </div>
           </label>
@@ -178,7 +185,7 @@ const BioLinksPage: React.FC = () => {
             <span className="mb-2 block text-sm font-medium text-slate-700">Foto profil / logo</span>
             <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50">
               {form.avatar_url ? <img src={form.avatar_url} alt="Foto profil" className="h-32 w-32 rounded-full object-cover"  loading="lazy" decoding="async" /> : <div className="text-center text-slate-400"><ImagePlus className="mx-auto mb-2" /><span className="text-sm">Pilih foto profil</span></div>}
-              <input type="file" accept="image/*" aria-label="Unggah foto profil" className="absolute inset-0 cursor-pointer opacity-0" onChange={(event) => handleImageUpload('avatar', event.target.files?.[0])} />
+              <input type="file" accept="image/*" aria-label="Unggah foto profil" className="absolute inset-0 cursor-pointer opacity-0" disabled={uploading !== null} onChange={(event) => handleImageUpload('avatar', event)} />
               {uploading === 'avatar' && <span className="absolute bottom-2 rounded-lg bg-white/90 px-3 py-1 text-xs font-medium">Mengunggah...</span>}
             </div>
           </label>
@@ -214,7 +221,7 @@ const BioLinksPage: React.FC = () => {
 
       {(message || page) && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${message.startsWith('Gagal') || message.startsWith('Tidak dapat') || message.startsWith('Setiap') || message.startsWith('Nama link') ? 'bg-red-50 text-red-700' : 'bg-[#f2eee8] text-[#77644f]'}`}>{message || 'Perubahan terakhir tersimpan.'}</p>}
       <div className="flex justify-end pb-6">
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-[#8f7b65] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#77644f] disabled:opacity-60"><Save size={17} />{saving ? 'Menyimpan...' : 'Simpan perubahan'}</button>
+        <button type="submit" disabled={saving || uploading !== null} className="inline-flex items-center gap-2 rounded-xl bg-[#8f7b65] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#77644f] disabled:opacity-60"><Save size={17} />{uploading ? 'Mengunggah gambar...' : saving ? 'Menyimpan...' : 'Simpan perubahan'}</button>
       </div>
     </form>
   );
