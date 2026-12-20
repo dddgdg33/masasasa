@@ -152,7 +152,7 @@ export function usePackagesManager({
         }
     }, [initialAction, setInitialAction]);
 
-    const handleOpenCreatePackage = () => {
+    const handleOpenCreatePackage = (region?: string) => {
         clearPendingCovers();
         setPackageFormError('');
         setPackageEditMode('new');
@@ -160,7 +160,7 @@ export function usePackagesManager({
         setPackageFormData({
             ...emptyPackageForm,
             category: catalog.availableCategories[0] || '',
-            region: catalog.regionFilter || '',
+            region: region ?? catalog.regionFilter ?? '',
         });
     };
 

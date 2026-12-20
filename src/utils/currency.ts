@@ -4,12 +4,21 @@ const idrCurrencyFormatter = new Intl.NumberFormat('id-ID', {
     minimumFractionDigits: 0,
 });
 
+const idrCompactCurrencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    notation: 'compact',
+    minimumFractionDigits: 0,
+});
+
 const idIntegerFormatter = new Intl.NumberFormat('id-ID', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
 });
 
 export const formatCurrency = (amount: number) => idrCurrencyFormatter.format(amount);
+
+export const formatCompactCurrency = (amount: number) => idrCompactCurrencyFormatter.format(amount);
 
 // Currency formatter for CSV: avoids non-breaking space that Excel may render as 'Â'
 export const formatCurrencyCSV = (amount: number) => {
