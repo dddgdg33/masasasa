@@ -23,7 +23,7 @@ import {
     deleteAddOn,
 } from '../../../services/addOns';
 import { upsertProfile } from '../../../services/profile';
-import { deleteGalleryImage, uploadGalleryImage } from '../../../services/storage';
+import { deleteGalleryImage, uploadGalleryImage, VENDOR_ASSETS_BUCKET } from '../../../services/storage';
 import { titleCasePackageLabel, usePackagesCatalog } from './usePackagesCatalog';
 import { buildPublicShareUrl, getPackageShareIdentifier } from '../../../utils/publicRouting';
 import { appAlert, confirmDialog } from '../../../shared/ui/ConfirmDialog';
@@ -328,7 +328,7 @@ export function usePackagesManager({
         let uploadedCoverUrls: string[] = [];
         try {
             if (pendingCoverFiles.length > 0) {
-                uploadedCoverUrls = await Promise.all(pendingCoverFiles.map(file => uploadGalleryImage(file)));
+                uploadedCoverUrls = await Promise.all(pendingCoverFiles.map(file => uploadGalleryImage(file, true, VENDOR_ASSETS_BUCKET)));
             }
             const packageToSave = {
                 ...packageData,

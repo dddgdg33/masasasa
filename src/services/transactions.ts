@@ -1,7 +1,7 @@
-import supabase from '../lib/supabaseClient';
+import supabase, { isAnonSession } from '../lib/supabaseClient';
 import { Transaction, TransactionType } from '../types';
 import { validateCardBalance } from './balanceValidator';
-import { canonicalizeStorageAssetUrls, uploadImageDataUrl } from './storage';
+import { canonicalizeStorageAssetUrls, uploadImageDataUrl, VENDOR_ASSETS_BUCKET } from './storage';
 import { logger } from '../utils/logger';
 import {
   escapePostgrestOrTerm,
@@ -21,6 +21,7 @@ interface TransactionRow {
   amount: number;
   type: TransactionType;
   project_id: string | null;
+  booking_id: string | null;
   category: string;
   method: string;
   pocket_id: string | null;
@@ -56,6 +57,7 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
       amount: row.amount,
       type: row.type,
       project_id: row.projectId ?? null,
+      booking_id: row.bookingId ?? null,
       category: row.category,
       method: row.method,
       pocket_id: row.pocketId ?? null,
@@ -126,6 +128,7 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
     amount: row.amount,
     type: row.type,
     project_id: row.projectId ?? null,
+    booking_id: row.bookingId ?? null,
     category: row.category,
     method: row.method,
     pocket_id: row.pocketId ?? null,
@@ -141,7 +144,7 @@ export async function createTransaction(row: Omit<Transaction, 'id' | 'vendorSig
   return normalizeTransaction(data);
 }
 
-async function createTransactions(items: Omit<Transaction, 'id' | 'vendorSignature'>[]): Promise<Transaction[]> {
+export async function createTransactions(items: Omit<Transaction, 'id' | 'vendorSignature'>[]): Promise<Transaction[]> {
   const rows = items.map(item => denormalizeTransaction(item as Partial<Transaction>));
   const { data, error } = await supabase
     .from(TRANSACTIONS)
@@ -265,6 +268,11 @@ export async function listTransactionsPaginated(
 }
 
 export async function getTransaction(id: string): Promise<Transaction | null> {
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_get_transaction', { p_id: id });
+    if (error) throw error;
+    return data ? normalizeTransaction(data) : null;
+  }
   const { data, error } = await supabase
     .from(TRANSACTIONS)
     .select('*')
@@ -298,6 +306,7 @@ export function normalizeTransaction(row: any): Transaction {
     amount: Number(row.amount),
     type: row.type,
     projectId: row.project_id ?? undefined,
+    bookingId: row.booking_id ?? undefined,
     category: row.category,
     method: row.method as Transaction['method'],
     pocketId: row.pocket_id ?? undefined,
@@ -309,8 +318,9 @@ export function normalizeTransaction(row: any): Transaction {
   };
 }
 
-type TransactionPatch = Partial<Omit<Transaction, 'projectId' | 'pocketId' | 'cardId' | 'vendorSignature'>> & {
+type TransactionPatch = Partial<Omit<Transaction, 'projectId' | 'bookingId' | 'pocketId' | 'cardId' | 'vendorSignature'>> & {
   projectId?: string | null;
+  bookingId?: string | null;
   pocketId?: string | null;
   cardId?: string | null;
   vendorSignature?: string | null;
@@ -323,6 +333,7 @@ function denormalizeTransaction(patch: TransactionPatch): Partial<TransactionRow
     ...(patch.amount !== undefined ? { amount: patch.amount } : {}),
     ...(patch.type !== undefined ? { type: patch.type } : {}),
     ...(patch.projectId !== undefined ? { project_id: patch.projectId ?? null } : {}),
+    ...(patch.bookingId !== undefined ? { booking_id: patch.bookingId ?? null } : {}),
     ...(patch.category !== undefined ? { category: patch.category } : {}),
     ...(patch.method !== undefined ? { method: patch.method } : {}),
     ...(patch.pocketId !== undefined ? { pocket_id: patch.pocketId ?? null } : {}),
@@ -336,7 +347,7 @@ export async function updateTransaction(id: string, patch: TransactionPatch): Pr
   if (patch.vendorSignature?.startsWith('data:image/')) {
     patch = {
       ...patch,
-      vendorSignature: await uploadImageDataUrl(patch.vendorSignature, 'transaction-signatures'),
+      vendorSignature: await uploadImageDataUrl(patch.vendorSignature, 'transaction-signatures', VENDOR_ASSETS_BUCKET),
     };
   }
 

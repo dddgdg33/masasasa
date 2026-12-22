@@ -115,6 +115,9 @@ export const Projects: React.FC<ProjectsProps> = ({
         paymentInvoiceProjects: paymentInvoiceProjects ?? projects,
         cards,
         pockets,
+        setTransactions,
+        setCards,
+        setPockets,
         onOpenSharePreview: (data: { title: string; message: string; phone?: string }) =>
             manager.setSharePreview({ title: data.title, message: data.message, phone: data.phone }),
         onNavigateToClient: (clientId: string) => {

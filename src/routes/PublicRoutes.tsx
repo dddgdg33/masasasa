@@ -16,7 +16,9 @@ import {
   User,
   ViewType,
 } from "../types";
+import type { Booking } from "../types/bookings";
 import { markSubStatusConfirmed } from "../services/projectSubStatusConfirmations";
+import { useFreelancerPortalDataQuery } from "../hooks/queries";
 import { LAST_ROUTE_STORAGE_KEY, ROUTE_PATH_MAP, ROUTE_TO_VIEW_MAP } from "./routesConfig";
 
 // Lightweight/core components
@@ -37,6 +39,7 @@ const PublicRouter = lazy(() => import("../features/public/components/PublicRout
 const PublicInvoice = lazy(() => import("../features/public/components/PublicInvoice"));
 const PublicReceipt = lazy(() => import("../features/public/components/PublicReceipt"));
 const ClientPortal = lazy(() => import("../features/clients/components/ClientPortal"));
+const FreelancerPortal = lazy(() => import("../features/team/components/FreelancerPortal"));
 
 const PublicPageFallback: React.FC<{ message?: string; compact?: boolean }> = ({
   message,
@@ -73,6 +76,7 @@ const RESERVED_ROOT_SLUGS = new Set<string>([
   "public",
   "share",
   "portal",
+  "freelancer-portal",
   "gallery",
   "invoice",
   "receipt",
@@ -125,7 +129,8 @@ export function isPublicRoutePath(route: string): boolean {
     r.startsWith("/invoice/") ||
     r.startsWith("/portal/receipt/") ||
     r.startsWith("/receipt/") ||
-    r.startsWith("/portal/")
+    r.startsWith("/portal/") ||
+    r.startsWith("/freelancer-portal/")
   );
 }
 
@@ -150,6 +155,7 @@ interface PublicRoutesProps {
   addOns: AddOn[];
   clientFeedback: ClientFeedback[];
   notifications: Notification[];
+  bookings: Booking[];
   // Setters untuk halaman publik
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
@@ -159,6 +165,7 @@ interface PublicRoutesProps {
   setPockets: React.Dispatch<React.SetStateAction<any[]>>;
   setPromoCodes: React.Dispatch<React.SetStateAction<PromoCode[]>>;
   setClientFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
+  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
 }
 
 const PublicRoutes: React.FC<PublicRoutesProps> = ({
@@ -180,6 +187,7 @@ const PublicRoutes: React.FC<PublicRoutesProps> = ({
   addOns,
   clientFeedback,
   notifications,
+  bookings,
   setClients,
   setProjects,
   setTransactions,
@@ -188,9 +196,17 @@ const PublicRoutes: React.FC<PublicRoutesProps> = ({
   setPockets,
   setPromoCodes,
   setClientFeedback,
+  setBookings,
 }) => {
   // Normalisasi: hapus '#' dari depan route jika ada
   const r = route.startsWith("#") ? route.slice(1) : route;
+  const isFreelancerPortalRoute = r.startsWith("/freelancer-portal/");
+  const freelancerAccessId = isFreelancerPortalRoute
+    ? decodeURIComponent((r.split("/freelancer-portal/")[1] || "").split(/[?#]/)[0] || "").trim()
+    : "";
+  const freelancerPortalQuery = useFreelancerPortalDataQuery(freelancerAccessId, {
+    enabled: isFreelancerPortalRoute,
+  });
 
   if (r === "/" || r === "") {
     if (isAuthenticated) {
@@ -272,6 +288,7 @@ const PublicRoutes: React.FC<PublicRoutesProps> = ({
         showNotification={showNotification}
         setClients={setClients}
         setProjects={setProjects}
+        setBookings={setBookings}
         setTransactions={setTransactions}
         setCards={setCards}
         setLeads={setLeads}
@@ -306,6 +323,7 @@ const PublicRoutes: React.FC<PublicRoutesProps> = ({
         showNotification={showNotification}
         setClients={setClients}
         setProjects={setProjects}
+        setBookings={setBookings}
         setTransactions={setTransactions}
         setCards={setCards}
         setPockets={setPockets}
@@ -402,6 +420,48 @@ const PublicRoutes: React.FC<PublicRoutesProps> = ({
     return (
       <Suspense fallback={<PublicPageFallback message="Memuat Kuitansi..." />}>
         <PublicReceipt transactionId={transactionId} />
+      </Suspense>
+    );
+  }
+
+  if (isFreelancerPortalRoute) {
+    if (freelancerPortalQuery.isLoading) {
+      return <PublicPageFallback message="Memuat Portal Tim..." />;
+    }
+    if (freelancerPortalQuery.isError) {
+      return (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+          Tidak dapat memuat portal tim. Periksa tautan atau muat ulang halaman.
+        </div>
+      );
+    }
+    const portalData = freelancerPortalQuery.data;
+    if (!portalData || !portalData.member) {
+      return (
+        <div className="flex items-center justify-center min-h-[360px] p-4">
+          <div className="w-full max-w-lg p-8 text-center bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-slate-200">
+            <h1 className="text-2xl font-bold text-slate-800">Portal Tidak Ditemukan</h1>
+            <p className="mt-3 text-slate-600 leading-relaxed">
+              Tautan portal tim yang Anda gunakan tidak valid atau telah dihapus.
+            </p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <Suspense fallback={<PublicPageFallback compact />}>
+        <FreelancerPortal
+          key={freelancerAccessId}
+          accessId={freelancerAccessId}
+          teamMembers={[portalData.member]}
+          clients={portalData.clients}
+          projects={portalData.projects}
+          teamProjectPayments={portalData.teamProjectPayments}
+          teamPaymentRecords={portalData.teamPaymentRecords}
+          showNotification={showNotification}
+          userProfile={profile}
+          addNotification={addNotification}
+        />
       </Suspense>
     );
   }

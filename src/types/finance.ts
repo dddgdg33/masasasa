@@ -29,6 +29,7 @@ export interface Transaction {
   amount: number;
   type: TransactionType;
   projectId?: string;
+  bookingId?: string;
   category: string;
   method: 'Transfer Bank' | 'Tunai' | 'E-Wallet' | 'Sistem' | 'Kartu';
   pocketId?: string;

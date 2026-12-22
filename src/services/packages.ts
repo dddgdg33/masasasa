@@ -1,6 +1,6 @@
 import supabase from '../lib/supabaseClient';
 import { Package, PhysicalItem, DurationOption, Project } from '../types';
-import { canonicalizeStorageAssetUrl, uploadImageDataUrl } from './storage';
+import { canonicalizeStorageAssetUrl, uploadImageDataUrl, VENDOR_ASSETS_BUCKET } from './storage';
 
 const TABLE = 'packages';
 
@@ -72,8 +72,10 @@ function denormalize(obj: Partial<Package>): any {
   };
 }
 
+const PACKAGE_LIST_COLUMNS = 'id,name,price,category,region,physical_items,digital_items,processing_time,default_printing_cost,default_transport_cost,photographers,videographers,cover_image,cover_images,duration_options';
+
 export async function listPackages(): Promise<Package[]> {
-  const { data, error } = await supabase.from(TABLE).select('*').order('name');
+  const { data, error } = await supabase.from(TABLE).select(PACKAGE_LIST_COLUMNS).order('name');
   if (error) throw error;
   return (data || []).map(normalize);
 }
@@ -122,7 +124,7 @@ export async function createPackage(payload: Omit<Package, 'id' | 'createdAt'>):
   if (payload.coverImages && payload.coverImages.length > 0 && payload.coverImages.some(img => img.startsWith('data:image/'))) {
     const uploadPromises = payload.coverImages
       .filter(img => img.startsWith('data:image/'))
-      .map(img => uploadImageDataUrl(img, 'package-covers'));
+      .map(img => uploadImageDataUrl(img, 'package-covers', VENDOR_ASSETS_BUCKET));
     const uploadedUrls = await Promise.all(uploadPromises);
     // Replace data URLs with uploaded URLs
     const finalCoverImages = payload.coverImages!.map(img =>
@@ -164,7 +166,7 @@ export async function updatePackage(id: string, patch: Partial<Package>): Promis
   if (patch.coverImages && patch.coverImages.length > 0 && patch.coverImages.some(img => img.startsWith('data:image/'))) {
     const uploadPromises = patch.coverImages
       .filter(img => img.startsWith('data:image/'))
-      .map(img => uploadImageDataUrl(img, 'package-covers'));
+      .map(img => uploadImageDataUrl(img, 'package-covers', VENDOR_ASSETS_BUCKET));
     const uploadedUrls = await Promise.all(uploadPromises);
     // Replace data URLs with uploaded URLs
     const finalCoverImages = patch.coverImages!.map(img =>

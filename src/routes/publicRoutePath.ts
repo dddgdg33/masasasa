@@ -10,7 +10,7 @@
 import { ROUTE_PATH_MAP, ROUTE_TO_VIEW_MAP } from './routesConfig';
 import { ViewType } from '../types';
 
-const PUBLIC_FORM_DATA_PREFIXES = ["/public-packages", "/public-booking"];
+const PUBLIC_FORM_DATA_PREFIXES = ["/public-packages", "/public-booking", "/portal/"];
 
 // Halaman ini mengambil data yang dibutuhkan secara langsung atau hanya
 // menampilkan konten statis. Hindari memuat seluruh dataset vendor di latar.
@@ -24,6 +24,7 @@ const STANDALONE_PUBLIC_PREFIXES = [
   "/feedback",
   "/suggestion-form",
   "/gallery/",
+  "/freelancer-portal/",
   "/portal/invoice/",
   "/invoice/",
   "/portal/receipt/",
@@ -36,7 +37,7 @@ const RESERVED_ROOT_SLUGS = new Set([
     .filter((value): value is string => Boolean(value))
     .map(value => value.toLowerCase().replace(/\s+/g, '-')),
   ...Object.values(ViewType).map(value => value.toLowerCase().replace(/\s+/g, '-')),
-  'link', 'public', 'share', 'portal', 'gallery', 'invoice', 'receipt',
+  'link', 'public', 'share', 'portal', 'freelancer-portal', 'gallery', 'invoice', 'receipt',
   'feedback', 'suggestion-form', 'test-signature', 'public-booking', 'public-packages',
   'public-lead-form',
 ]);
@@ -57,6 +58,13 @@ function isRootBioLinkSlugRoute(route: string): boolean {
 
 function isPublicFormDataRoute(route: string): boolean {
   const r = route.startsWith("#") ? route.slice(1) : route;
+  // Invoice/receipt publik mengambil datanya sendiri; tidak perlu katalog.
+  if (
+    r.startsWith("/portal/invoice/") || r.startsWith("/invoice/") ||
+    r.startsWith("/portal/receipt/") || r.startsWith("/receipt/")
+  ) {
+    return false;
+  }
   return PUBLIC_FORM_DATA_PREFIXES.some(prefix => r.startsWith(prefix));
 }
 

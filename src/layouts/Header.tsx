@@ -279,7 +279,7 @@ const Header: React.FC<HeaderProps> = ({
                     <div className="relative" ref={profileRef}>
                         <button 
                             onClick={() => setIsProfileOpen(prev => !prev)}
-                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full bg-brand-accent-dark border border-transparent flex items-center justify-center overflow-hidden shadow-xs hover:ring-2 hover:ring-brand-accent/30 transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
+                            className="w-9 h-9 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] rounded-full bg-brand-accent-dark border border-transparent flex items-center justify-center overflow-hidden shadow-xs sm:hover:ring-2 sm:hover:ring-brand-accent/30 transition-shadow duration-[var(--dur-fast)] ease-[var(--ease-out)] cursor-pointer"
                             aria-haspopup="true"
                             aria-expanded={isProfileOpen}
                         >

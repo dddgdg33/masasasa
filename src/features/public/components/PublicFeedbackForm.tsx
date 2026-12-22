@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { ClientFeedback, SatisfactionLevel } from '../../../types';
 import { StarIcon } from '../../../constants';
-import { createClientFeedback, updateClientFeedback } from '../../../services/clientFeedback';
-import { supabase } from '../../../lib/supabaseClient';
+import { createClientFeedback, getLatestClientFeedbackByName, updateClientFeedback } from '../../../services/clientFeedback';
 import Button from '../../../shared/ui/Button';
 import FormField from '../../../shared/ui/FormField';
 import { appAlert } from '../../../shared/ui/ConfirmDialog';
@@ -53,13 +52,7 @@ const PublicFeedbackForm: React.FC<PublicFeedbackFormProps> = ({ setClientFeedba
         };
 
         try {
-            const { data: existing } = await supabase
-                .from('client_feedback')
-                .select('id')
-                .eq('client_name', formState.clientName.trim())
-                .order('date', { ascending: false })
-                .limit(1)
-                .maybeSingle();
+            const existing = await getLatestClientFeedbackByName(formState.clientName.trim());
 
             if (existing?.id) {
                 const updated = await updateClientFeedback(existing.id, payload);

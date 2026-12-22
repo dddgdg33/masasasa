@@ -1,5 +1,6 @@
 import React from 'react';
 import { Client, Lead, NavigationAction, Package, Profile, Project, ViewType } from '../../types';
+import type { Booking } from '../../types/bookings';
 import { ModernStatCard } from '../../components/modernize/ModernStatCard';
 import { formatCurrency } from '../../utils/formatters';
 import Modal from '../../shared/ui/Modal';
@@ -13,6 +14,7 @@ import {
     TrendingUpIcon,
     UsersIcon,
     WhatsappIcon,
+    XIcon,
 } from '../../constants';
 import BookingAnalyticsTab from './components/BookingAnalyticsTab';
 import BookingChart from './components/BookingChart';
@@ -28,6 +30,8 @@ interface BookingProps {
     clients: Client[];
     projects: Project[];
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+    bookings: Booking[];
+    setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
     packages: Package[];
     userProfile: Profile;
     setProfile: React.Dispatch<React.SetStateAction<Profile>>;
@@ -43,6 +47,8 @@ const Booking: React.FC<BookingProps> = ({
     clients,
     projects,
     setProjects,
+    bookings,
+    setBookings,
     userProfile,
     handleNavigation,
     showNotification,
@@ -72,14 +78,17 @@ const Booking: React.FC<BookingProps> = ({
         allBookings,
         newBookings,
         confirmedBookings,
+        rejectedBookings,
         filteredNewBookings,
         filteredConfirmedBookings,
+        filteredRejectedBookings,
         packageDonutData,
         mostPopularPackage,
         statModalData,
         handleDeleteBooking,
         handleEditBooking,
         handleStatusChange,
+        handleRejectBooking,
     } = useBookingManager({
         leads,
         setLeads,
@@ -88,6 +97,8 @@ const Booking: React.FC<BookingProps> = ({
         clients,
         projects,
         setProjects,
+        bookings,
+        setBookings,
         handleNavigation,
         showNotification,
     });
@@ -132,6 +143,16 @@ const Booking: React.FC<BookingProps> = ({
                             <span>Riwayat Booking</span>
                             <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-bg text-brand-text-secondary">
                                 {confirmedBookings.length}
+                            </span>
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('rejected')}
+                            className={`shrink-0 inline-flex items-center gap-2 py-3 px-4 rounded-lg font-semibold text-sm transition-all duration-300 border-b-2 ${activeTab === 'rejected' ? 'border-red-600 text-red-800 bg-red-100' : 'border-transparent text-red-700 bg-red-50 hover:bg-red-100'}`}
+                        >
+                            <XIcon className="w-4 h-4 flex-shrink-0" />
+                            <span>Tidak Disetujui</span>
+                            <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-200/60 text-red-800">
+                                {rejectedBookings.length}
                             </span>
                         </button>
                         <button
@@ -187,6 +208,7 @@ const Booking: React.FC<BookingProps> = ({
                     onEditBooking={handleEditBooking}
                     onDeleteBooking={handleDeleteBooking}
                     onConfirmBooking={handleStatusChange}
+                    onRejectBooking={handleRejectBooking}
                     onOpenWhatsapp={setWhatsappTemplateModal}
                     handleNavigation={handleNavigation}
                 />
@@ -211,6 +233,32 @@ const Booking: React.FC<BookingProps> = ({
                     onEditBooking={handleEditBooking}
                     onDeleteBooking={handleDeleteBooking}
                     onConfirmBooking={handleStatusChange}
+                    onRejectBooking={handleRejectBooking}
+                    onOpenWhatsapp={setWhatsappTemplateModal}
+                    handleNavigation={handleNavigation}
+                />
+            )}
+
+            {activeTab === 'rejected' && (
+                <BookingListPanel
+                    mode="rejected"
+                    bookings={filteredRejectedBookings}
+                    totalCount={rejectedBookings.length}
+                    clients={clients}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    dateFrom={dateFrom}
+                    setDateFrom={setDateFrom}
+                    dateTo={dateTo}
+                    setDateTo={setDateTo}
+                    mobileDateOpen={mobileDateOpen}
+                    setMobileDateOpen={setMobileDateOpen}
+                    activeBookingFilterCount={activeBookingFilterCount}
+                    onViewProof={setViewingProofUrl}
+                    onEditBooking={handleEditBooking}
+                    onDeleteBooking={handleDeleteBooking}
+                    onConfirmBooking={handleStatusChange}
+                    onRejectBooking={handleRejectBooking}
                     onOpenWhatsapp={setWhatsappTemplateModal}
                     handleNavigation={handleNavigation}
                 />
@@ -226,9 +274,10 @@ const Booking: React.FC<BookingProps> = ({
                     <ul className="list-disc list-inside space-y-2">
                         <li><strong>Statistik:</strong> Kartu di atas memberikan ringkasan cepat. Klik kartu untuk melihat detailnya.</li>
                         <li><strong>Grafik:</strong> Visualisasikan tren booking per bulan dan popularitas Package.</li>
-                        <li><strong>Booking Baru:</strong> Tabel teratas berisi semua booking yang menunggu tindakan Anda. Verifikasi bukti bayar dan konfirmasi booking untuk memindahkannya ke riwayat.</li>
-                        <li><strong>Riwayat Booking:</strong> Tabel bawah berisi semua booking yang sudah Anda konfirmasi. Dari sini, Anda bisa memulai komunikasi dengan pengantin atau melihat detail Acara Pernikahan lebih lanjut.</li>
-                        <li><strong>Aksi Cepat:</strong> Gunakan tombol "Konfirmasi", "Chat & WA", dan "Lihat Detail" untuk alur kerja yang lebih cepat.</li>
+                        <li><strong>Booking Baru:</strong> Daftar booking yang menunggu tindakan Anda. Verifikasi bukti bayar, lalu pilih "Konfirmasi" untuk mengaktifkan booking atau "Tidak Disetujui" untuk menolaknya.</li>
+                        <li><strong>Riwayat Booking:</strong> Berisi semua booking yang sudah Anda konfirmasi. Dari sini, Anda bisa memulai komunikasi dengan pengantin atau melihat detail Acara Pernikahan lebih lanjut.</li>
+                        <li><strong>Tidak Disetujui:</strong> Booking yang Anda tolak tersimpan di sini. Datanya masih bisa diedit atau dihapus.</li>
+                        <li><strong>Aksi Cepat:</strong> Gunakan tombol "Konfirmasi", "Tidak Disetujui", "Chat & WA", dan "Lihat Detail" untuk alur kerja yang lebih cepat.</li>
                     </ul>
                 </div>
             </Modal>

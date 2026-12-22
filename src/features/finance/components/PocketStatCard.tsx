@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wifi, ArrowUp, ArrowDown } from 'lucide-react';
+import { Wifi, ArrowUp, ArrowDown, History } from 'lucide-react';
 import { FinancialPocket, PocketType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
 import { PiggyBankIcon, LockIcon, UsersIcon, ClipboardListIcon, StarIcon, PencilIcon, Trash2Icon } from '../../../constants';
@@ -92,7 +92,7 @@ export const PocketStatCard: React.FC<PocketStatCardProps> = ({
 
     return (
         <div
-            className="group relative w-full cursor-pointer select-none transition-transform duration-300 hover:scale-[1.015]"
+            className="group relative w-full select-none transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)]:hover:scale-[1.015]"
             onClick={onClick}
         >
             {/* Bank Card Body */}
@@ -148,7 +148,7 @@ export const PocketStatCard: React.FC<PocketStatCardProps> = ({
                                         onClick={(e) => { e.stopPropagation(); onEdit(); }}
                                         title="Edit Kantong"
                                         aria-label="Edit Kantong"
-                                        className="p-1.5 rounded-lg shadow-sm transition-all active:scale-95"
+                                        className="rounded-lg p-1.5 shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"
                                     >
                                         <PencilIcon className="w-3.5 h-3.5" />
                                     </button>
@@ -159,7 +159,7 @@ export const PocketStatCard: React.FC<PocketStatCardProps> = ({
                                         onClick={(e) => { e.stopPropagation(); onDelete(); }}
                                         title="Hapus Kantong"
                                         aria-label="Hapus Kantong"
-                                        className="p-1.5 rounded-lg shadow-sm transition-all active:scale-95"
+                                        className="rounded-lg p-1.5 shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"
                                     >
                                         <Trash2Icon className="w-3.5 h-3.5" />
                                     </button>
@@ -235,23 +235,31 @@ export const PocketStatCard: React.FC<PocketStatCardProps> = ({
                     </div>
                 </div>
 
-                {/* 4. Action Dock: Tarik Dana & Setor Dana */}
-                <div className="relative z-10 flex gap-2 pt-1 sm:pt-2.5 border-t border-white/15 non-printable">
+                {/* 4. Action Dock: Riwayat, Tarik Dana & Setor Dana */}
+                <div className="relative z-10 flex gap-1.5 border-t border-white/15 pt-1 sm:gap-2 sm:pt-2.5 non-printable">
+                    <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onClick(); }}
+                        className="flex-1 rounded-xl border border-white/10 bg-white/10 px-1.5 py-2 text-[10px] font-bold backdrop-blur-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.98] sm:text-xs flex items-center justify-center gap-1"
+                    >
+                        <History className="w-3.5 h-3.5" />
+                        <span>Riwayat</span>
+                    </button>
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onWithdraw(); }}
-                        className="flex-1 rounded-xl bg-white/15 hover:bg-white/25 active:scale-[0.98] text-xs font-bold py-2 transition-all flex items-center justify-center gap-1.5 backdrop-blur-sm border border-white/10 shadow-xs"
+                        className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/15 px-1.5 py-2 text-[10px] font-bold shadow-xs backdrop-blur-sm transition-[background-color,transform] duration-150 hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.98] sm:gap-1.5 sm:text-xs"
                     >
                         <ArrowUp className="w-3.5 h-3.5" />
-                        <span>Tarik Dana</span>
+                        <span>Tarik</span>
                     </button>
                     <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onDeposit(); }}
-                        className="flex-1 rounded-xl bg-white text-slate-900 hover:bg-white/90 active:scale-[0.98] text-xs font-bold py-2 transition-all flex items-center justify-center gap-1.5 shadow-md"
+                        className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-white px-1.5 py-2 text-[10px] font-bold text-slate-900 shadow-md transition-[background-color,transform] duration-150 hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-[0.98] sm:gap-1.5 sm:text-xs"
                     >
                         <ArrowDown className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>Setor Dana</span>
+                        <span>Setor</span>
                     </button>
                 </div>
             </div>

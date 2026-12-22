@@ -180,6 +180,7 @@ function App() {
             addOns={data.addOns || EMPTY_LIST}
             clientFeedback={data.clientFeedback || EMPTY_LIST}
             notifications={auxData.notifications}
+            bookings={data.bookings || EMPTY_LIST}
             setClients={data.setClients}
             setProjects={data.setProjects}
             setTransactions={data.setTransactions}
@@ -188,6 +189,7 @@ function App() {
             setPockets={data.setPockets}
             setPromoCodes={auxData.setPromoCodes}
             setClientFeedback={data.setClientFeedback}
+            setBookings={data.setBookings}
           />
         </Suspense>
       </ErrorBoundary>
@@ -324,6 +326,8 @@ function App() {
                   setInitialAction={routing.setInitialAction}
                   showNotification={auxData.showNotification}
                   addNotification={auxData.addNotification}
+                  bookings={data.bookings || EMPTY_LIST}
+                  setBookings={data.setBookings}
                 />
               </Suspense>
             </ErrorBoundary>

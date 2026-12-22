@@ -2,8 +2,10 @@ import React from 'react';
 import { cleanPhoneNumber } from '../../../constants';
 import { createLead as createLeadRow, updateLead as updateLeadRow } from '../../../services/leads';
 import { createTransaction } from '../../../services/transactions';
+import { createBooking } from '../../../services/bookings';
 import {
     AddOn,
+    BookingStatus,
     Card,
     Client,
     ContactChannel,
@@ -19,6 +21,7 @@ import { formatCurrency } from '../../../utils/currency';
 import { toPublicNameSlug } from '../../../utils/publicRouting';
 import { mergeById, mergeTransaction } from './publicBookingWrites';
 import type { PublicBookingFormState } from '../hooks/usePublicBookingForm';
+import type { Booking } from '../../../types/bookings';
 
 export const getAdditionalPackagePrice = (
     pkg: Package,
@@ -127,18 +130,23 @@ export function calculateBookingPricing(
     };
 }
 
+/**
+ * Menautkan lead yang cocok (atau membuat lead baru) ke pengajuan booking.
+ * Lead TIDAK ditandai Dikonversi di sini — konversi terjadi saat booking
+ * dikonfirmasi menjadi proyek (lihat useBookingManager).
+ */
 export async function syncLeadFromPublicBooking(params: {
     leadId: string | null;
     leads: Lead[];
     setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
     createdClient: Client;
-    createdProject: Project;
-}) {
+    createdProject: Project | any; // Project or Booking
+}): Promise<Lead | null> {
     const { leadId, leads, setLeads, createdClient, createdProject } = params;
     try {
-        const leadNote = leadId
-            ? `Dikonversi dari formulir booking. Pengantin ID: ${createdClient.id}`
-            : `Dikonversi otomatis dari booking publik. Acara Pernikahan: ${createdProject.projectName}. Pengantin ID: ${createdClient.id}`;
+        const projectName = createdProject.projectName || createdProject.project_name || '';
+        const location = createdProject.location || createdProject.project_location || '';
+        const bookingRef = `Booking publik "${projectName}" menunggu konfirmasi. Pengantin ID: ${createdClient.id}`;
         const leadPool = leads || [];
         const lead = leadId
             ? leadPool.find(l => l.id.startsWith(leadId) || l.id === leadId || toPublicNameSlug(l.name) === leadId)
@@ -148,42 +156,47 @@ export async function syncLeadFromPublicBooking(params: {
             ? leadPool.find(l => cleanPhoneNumber(l.whatsapp) === phoneKey)
             : undefined);
         if (matchedLead) {
-            const updatedLead = await updateLeadRow(matchedLead.id, { status: LeadStatus.CONVERTED, notes: leadNote });
+            const updatedLead = await updateLeadRow(matchedLead.id, { notes: [matchedLead.notes, bookingRef].filter(Boolean).join('\n') });
             mergeById(setLeads, updatedLead);
-            return;
+            return updatedLead;
         }
         const createdLead = await createLeadRow({
             name: createdClient.name,
             contactChannel: ContactChannel.WEBSITE,
-            location: createdProject.location,
-            status: LeadStatus.CONVERTED,
+            location: location,
+            status: LeadStatus.FOLLOW_UP,
             date: new Date().toISOString(),
-            notes: leadNote,
+            notes: bookingRef,
             whatsapp: createdClient.phone,
         });
         mergeById(setLeads, createdLead);
+        return createdLead;
     } catch (error) {
         console.error('[Lead] Failed to convert lead from booking form:', error);
+        return null;
     }
 }
 
 export async function recordPublicBookingDp(params: {
     dpAmount: number;
     today: string;
-    createdProject: Project;
+    createdProject: Project | any;
     destinationCard: Card;
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
+    bookingId?: string;
 }) {
-    const { dpAmount, today, createdProject, destinationCard, setTransactions, setCards } = params;
+    const { dpAmount, today, createdProject, destinationCard, setTransactions, setCards, bookingId } = params;
     if (dpAmount <= 0) return;
+    const entityId = bookingId || createdProject.id;
     const localTx: Transaction = {
-        id: `TRN-DP-${createdProject.id}`,
+        id: `TRN-DP-${entityId}`,
         date: today,
-        description: `DP Acara Pernikahan ${createdProject.projectName}`,
+        description: `DP Acara Pernikahan ${createdProject.projectName || createdProject.project_name}`,
         amount: dpAmount,
         type: TransactionType.INCOME,
-        projectId: createdProject.id,
+        projectId: bookingId ? undefined : createdProject.id,
+        bookingId: bookingId,
         category: 'DP Acara Pernikahan',
         method: 'Transfer Bank',
         cardId: destinationCard.id,
@@ -191,10 +204,11 @@ export async function recordPublicBookingDp(params: {
     try {
         const createdTx = await createTransaction({
             date: today,
-            description: `DP Acara Pernikahan ${createdProject.projectName}`,
+            description: `DP Acara Pernikahan ${createdProject.projectName || createdProject.project_name}`,
             amount: dpAmount,
             type: TransactionType.INCOME,
-            projectId: createdProject.id,
+            projectId: bookingId ? undefined : createdProject.id,
+            bookingId: bookingId,
             category: 'DP Acara Pernikahan',
             method: 'Transfer Bank',
             cardId: destinationCard.id,
@@ -205,4 +219,62 @@ export async function recordPublicBookingDp(params: {
         mergeTransaction(setTransactions, localTx);
     }
     setCards(prev => prev.map(c => c.id === destinationCard.id ? { ...c, balance: c.balance + dpAmount } : c));
+}
+
+export async function createPublicBooking(params: {
+    client: Client;
+    formData: PublicBookingFormState;
+    selectedPackage: Package;
+    selectedAddOns: AddOn[];
+    additionalPackages: { id: string; name: string; price: number; durationSelection?: string }[];
+    totalProject: number;
+    amountPaid: number;
+    dpProofUrl?: string;
+    promoCodeId?: string;
+    discountAmount?: number;
+    transportCost?: number;
+    notes?: string;
+    source?: string;
+}): Promise<Booking> {
+    const {
+        client,
+        formData,
+        selectedPackage,
+        selectedAddOns,
+        additionalPackages,
+        totalProject,
+        amountPaid,
+        dpProofUrl,
+        promoCodeId,
+        discountAmount,
+        transportCost,
+        notes,
+        source,
+    } = params;
+
+    return await createBooking({
+        clientId: client.id,
+        projectName: `${formData.projectType} ${client.name}`.trim(),
+        clientName: client.name,
+        projectType: formData.projectType,
+        packageId: selectedPackage.id,
+        packageName: selectedPackage.name,
+        date: formData.date,
+        location: formData.location,
+        address: formData.address,
+        totalCost: totalProject,
+        amountPaid: amountPaid,
+        dpProofUrl: dpProofUrl,
+        durationSelection: formData.durationSelection,
+        unitPrice: formData.unitPrice,
+        promoCodeId: promoCodeId,
+        discountAmount: discountAmount,
+        transportCost: transportCost,
+        notes: notes,
+        addOns: selectedAddOns.map(a => ({ id: a.id, name: a.name, price: a.price })),
+        additionalPackages: additionalPackages,
+        completedDigitalItems: [],
+        source: source || 'public-booking',
+        status: BookingStatus.BARU,
+    });
 }

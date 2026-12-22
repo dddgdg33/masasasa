@@ -1,16 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createClient, deleteClient } from '../../../services/clients';
-import { createProject } from '../../../services/projects';
+import { updateBooking } from '../../../services/bookings';
 import { uploadDpProof } from '../../../services/storage';
 import {
     AddOn,
-    BookingStatus,
     ClientStatus,
     ClientType,
     Package,
-    PaymentStatus,
     Profile,
-    Project,
     PublicBookingFormProps,
     ViewType,
 } from '../../../types';
@@ -40,6 +37,7 @@ import {
     readPublicBookingParams,
     recordPublicBookingDp,
     syncLeadFromPublicBooking,
+    createPublicBooking,
 } from '../utils/publicBookingHelpers';
 import { appAlert } from '../../../shared/ui/ConfirmDialog';
 
@@ -84,6 +82,7 @@ export interface SubmittedBookingSummary {
 export function usePublicBookingForm({
     setClients,
     setProjects,
+    setBookings,
     packages: rawPackages = [],
     addOns,
     setTransactions,
@@ -417,7 +416,6 @@ export function usePublicBookingForm({
                     : {}),
             }));
             const selectedAddOns = (addOns || []).filter(addon => formData.selectedAddOnIds.includes(addon.id));
-            const remainingPayment = totalProject - dpAmount;
             const transportFee = Number(formData.transportCost) || 0;
 
             const createdClient = await createClient({
@@ -449,47 +447,42 @@ export function usePublicBookingForm({
                 return;
             }
 
-            const createdProject = await createProject({
-                projectName: `${formData.projectType} ${formData.clientName}`.trim(),
-                clientName: createdClient.name,
-                clientId: createdClient.id,
-                projectType: formData.projectType,
-                packageName: selectedPackage.name,
-                packageId: selectedPackage.id,
-                date: formData.date,
-                location: formData.location,
-                status: 'Dikonfirmasi',
-                bookingStatus: BookingStatus.BARU,
-                totalCost: totalProject,
+            // Buat Booking (bukan langsung Project)
+            const createdBooking = await createPublicBooking({
+                client: createdClient,
+                formData,
+                selectedPackage,
+                selectedAddOns,
+                additionalPackages: additionalPackageRecords,
+                totalProject,
                 amountPaid: dpAmount,
-                paymentStatus: dpAmount > 0 ? (remainingPayment <= 0 ? PaymentStatus.LUNAS : PaymentStatus.DP_TERBAYAR) : PaymentStatus.BELUM_BAYAR,
-                notes: formData.durationSelection ? `Durasi dipilih: ${formData.durationSelection}` : '',
-                durationSelection: formData.durationSelection || undefined,
-                unitPrice: formData.unitPrice !== undefined ? Number(formData.unitPrice) : undefined,
+                dpProofUrl: dpProofUrl || undefined,
                 promoCodeId: promoCodeAppliedId,
                 discountAmount: discountAmount > 0 ? discountAmount : undefined,
                 transportCost: transportFee > 0 ? transportFee : undefined,
-                completedDigitalItems: [],
-                dpProofUrl: dpProofUrl || undefined,
-                address: formData.address || undefined,
-                addOns: selectedAddOns.map(addon => ({ id: addon.id, name: addon.name, price: addon.price })),
-                additionalPackages: additionalPackageRecords,
+                notes: formData.durationSelection ? `Durasi dipilih: ${formData.durationSelection}` : '',
+                source: 'public-booking',
             });
 
             clearPublicDrafts(leadKey);
             setClients(prev => prev.some(c => c.id === createdClient.id) ? prev : [createdClient, ...prev]);
-            const createdProjectWithBooking: Project = { ...createdProject, bookingStatus: BookingStatus.BARU };
-            setProjects(prev => prev.some(p => p.id === createdProject.id) ? prev : [createdProjectWithBooking, ...prev]);
+            setBookings?.(prev => prev.some(b => b.id === createdBooking.id) ? prev : [createdBooking, ...prev]);
 
             if (promoCodeAppliedId) {
                 setPromoCodes(prev => prev.map(p => p.id === promoCodeAppliedId ? { ...p, usageCount: p.usageCount + 1 } : p));
             }
 
             const today = new Date().toISOString().split('T')[0];
-            await Promise.all([
-                syncLeadFromPublicBooking({ leadId, leads, setLeads, createdClient, createdProject }),
-                recordPublicBookingDp({ dpAmount, today, createdProject, destinationCard, setTransactions, setCards }),
-            ]);
+            const syncedLead = await syncLeadFromPublicBooking({ leadId, leads, setLeads, createdClient, createdProject: createdBooking });
+            if (syncedLead) {
+                try {
+                    const updatedBooking = await updateBooking(createdBooking.id, { leadId: syncedLead.id });
+                    setBookings?.(prev => prev.map(b => (b.id === updatedBooking.id ? updatedBooking : b)));
+                } catch (leadLinkError) {
+                    console.warn('[Booking] Gagal menautkan lead ke booking:', leadLinkError);
+                }
+            }
+            await recordPublicBookingDp({ dpAmount, today, createdProject: createdBooking, destinationCard, setTransactions, setCards, bookingId: createdBooking.id });
 
             setIsSubmitting(false);
             setIsSubmitted(true);
@@ -504,7 +497,7 @@ export function usePublicBookingForm({
 
             addNotification({
                 title: 'Booking Baru Diterima!',
-                message: `Booking dari ${createdClient.name} untuk Acara Pernikahan "${createdProjectWithBooking.projectName}" menunggu konfirmasi Anda.`,
+                message: `Booking dari ${createdClient.name} untuk Acara Pernikahan "${createdBooking.projectName}" menunggu konfirmasi Anda.`,
                 icon: 'lead',
                 link: { view: ViewType.BOOKING },
             });

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, Plus, FileText, Eye, Pencil, Trash2, X } from 'lucide-react';
 import { Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
@@ -33,6 +33,18 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedDoc, setSelectedDoc] = useState<Transaction | null>(null);
     const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!deleteTargetId && !selectedDoc) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setDeleteTargetId(null);
+                setSelectedDoc(null);
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [deleteTargetId, selectedDoc]);
 
     const hasActions = Boolean(onEdit || onDelete || onView);
 
@@ -79,6 +91,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Cari transaksi..."
+                                    aria-label="Cari transaksi"
                                     className="h-11 w-full rounded-xl border border-brand-border bg-brand-surface !pl-10 !pr-3 text-sm text-brand-text-primary focus:outline-none focus:ring-2 focus:ring-brand-accent/40"
                                 />
                                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-text-secondary/60" />
@@ -88,7 +101,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                             <button
                                 type="button"
                                 onClick={onAdd}
-                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-2 text-sm font-bold text-white shadow-sm transition-all hover:bg-brand-accent/90"
+                                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-2 text-sm font-bold text-white shadow-sm transition-[background-color,transform] duration-150 hover:bg-brand-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-[0.97]"
                             >
                                 <Plus className="h-4 w-4" />
                                 <span>Tambah Transaksi</span>
@@ -106,7 +119,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                         <button
                             type="button"
                             onClick={onAdd}
-                            className="mt-3 px-3 py-1.5 bg-brand-accent/10 hover:bg-brand-accent/20 text-brand-accent rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all"
+                            className="mt-3 px-3 py-1.5 bg-brand-accent/10 hover:bg-brand-accent/20 text-brand-accent rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-[0.97]"
                         >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Tambah Transaksi Baru</span>
@@ -276,12 +289,17 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
             {/* Confirmation Dialog for Delete */}
             {deleteTargetId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-                    <div className="bg-brand-surface rounded-2xl p-6 max-w-sm w-full border border-brand-border shadow-xl space-y-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="delete-transaction-title"
+                        className="bg-brand-surface rounded-2xl p-6 max-w-sm w-full border border-brand-border shadow-xl space-y-4"
+                    >
                         <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
                             <Trash2 className="w-6 h-6" />
                         </div>
                         <div className="text-center">
-                            <h3 className="text-base font-bold text-brand-text-primary">Hapus Transaksi?</h3>
+                            <h3 id="delete-transaction-title" className="text-base font-bold text-brand-text-primary">Hapus Transaksi?</h3>
                             <p className="text-xs text-brand-text-secondary mt-1">
                                 Transaksi ini akan dihapus permanen dari catatan keuangan. Tindakan ini tidak dapat dibatalkan.
                             </p>
@@ -290,14 +308,14 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setDeleteTargetId(null)}
-                                className="flex-1 min-h-11 sm:min-h-0 py-2 rounded-xl text-xs font-semibold text-brand-text-secondary hover:bg-brand-bg border border-brand-border transition-colors"
+                                className="flex-1 min-h-11 sm:min-h-0 py-2 rounded-xl text-xs font-semibold text-brand-text-secondary hover:bg-brand-bg border border-brand-border transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-[0.97]"
                             >
                                 Batal
                             </button>
                             <button
                                 type="button"
                                 onClick={() => confirmDelete(deleteTargetId)}
-                                className="flex-1 min-h-11 sm:min-h-0 py-2 rounded-xl text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 transition-colors shadow-sm"
+                                className="flex-1 min-h-11 sm:min-h-0 py-2 rounded-xl text-xs font-bold text-white bg-rose-500 hover:bg-rose-600 transition-[background-color,transform] duration-150 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40 active:scale-[0.97]"
                             >
                                 Ya, Hapus
                             </button>
@@ -309,16 +327,22 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
             {/* Built-in Transaction Detail Modal */}
             {selectedDoc && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-                    <div className="bg-brand-surface rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto border border-brand-border shadow-xl space-y-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="transaction-doc-title"
+                        className="bg-brand-surface rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto border border-brand-border shadow-xl space-y-4"
+                    >
                         <div className="flex justify-between items-center border-b border-brand-border pb-3">
-                            <div>
-                                <h3 className="text-sm font-bold text-brand-text-primary">Detail Transaksi</h3>
-                                <p className="text-[10px] font-mono text-brand-text-secondary mt-0.5">{selectedDoc.id}</p>
+                            <div className="min-w-0">
+                                <h3 id="transaction-doc-title" className="text-sm font-bold text-brand-text-primary">Detail Transaksi</h3>
+                                <p className="text-[10px] font-mono text-brand-text-secondary mt-0.5 truncate">{selectedDoc.id}</p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setSelectedDoc(null)}
-                                className="w-11 h-11 sm:w-8 sm:h-8 min-w-11 sm:min-w-0 rounded-lg flex items-center justify-center text-brand-text-secondary hover:bg-brand-bg transition-colors"
+                                aria-label="Tutup detail transaksi"
+                                className="w-11 h-11 min-w-11 rounded-lg flex items-center justify-center text-brand-text-secondary hover:bg-brand-bg transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-95"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -366,7 +390,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                                         setSelectedDoc(null);
                                         onEdit(doc);
                                     }}
-                                    className="min-h-11 sm:min-h-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-colors"
+                                    className="min-h-11 sm:min-h-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 active:scale-[0.97]"
                                 >
                                     Edit Transaksi
                                 </button>
@@ -374,7 +398,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setSelectedDoc(null)}
-                                className="min-h-11 sm:min-h-0 px-4 py-1.5 bg-brand-bg hover:bg-brand-border text-brand-text-primary rounded-xl text-xs font-bold transition-colors"
+                                className="min-h-11 sm:min-h-0 px-4 py-1.5 bg-brand-bg hover:bg-brand-border text-brand-text-primary rounded-xl text-xs font-bold transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-[0.97]"
                             >
                                 Tutup
                             </button>

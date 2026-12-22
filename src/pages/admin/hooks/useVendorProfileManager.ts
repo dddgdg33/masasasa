@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSupabaseRealtimeRefresh } from '../../../hooks/useSupabaseRealtimeRefresh';
 import {
   VendorPortfolio,
   VendorProfile,
@@ -75,35 +76,37 @@ export const useVendorProfileManager = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const [profileData, portfoliosData] = await Promise.all([
-          getVendorProfile(),
-          listVendorPortfolios(),
-        ]);
-        if (profileData) {
-          const heroImgs =
-            Array.isArray(profileData.hero_images) && profileData.hero_images.length > 0
-              ? profileData.hero_images
-              : profileData.hero_image_url
-                ? [profileData.hero_image_url]
-                : [];
-          setProfile({
-            ...profileData,
-            hero_images: heroImgs,
-          });
-        }
-        setPortfolios(portfoliosData);
-      } catch (error) {
-        console.error(error);
-      } finally {
-        setLoading(false);
+  const fetchProfile = useCallback(async () => {
+    try {
+      const [profileData, portfoliosData] = await Promise.all([
+        getVendorProfile(),
+        listVendorPortfolios(),
+      ]);
+      if (profileData) {
+        const heroImgs =
+          Array.isArray(profileData.hero_images) && profileData.hero_images.length > 0
+            ? profileData.hero_images
+            : profileData.hero_image_url
+              ? [profileData.hero_image_url]
+              : [];
+        setProfile({
+          ...profileData,
+          hero_images: heroImgs,
+        });
       }
-    };
-
-    void fetchProfile();
+      setPortfolios(portfoliosData);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void fetchProfile();
+  }, [fetchProfile]);
+
+  useSupabaseRealtimeRefresh('admin-vendor-profile', ['vendor_profiles', 'vendor_portfolios'], fetchProfile);
 
   const portfolioCategories = Array.from(
     new Set(

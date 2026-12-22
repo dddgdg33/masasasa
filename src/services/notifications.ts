@@ -33,7 +33,8 @@ export async function listNotifications(): Promise<Notification[]> {
   const { data, error } = await supabase
     .from(TABLE)
     .select('*')
-    .order('timestamp', { ascending: false });
+    .order('timestamp', { ascending: false })
+    .limit(200);
   if (error) throw error;
   return (data || []).map(normalize);
 }

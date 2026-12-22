@@ -14,12 +14,20 @@ import { listGalleries } from '../../../services/galleries';
 import { buildPublicShareUrl, getGalleryPublicRouteId, toPublicNameSlug } from '../../../utils/publicRouting';
 import { escapeRegExp } from '../leadConfig';
 
+// Ganti semua placeholder {key} pada template, bukan hanya kemunculan pertama.
+const applyTemplate = (template: string, vars: Record<string, string>): string =>
+    Object.entries(vars).reduce(
+        (text, [key, value]) => text.split(`{${key}}`).join(value),
+        template,
+    );
+
 export interface ShareMessageModalProps {
     type: 'package' | 'booking';
     lead: Lead;
     userProfile: Profile;
     publicPackagesUrl: string;
     publicBookingFormUrl: string;
+    /** Wilayah yang benar-benar punya paket/add-on, bukan seluruh tag wilayah. */
     regions: { value: string; label: string }[];
     onClose: () => void;
     showNotification: (message: string) => void;
@@ -141,17 +149,19 @@ export const ShareMessageModal: React.FC<ShareMessageModalProps> = ({
         if (type === 'package') {
             const saved = userProfile.packageShareTemplate?.trim();
             const raw = !saved || saved === 'Halo {leadName}!' ? DEFAULT_PACKAGE_SHARE_TEMPLATE : saved;
-            template = raw
-                .replace('{leadName}', lead.name)
-                .replace('{companyName}', userProfile.companyName)
-                .replace('{packageLink}', activePackageLink);
+            template = applyTemplate(raw, {
+                leadName: lead.name,
+                companyName: userProfile.companyName,
+                packageLink: activePackageLink,
+            });
         } else {
             const saved = userProfile.bookingFormTemplate?.trim();
             const raw = !saved || saved === 'Halo {leadName}!' ? DEFAULT_BOOKING_FORM_TEMPLATE : saved;
-            template = raw
-                .replace('{leadName}', lead.name)
-                .replace('{companyName}', userProfile.companyName)
-                .replace('{bookingFormLink}', defaultBookingUrl);
+            template = applyTemplate(raw, {
+                leadName: lead.name,
+                companyName: userProfile.companyName,
+                bookingFormLink: defaultBookingUrl,
+            });
         }
         setMessage(template);
     }, [type, lead.name, userProfile.packageShareTemplate, userProfile.bookingFormTemplate, userProfile.companyName, activePackageLink, defaultBookingUrl]);
@@ -247,16 +257,17 @@ export const ShareMessageModal: React.FC<ShareMessageModalProps> = ({
     };
 
     const title = type === 'package' ? `Bagikan Package ke ${lead.name}` : `Kirim Form Booking ke ${lead.name}`;
+    const activeShareLink = type === 'package' ? activePackageLink : bookingUrlWithName;
 
     return (
         <Modal isOpen={true} onClose={onClose} title={title} size="lg">
             <div className="space-y-4">
                 {type === 'package' && (
-                    <div className="space-y-2">
-                        {/* Selector Tab: Tautan Paket Publik per Wilayah VS Pricelist Upload */}
+                    <div className="space-y-3">
                         <div className="flex items-center gap-1.5 p-1 bg-[#F4F6F9] rounded-xl border border-[#EAEFF4]">
                             <button
                                 type="button"
+                                aria-pressed={packageSource === 'public-packages'}
                                 onClick={() => handleSwitchSource('public-packages')}
                                 className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                     packageSource === 'public-packages'
@@ -269,6 +280,7 @@ export const ShareMessageModal: React.FC<ShareMessageModalProps> = ({
                             </button>
                             <button
                                 type="button"
+                                aria-pressed={packageSource === 'gallery'}
                                 onClick={() => handleSwitchSource('gallery')}
                                 className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                     packageSource === 'gallery'
@@ -281,104 +293,81 @@ export const ShareMessageModal: React.FC<ShareMessageModalProps> = ({
                             </button>
                         </div>
 
-                        {/* Mode 1: Katalog Paket Publik per Wilayah */}
-                        {packageSource === 'public-packages' && (
-                            <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200/80">
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                                    {regions.map((r) => (
-                                        <button
-                                            key={r.value}
-                                            type="button"
-                                            onClick={() => handleSelectRegion(r.value)}
-                                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center truncate ${
-                                                selectedRegion === r.value
-                                                    ? 'bg-[#5D87FF] text-white shadow-xs'
-                                                    : 'bg-white text-[#5A6A85] hover:bg-slate-100 border border-[#EAEFF4]'
-                                            }`}
-                                        >
-                                            {r.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Mode 2: Pricelist Upload */}
-                        {packageSource === 'gallery' && (
-                            <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200/80 space-y-2">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
-                                    <span className="text-xs sm:text-sm font-bold text-[#1E3A8A] inline-flex items-center gap-1.5">
-                                        <LinkIcon className="w-4 h-4 text-[#3563E9]" />
-                                        Pricelist
-                                    </span>
-                                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                                        Tersambung ke Lead ID
-                                    </span>
-                                </div>
-
-                                {galleries.length > 0 ? (
-                                    <select
-                                        value={selectedGalleryId}
-                                        onChange={(e) => handleGalleryChange(e.target.value)}
-                                        className="input-field w-full text-xs sm:text-sm bg-white"
+                        {packageSource === 'public-packages' ? (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                                {regions.map((r) => (
+                                    <button
+                                        key={r.value}
+                                        type="button"
+                                        aria-pressed={selectedRegion === r.value}
+                                        onClick={() => handleSelectRegion(r.value)}
+                                        className={`px-2.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center truncate ${
+                                            selectedRegion === r.value
+                                                ? 'bg-[#5D87FF] text-white shadow-xs'
+                                                : 'bg-white text-[#5A6A85] border border-[#EAEFF4] hover:bg-[#F4F6F9]'
+                                        }`}
                                     >
-                                        {galleries.map(g => (
-                                            <option key={g.id} value={g.id}>
-                                                {g.title} {g.region ? `• ${g.region}` : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                ) : (
-                                    <div className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
-                                        <p className="font-semibold">Belum ada Pricelist di menu Pricelist Upload (/#/Pricelist%20Upload).</p>
-                                        <p className="mt-0.5 text-[11px] text-amber-700">
-                                            Silakan gunakan tab <strong>Katalog Paket Publik</strong> di atas untuk membagikan tautan paket per wilayah (Vendor, Jabodetabek, Banten).
-                                        </p>
-                                    </div>
-                                )}
+                                        {r.label}
+                                    </button>
+                                ))}
+                            </div>
+                        ) : galleries.length > 0 ? (
+                            <select
+                                value={selectedGalleryId}
+                                onChange={(e) => handleGalleryChange(e.target.value)}
+                                className="input-field w-full text-xs sm:text-sm bg-white"
+                            >
+                                {galleries.map(g => (
+                                    <option key={g.id} value={g.id}>
+                                        {g.title} {g.region ? `• ${g.region}` : ''}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <div className="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                                <p className="font-semibold">Belum ada Pricelist di menu Pricelist Upload.</p>
+                                <p className="mt-0.5 text-[11px] text-amber-700">
+                                    Gunakan tab <strong>Paket Publik</strong> untuk membagikan tautan katalog per wilayah.
+                                </p>
                             </div>
                         )}
-
                     </div>
                 )}
 
-                {/* Form Booking mode preview */}
                 {type === 'booking' && (
-                    <div className="p-3 bg-brand-bg rounded-lg border border-brand-border space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs sm:text-sm font-medium text-brand-text-light inline-flex items-center gap-1.5">
-                                <LinkIcon className="w-4 h-4 text-[#3563E9]" />
-                                Link Formulir Booking per Wilayah
-                            </span>
-                            <button
-                                type="button"
-                                onClick={() => { navigator.clipboard.writeText(bookingUrlWithName); showNotification('Link Booking disalin'); }}
-                                className="button-secondary text-xs py-1 px-2.5 cursor-pointer"
-                            >
-                                Salin Link
-                            </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
+                    <div className="space-y-2">
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-[#5A6A85]">Wilayah Form Booking</p>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                             {regions.map(region => (
                                 <button
                                     key={region.value}
                                     type="button"
+                                    aria-pressed={selectedBookingRegion === region.value}
                                     onClick={() => handleBookingRegionSelect(region.value)}
-                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                    className={`px-2.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center truncate ${
                                         selectedBookingRegion === region.value
-                                            ? 'bg-[#3563E9] text-white shadow-xs'
-                                            : 'bg-white text-brand-text-secondary border border-brand-border hover:bg-slate-100'
+                                            ? 'bg-[#5D87FF] text-white shadow-xs'
+                                            : 'bg-white text-[#5A6A85] border border-[#EAEFF4] hover:bg-[#F4F6F9]'
                                     }`}
                                 >
                                     {region.label}
                                 </button>
                             ))}
                         </div>
-                        <p className="text-[11px] text-brand-text-secondary font-mono break-all bg-white/70 p-1.5 rounded-lg border border-slate-100">
-                            {bookingUrlWithName}
-                        </p>
                     </div>
                 )}
+
+                <div className="flex items-center gap-2 rounded-lg border border-[#EAEFF4] bg-[#F7F9FC] px-2.5 py-1.5">
+                    <LinkIcon className="w-3.5 h-3.5 text-[#5D87FF] shrink-0" />
+                    <span className="flex-1 min-w-0 text-[11px] text-[#5A6A85] truncate">{activeShareLink}</span>
+                    <button
+                        type="button"
+                        onClick={() => { navigator.clipboard.writeText(activeShareLink); showNotification('Tautan disalin'); }}
+                        className="shrink-0 text-[11px] font-semibold text-[#5D87FF] hover:text-[#2A3547] transition-colors cursor-pointer"
+                    >
+                        Salin
+                    </button>
+                </div>
 
                 <div className="input-group">
                     <textarea

@@ -3,7 +3,7 @@ import { NotificationSettings, Profile, PublicPageConfig, SecuritySettings } fro
 import { DEFAULT_BRIEFING_TEMPLATE, DEFAULT_PROJECT_STATUS_SUGGESTIONS } from '../../../constants';
 import { generateUUID } from '../../../utils/uuid';
 import { buildProfilePatch, upsertProfile } from '../../../services/profile';
-import { deleteGalleryImage, uploadGalleryImage, uploadImageAsset } from '../../../services/storage';
+import { deleteGalleryImage, uploadGalleryImage, uploadImageAsset, VENDOR_ASSETS_BUCKET } from '../../../services/storage';
 import { BackgroundImageKey, TemplateSettingKey, getSettingsErrorMessage } from './settingsTypes';
 import { appAlert, confirmDialog } from '../../../shared/ui/ConfirmDialog';
 
@@ -16,6 +16,7 @@ const BACKGROUND_LABELS: Record<BackgroundImageKey, string> = {
 };
 
 const HERO_GALLERY_LIMIT = 10;
+const PRICE_LIST_GALLERY_LIMIT = 20;
 
 function withPublicPageConfig(
     current: PublicPageConfig | undefined,
@@ -78,6 +79,7 @@ export function useSettingsProfileMedia({
     const [uploadingAsset, setUploadingAsset] = useState<'logo' | 'signature' | null>(null);
     const [uploadingBackground, setUploadingBackground] = useState<BackgroundImageKey | null>(null);
     const [uploadingHeroGallery, setUploadingHeroGallery] = useState(false);
+    const [uploadingPriceListGallery, setUploadingPriceListGallery] = useState(false);
     const [failedBackgroundPreviews, setFailedBackgroundPreviews] = useState<Record<string, string>>({});
     const [settingsSaving, setSettingsSaving] = useState<string | null>(null);
 
@@ -130,7 +132,7 @@ export function useSettingsProfileMedia({
         }
         setUploadingAsset('logo');
         try {
-            const res = await uploadImageAsset(file, 'profile-assets');
+            const res = await uploadImageAsset(file, 'profile-assets', VENDOR_ASSETS_BUCKET);
             markDirty('logoBase64');
             setLocalProfile(prev => ({ ...prev, logoBase64: res }));
         } catch (error) {
@@ -157,7 +159,7 @@ export function useSettingsProfileMedia({
         }
         setUploadingAsset('signature');
         try {
-            const res = await uploadImageAsset(file, 'profile-assets');
+            const res = await uploadImageAsset(file, 'profile-assets', VENDOR_ASSETS_BUCKET);
             markDirty('signatureBase64');
             setLocalProfile(prev => ({ ...prev, signatureBase64: res }));
         } catch (error) {
@@ -193,7 +195,7 @@ export function useSettingsProfileMedia({
         setUploadingBackground(key);
         setSaveError('');
         try {
-            const url = await uploadGalleryImage(file);
+            const url = await uploadGalleryImage(file, true, VENDOR_ASSETS_BUCKET);
             const previousUrl = localProfile.publicPageConfig?.backgroundImages?.[key];
             const nextPublicPageConfig = buildPublicPageConfigPatch(localProfile.publicPageConfig, {
                 ...(localProfile.publicPageConfig?.backgroundImages || {}),
@@ -295,7 +297,7 @@ export function useSettingsProfileMedia({
         try {
             const uploaded: string[] = [];
             for (const file of accepted) {
-                uploaded.push(await uploadGalleryImage(file));
+                uploaded.push(await uploadGalleryImage(file, true, VENDOR_ASSETS_BUCKET));
             }
             await persistHeroGallery([...current, ...uploaded]);
         } catch (err: unknown) {
@@ -348,6 +350,99 @@ export function useSettingsProfileMedia({
         }
     };
 
+    const persistPriceListGallery = async (images: string[]) => {
+        const nextConfig = withPublicPageConfig(localProfile.publicPageConfig, { galleryImages: images });
+        const saved = await upsertProfile({ id: profile.id, publicPageConfig: nextConfig });
+        setProfile(saved);
+        triggerSuccess();
+    };
+
+    const handlePriceListGalleryUpload = async (files: File[]) => {
+        if (uploadingPriceListGallery || files.length === 0) return;
+        const current = profile.publicPageConfig?.galleryImages ?? [];
+        const remaining = PRICE_LIST_GALLERY_LIMIT - current.length;
+        if (remaining <= 0) {
+            appAlert(`Foto pricelist hanya bisa menampung ${PRICE_LIST_GALLERY_LIMIT} foto.`);
+            return;
+        }
+
+        const accepted = files
+            .filter((file) => {
+                if (!file.type.startsWith('image/')) {
+                    appAlert('File pricelist harus berupa gambar.');
+                    return false;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    appAlert('Ukuran foto pricelist tidak boleh melebihi 10MB.');
+                    return false;
+                }
+                return true;
+            })
+            .slice(0, remaining);
+
+        if (accepted.length === 0) return;
+        if (files.length > remaining) {
+            appAlert(`Hanya ${remaining} foto yang bisa ditambahkan. Maksimal ${PRICE_LIST_GALLERY_LIMIT} foto.`);
+        }
+
+        setUploadingPriceListGallery(true);
+        setSaveError('');
+        try {
+            const uploaded: string[] = [];
+            for (const file of accepted) {
+                uploaded.push(await uploadGalleryImage(file, true, VENDOR_ASSETS_BUCKET));
+            }
+            await persistPriceListGallery([...current, ...uploaded]);
+        } catch (err: unknown) {
+            console.error('[Settings] Price list gallery upload failed:', err);
+            setSaveError(getSettingsErrorMessage(err, 'Gagal mengunggah foto pricelist.'));
+        } finally {
+            setUploadingPriceListGallery(false);
+        }
+    };
+
+    const handleRemovePriceListGalleryImage = async (imageUrl: string) => {
+        if (uploadingPriceListGallery) return;
+        if (!(await confirmDialog('Hapus foto ini dari pricelist?'))) return;
+
+        const current = profile.publicPageConfig?.galleryImages ?? [];
+        const next = current.filter(url => url !== imageUrl);
+        if (next.length === current.length) return;
+
+        setSaveError('');
+        try {
+            await persistPriceListGallery(next);
+            try {
+                await deleteGalleryImage(imageUrl);
+            } catch (cleanupError) {
+                console.warn('[Settings] Price list gallery file cleanup failed:', cleanupError);
+                setSaveError(`Foto dihapus dari pengaturan, tetapi file penyimpanan gagal dihapus: ${getSettingsErrorMessage(cleanupError, 'Coba lagi.')}`);
+            }
+        } catch (err: unknown) {
+            console.error('[Settings] Price list gallery removal failed:', err);
+            setSaveError(getSettingsErrorMessage(err, 'Gagal menghapus foto pricelist.'));
+        }
+    };
+
+    const handleReorderPriceListGalleryImages = async (from: number, to: number) => {
+        if (uploadingPriceListGallery) return;
+        const current = profile.publicPageConfig?.galleryImages ?? [];
+        if (from < 0 || to < 0 || from >= current.length || to >= current.length || from === to) return;
+
+        const next = [...current];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        if (JSON.stringify(next) === JSON.stringify(current)) return;
+
+        setSaveError('');
+        try {
+            await persistPriceListGallery(next);
+        } catch (err: unknown) {
+            console.error('[Settings] Price list gallery reorder failed:', err);
+            setSaveError(getSettingsErrorMessage(err, 'Gagal menyimpan urutan foto pricelist.'));
+        }
+    };
+
     const markBackgroundPreviewFailed = (key: BackgroundImageKey, imageUrl: string) => {
         setFailedBackgroundPreviews(prev => ({ ...prev, [key]: imageUrl }));
     };
@@ -383,7 +478,7 @@ export function useSettingsProfileMedia({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (profileSaveLock.current || isSaving) return;
-        if (uploadingAsset || uploadingHeroGallery) {
+        if (uploadingAsset || uploadingHeroGallery || uploadingPriceListGallery) {
             appAlert('Tunggu sampai unggahan selesai sebelum menyimpan.');
             return;
         }
@@ -441,6 +536,7 @@ export function useSettingsProfileMedia({
         uploadingAsset,
         uploadingBackground,
         uploadingHeroGallery,
+        uploadingPriceListGallery,
         failedBackgroundPreviews,
         markBackgroundPreviewFailed,
         handleInputChange,
@@ -454,6 +550,9 @@ export function useSettingsProfileMedia({
         handleHeroGalleryUpload,
         handleRemoveHeroGalleryImage,
         handleReorderHeroGalleryImages,
+        handlePriceListGalleryUpload,
+        handleRemovePriceListGalleryImage,
+        handleReorderPriceListGalleryImages,
         handleTemplateSave,
         handleNotificationChange,
         handleTwoFactorChange,

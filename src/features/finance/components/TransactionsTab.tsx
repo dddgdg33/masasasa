@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { FinancialPocket, Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
-import { DownloadIcon, PencilIcon, Trash2Icon } from '../../../constants';
-import { SlidersHorizontal, ChevronDown, ChevronUp, Eye, FileSpreadsheet } from 'lucide-react';
+import { DownloadIcon, FileTextIcon, PencilIcon, Trash2Icon } from '../../../constants';
+import { SlidersHorizontal, ChevronDown, ChevronUp, Eye, FileSpreadsheet, Plus } from 'lucide-react';
 import { MobileCollapsibleSection } from '../../../shared/ui/MobileProgressiveDisclosure';
 import TablePagination from '../../../shared/ui/TablePagination';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -326,78 +326,107 @@ const TransactionsTab: React.FC<TransactionsTabProps> = ({
                     </div>
                 </div>
 
-                {/* Mobile table */}
-                <div className="md:hidden overflow-x-auto rounded-xl border border-[#EAEFF4]">
-                    <table className="w-full min-w-[372px] table-fixed border-collapse text-left">
-                        <thead className="bg-[#F4F6F9]/80 text-[#5A6A85]">
-                            <tr>
-                                <th className="border-r border-[#EAEFF4] !px-2 !py-2 !text-[10px] font-bold">Transaksi</th>
-                                <th className="w-[128px] !px-1 !py-2 text-center !text-[10px] font-bold">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                {/* Mobile: kartu transaksi dengan target sentuh penuh */}
+                <div className="md:hidden">
+                    {transactionPageQuery.isLoading ? (
+                        <div className="space-y-2" aria-hidden="true">
+                            {[0, 1, 2].map(item => (
+                                <div key={item} className="rounded-xl border border-[#EAEFF4] bg-white p-3">
+                                    <div className="h-2.5 w-20 animate-pulse rounded bg-slate-200" />
+                                    <div className="mt-2 h-3 w-3/4 animate-pulse rounded bg-slate-200" />
+                                    <div className="mt-3 h-9 w-full animate-pulse rounded-lg bg-slate-100" />
+                                </div>
+                            ))}
+                        </div>
+                    ) : transactionPageQuery.isError ? (
+                        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center">
+                            <p className="text-xs font-bold text-red-700">Gagal memuat transaksi.</p>
+                            <button
+                                type="button"
+                                onClick={() => void transactionPageQuery.refetch()}
+                                className="mt-2 min-h-10 rounded-lg bg-red-600 px-3 text-xs font-bold text-white transition-transform duration-150 active:scale-[0.97]"
+                            >
+                                Coba lagi
+                            </button>
+                        </div>
+                    ) : paginatedTransactions.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-[#EAEFF4] bg-white p-6 text-center">
+                            <FileTextIcon className="mx-auto h-6 w-6 text-[#5A6A85]" />
+                            <p className="mt-2 text-xs font-bold text-[#2A3547]">Tidak ada transaksi yang cocok.</p>
+                            <p className="mt-0.5 text-[11px] text-[#5A6A85]">Ubah filter atau tambahkan transaksi baru.</p>
+                            <button
+                                type="button"
+                                onClick={() => onOpenModal('transaction', 'add')}
+                                className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-accent px-4 text-xs font-bold text-white transition-transform duration-150 active:scale-[0.97]"
+                            >
+                                <Plus className="h-4 w-4" /> Tambah Transaksi
+                            </button>
+                        </div>
+                    ) : (
+                        <ul className="space-y-2">
                             {paginatedTransactions.map(t => {
                                 const subDescription = getTransactionSubDescription(t);
+                                const isIncome = t.type === TransactionType.INCOME;
                                 return (
-                                    <tr key={t.id} className="border-t border-[#EAEFF4]">
-                                        <td className="border-r border-[#EAEFF4] !px-2 !py-2 align-top">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="shrink-0 !text-[10px] text-[#5A6A85]">
-                                                    {new Date(t.date).toLocaleDateString('id-ID')}
-                                                </span>
-                                                <span className={`whitespace-nowrap text-right !text-[10px] font-bold tabular-nums ${t.type === TransactionType.INCOME ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
-                                                    {formatCurrency(t.amount)}
-                                                </span>
-                                            </div>
-                                            <p className="mt-1 !text-[11px] font-bold leading-tight text-[#2A3547] break-words">{t.description}</p>
-                                            <p className="line-clamp-2 !text-[10px] leading-tight text-[#5A6A85] break-words" title={subDescription || undefined}>
-                                                {t.category || '-'}{subDescription ? ` • ${subDescription}` : ''}
-                                            </p>
-                                        </td>
-                                        <td className="w-[128px] !px-1 !py-2 align-top">
-                                            <div className="transactions-mobile-actions flex flex-nowrap items-center justify-center gap-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedTransaction(t)}
-                                                    className="w-7 h-7 min-w-7 min-h-7 rounded-lg border border-[#EAEFF4] bg-white text-brand-accent flex items-center justify-center"
-                                                    title="Detail Transaksi"
-                                                    aria-label="Detail Transaksi"
-                                                >
-                                                    <Eye className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onOpenModal('transaction', 'edit', t)}
-                                                    className="w-7 h-7 min-w-7 min-h-7 rounded-lg border border-[#EAEFF4] bg-white text-orange-600 flex items-center justify-center"
-                                                    title="Edit Transaksi"
-                                                    aria-label="Edit Transaksi"
-                                                >
-                                                    <PencilIcon className="w-3.5 h-3.5" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onDeleteTransaction(t.id)}
-                                                    className="w-7 h-7 min-w-7 min-h-7 rounded-lg border border-[#EAEFF4] bg-white text-red-600 flex items-center justify-center"
-                                                    title="Hapus Transaksi"
-                                                    aria-label="Hapus Transaksi"
-                                                >
-                                                    <Trash2Icon className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                    <li key={t.id} className="rounded-xl border border-[#EAEFF4] bg-white p-3">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <span className="text-[10px] font-medium text-[#5A6A85]">
+                                                {new Date(t.date).toLocaleDateString('id-ID')}
+                                            </span>
+                                            <span className={`text-[11px] font-bold tabular-nums ${isIncome ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+                                                {formatCurrency(t.amount)}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 break-words text-[12px] font-bold leading-snug text-[#2A3547]">{t.description}</p>
+                                        <p className="mt-0.5 break-words text-[10px] leading-snug text-[#5A6A85]">
+                                            {t.category || '-'}{subDescription ? ` • ${subDescription}` : ''}
+                                        </p>
+                                        <div className="mt-2 grid grid-cols-3 gap-1.5 border-t border-[#EAEFF4] pt-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedTransaction(t)}
+                                                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[#EAEFF4] bg-white text-[10px] font-bold text-brand-accent transition-[background-color,transform] duration-150 active:scale-[0.97]"
+                                            >
+                                                <Eye className="h-3.5 w-3.5" /> Detail
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => onOpenModal('transaction', 'edit', t)}
+                                                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[#EAEFF4] bg-white text-[10px] font-bold text-orange-600 transition-[background-color,transform] duration-150 active:scale-[0.97]"
+                                            >
+                                                <PencilIcon className="h-3.5 w-3.5" /> Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => onDeleteTransaction(t.id)}
+                                                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-[#EAEFF4] bg-white text-[10px] font-bold text-red-600 transition-[background-color,transform] duration-150 active:scale-[0.97]"
+                                            >
+                                                <Trash2Icon className="h-3.5 w-3.5" /> Hapus
+                                            </button>
+                                        </div>
+                                    </li>
                                 );
                             })}
-                            {!transactionPageQuery.isLoading && transactionTotal === 0 && (
-                                <tr>
-                                    <td colSpan={4} className="!px-3 !py-5 text-center !text-[11px] text-[#5A6A85]">Tidak ada transaksi yang cocok.</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                        </ul>
+                    )}
                 </div>
                 {/* Desktop table */}
                 <div className="hidden md:block overflow-x-auto">
+                    {transactionPageQuery.isLoading ? (
+                        <p className="py-10 text-center text-sm text-[#5A6A85]">Memuat transaksi...</p>
+                    ) : transactionPageQuery.isError ? (
+                        <div className="py-8 text-center">
+                            <p className="text-sm font-bold text-red-600">Gagal memuat transaksi.</p>
+                            <button
+                                type="button"
+                                onClick={() => void transactionPageQuery.refetch()}
+                                className="mt-2 min-h-10 rounded-lg bg-red-600 px-3 text-xs font-bold text-white transition-transform duration-150 active:scale-[0.97]"
+                            >
+                                Coba lagi
+                            </button>
+                        </div>
+                    ) : (
+                    <>
                     <table className="w-full text-xs lg:text-sm">
                         <thead className="text-xs text-[#5A6A85] uppercase bg-[#F4F6F9]/80 border-b border-[#EAEFF4]">
                             <tr>
@@ -466,8 +495,10 @@ const TransactionsTab: React.FC<TransactionsTabProps> = ({
                             })}
                         </tbody>
                     </table>
-                    {!transactionPageQuery.isLoading && transactionTotal === 0 && (
+                    {transactionTotal === 0 && (
                         <p className="text-center py-10 text-[#5A6A85] text-sm">Tidak ada transaksi yang cocok.</p>
+                    )}
+                    </>
                     )}
                 </div>
 

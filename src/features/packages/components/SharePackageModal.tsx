@@ -6,7 +6,8 @@ import { buildPublicShareUrl } from '../../../utils/publicRouting';
 interface SharePackageModalProps {
     isOpen: boolean;
     onClose: () => void;
-    unionRegions: { value: string; label: string }[];
+    /** Wilayah yang benar-benar punya paket/add-on, bukan seluruh tag wilayah. */
+    regions: { value: string; label: string }[];
 }
 
 interface ShareLink {
@@ -26,7 +27,7 @@ interface ShareScope {
 export const SharePackageModal: React.FC<SharePackageModalProps> = ({
     isOpen,
     onClose,
-    unionRegions,
+    regions,
 }) => {
     const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -49,7 +50,7 @@ export const SharePackageModal: React.FC<SharePackageModalProps> = ({
                 { id: 'catalog', label: 'Katalog Paket', url: buildPublicShareUrl('packages') },
             ],
         },
-        ...unionRegions.map((region) => ({
+        ...regions.map((region) => ({
             key: region.value,
             title: `Khusus Wilayah: ${region.label}`,
             badge: `Wilayah ${region.label}`,

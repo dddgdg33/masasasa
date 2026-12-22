@@ -50,7 +50,7 @@ export const ModernStatCard: React.FC<ModernStatCardProps> = ({
         relative
         bg-white
         rounded-xl sm:rounded-2xl
-        border border-[#EAEFF4]
+        sm:border sm:border-[#EAEFF4]
         p-2.5 sm:p-6
         shadow-[0_9px_17.5px_rgba(0,0,0,0.05)]
         hover:shadow-md

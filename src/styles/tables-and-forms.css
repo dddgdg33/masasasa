@@ -177,14 +177,15 @@ button img,
   }
 }
 
-/* Match labelled CRUD actions to the solid btn-box palette. */
-button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]) {
+/* Match labelled CRUD actions to the solid btn-box palette.
+   Card tiles (buttons wrapping a whole card, e.g. KPI stat cards) opt out. */
+button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]):not(:has(> div)) {
   background-color: var(--color-accent) !important;
   background-image: none !important;
   border-color: var(--color-accent) !important;
   color: #FFFFFF !important;
 }
-button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]):hover {
+button:is([title*="detail" i], [title*="view" i], [title*="lihat" i], [aria-label*="detail" i], [aria-label*="view" i], [aria-label*="lihat" i]):not(:has(> div)):hover {
   background-color: var(--color-accent-hover) !important;
   border-color: var(--color-accent-hover) !important;
 }

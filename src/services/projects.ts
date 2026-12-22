@@ -1,7 +1,7 @@
-import supabase from '../lib/supabaseClient';
-import { Project, AddOn } from '../types';
+import supabase, { isAnonSession } from '../lib/supabaseClient';
+import { Project, AddOn, AssignedTeamMember } from '../types';
 import { publicNamePatternsFromSlug } from '../utils/publicRouting';
-import { uploadImageDataUrl } from './storage';
+import { uploadImageDataUrl, VENDOR_ASSETS_BUCKET } from './storage';
 import {
   normalizeProject,
   type CreateProjectInput,
@@ -23,6 +23,7 @@ export {
 
 const PROJECTS = 'projects';
 const PROJECT_ADD_ONS = 'project_add_ons';
+const PROJECT_TEAM_ASSIGNMENTS = 'project_team_assignments';
 const ADD_ONS = 'add_ons';
 const PACKAGES = 'packages';
 
@@ -148,7 +149,7 @@ export async function updateProject(projectId: string, input: UpdateProjectInput
   if (input.invoiceSignature?.startsWith('data:image/')) {
     input = {
       ...input,
-      invoiceSignature: await uploadImageDataUrl(input.invoiceSignature, 'project-signatures'),
+      invoiceSignature: await uploadImageDataUrl(input.invoiceSignature, 'project-signatures', VENDOR_ASSETS_BUCKET),
     };
   }
 
@@ -185,7 +186,6 @@ export async function updateProject(projectId: string, input: UpdateProjectInput
     ...(input.totalCost !== undefined ? { total_cost: input.totalCost } : {}),
     ...(input.amountPaid !== undefined ? { amount_paid: input.amountPaid } : {}),
     ...(input.paymentStatus !== undefined ? { payment_status: input.paymentStatus } : {}),
-    ...(input.bookingStatus !== undefined ? { booking_status: input.bookingStatus } : {}),
     ...(input.notes !== undefined ? { notes: input.notes || null } : {}),
     ...(input.accommodation !== undefined ? { accommodation: input.accommodation || null } : {}),
     ...(input.driveLink !== undefined ? { drive_link: input.driveLink || null } : {}),
@@ -221,6 +221,8 @@ export async function updateProject(projectId: string, input: UpdateProjectInput
     ...(input.statusHistory !== undefined ? { status_history: input.statusHistory } : {}),
     ...(input.address !== undefined ? { address: input.address || null } : {}),
     ...(input.googleMapsLink !== undefined ? { google_maps_link: input.googleMapsLink || null } : {}),
+    ...(input.sourceLeadId !== undefined ? { source_lead_id: input.sourceLeadId || null } : {}),
+    ...(input.bookingStatus !== undefined ? { booking_status: input.bookingStatus } : {}),
   };
 
   // map duration/unit price if provided
@@ -303,7 +305,6 @@ export async function createProject(input: CreateProjectInput & Partial<UpdatePr
     total_cost: input.totalCost,
     amount_paid: input.amountPaid,
     payment_status: input.paymentStatus,
-    booking_status: input.bookingStatus ?? null,
     notes: input.notes ?? null,
     accommodation: input.accommodation ?? null,
     drive_link: input.driveLink ?? null,
@@ -326,6 +327,7 @@ export async function createProject(input: CreateProjectInput & Partial<UpdatePr
     shipping_details: input.shippingDetails ?? null,
     status_history: input.statusHistory ?? [],
     address: input.address ?? null,
+    source_lead_id: input.sourceLeadId ?? null,
   };
 
   // Only add duration/unit price if explicitly provided by the caller
@@ -354,6 +356,14 @@ export async function createProject(input: CreateProjectInput & Partial<UpdatePr
 
 export async function listProjectsByClientId(clientId: string): Promise<Project[]> {
   if (!clientId) return [];
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_list_projects_by_client', { p_client_id: clientId });
+    if (error) {
+      console.warn('[listProjectsByClientId] rpc error:', error);
+      return [];
+    }
+    return (data || []).map((row: any) => normalizeProject(row));
+  }
   const { data, error } = await supabase
     .from(PROJECTS)
     .select('*')
@@ -370,6 +380,21 @@ export async function listProjectsByClientId(clientId: string): Promise<Project[
 export async function getProjectWithRelations(
   projectId: string,
 ): Promise<Project | null> {
+  if (await isAnonSession()) {
+    const patterns = publicNamePatternsFromSlug(projectId);
+    const clientPatterns = patterns ?? [projectId];
+    const { data, error } = await supabase.rpc('public_resolve_project', {
+      p_id: projectId,
+      p_patterns: patterns,
+      p_client_patterns: clientPatterns,
+    });
+    if (error) throw error;
+    if (!data?.project) return null;
+    const project = normalizeProject(data.project as ProjectRow);
+    project.addOns = Array.isArray(data.addOns) ? (data.addOns as AddOn[]) : [];
+    return project;
+  }
+
   let data: ProjectRow | null = null;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId)) {
     const result = await supabase.from(PROJECTS).select('*').eq('id', projectId).maybeSingle();
@@ -475,6 +500,38 @@ export async function listProjectsWithRelations(options: { limit?: number; offse
   const projectIds = projects.map(p => p.id);
 
   if (projectIds.length === 0) return [];
+
+  // Fetch team assignments so project.team is populated from the real table.
+  try {
+    const { data: assignmentData, error: assignmentError } = await supabase
+      .from(PROJECT_TEAM_ASSIGNMENTS)
+      .select('project_id, member_id, member_name, member_role, fee, sub_job')
+      .in('project_id', projectIds);
+
+    if (assignmentError) {
+      console.warn('Failed to fetch project team assignments:', assignmentError);
+    } else {
+      const teamsByProject = new Map<string, AssignedTeamMember[]>();
+      (assignmentData || []).forEach((row: any) => {
+        const projectId = row.project_id;
+        if (!projectId) return;
+        const team = teamsByProject.get(projectId) || [];
+        team.push({
+          memberId: String(row.member_id || ''),
+          name: String(row.member_name || ''),
+          role: String(row.member_role || ''),
+          fee: Number(row.fee || 0),
+          subJob: typeof row.sub_job === 'string' ? row.sub_job : undefined,
+        });
+        teamsByProject.set(projectId, team);
+      });
+      projects.forEach(project => {
+        project.team = teamsByProject.get(project.id) || [];
+      });
+    }
+  } catch (e) {
+    console.warn('Failed to fetch project team assignments:', e);
+  }
 
   // Fetch add-ons for these projects
   try {

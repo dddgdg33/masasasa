@@ -123,8 +123,12 @@ export const PublicPackagesStyles: React.FC = () => (
                 padding-top: 0.75rem !important;
                 border-top: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent) !important;
             }
-            #package-booking-form input.input-field:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
-            #package-booking-form select.input-field {
+            :is(#root, .app-modal-dialog) #package-booking-form .input-group label.input-label {
+                font-size: 14px !important;
+                line-height: 1.35 !important;
+            }
+            :is(#root, .app-modal-dialog) #package-booking-form input.input-field:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+            :is(#root, .app-modal-dialog) #package-booking-form select.input-field {
                 box-sizing: border-box;
                 min-height: 44px !important;
                 height: 44px !important;
@@ -158,7 +162,7 @@ export const PublicPackagesStyles: React.FC = () => (
                 font-size: 0.875rem !important;
                 line-height: 1.5 !important;
             }
-            .template-wrapper .package-card-cover { aspect-ratio: 4 / 3 !important; height: auto !important; }
+            .template-wrapper .package-card-cover { aspect-ratio: 16 / 9 !important; height: auto !important; }
             .template-wrapper .package-category-title {
                 font-size: 1.5rem !important;
                 line-height: 1.25 !important;
@@ -189,19 +193,25 @@ export const PublicPackagesStyles: React.FC = () => (
                 overflow: visible !important;
             }
             .template-wrapper .package-duration-heading { font-size: 0.75rem !important; }
+            .template-wrapper .package-duration-item {
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 0.35rem !important;
+                grid-column: 1 / -1 !important;
+                width: 100% !important;
+                min-width: 0 !important;
+            }
             .template-wrapper .package-duration-option {
-                min-height: 44px !important;
-                padding: 0.45rem 0.5rem !important;
+                min-height: 40px !important;
+                padding: 0.5rem 0.65rem !important;
                 min-width: 0 !important;
                 max-width: 100% !important;
                 width: 100% !important;
-                flex: initial !important;
-                gap: 0.2rem !important;
                 display: flex !important;
-                flex-direction: column !important;
+                flex-direction: row !important;
                 align-items: center !important;
-                justify-content: center !important;
-                text-align: center !important;
+                justify-content: flex-start !important;
+                text-align: left !important;
             }
             .template-wrapper .package-duration-label {
                 font-size: 0.8rem !important;
@@ -214,20 +224,18 @@ export const PublicPackagesStyles: React.FC = () => (
                 text-overflow: clip !important;
                 overflow-wrap: anywhere !important;
                 display: block !important;
-                text-align: center !important;
+                text-align: left !important;
             }
             .template-wrapper .package-duration-price {
-                font-size: 1rem !important;
+                font-size: 1.5rem !important;
                 font-weight: 600 !important;
                 line-height: 1.15 !important;
                 color: var(--color-text-light) !important;
+                letter-spacing: -0.02em !important;
                 white-space: nowrap !important;
-                flex-shrink: 0 !important;
                 max-width: 100% !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
                 display: block !important;
-                text-align: center !important;
+                text-align: left !important;
             }
 
             /* Mobile booking button — kecil namun tetap nyaman dibaca */

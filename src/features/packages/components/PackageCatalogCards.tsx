@@ -43,9 +43,7 @@ export const PackageCatalogCards: React.FC<PackageCatalogCardsProps> = ({
     // Add-on diletakkan di kolom samping saat paket & add-on sama-sama ada.
     const sideBySide = hasPackages && hasAddOns;
 
-    const packageGridClass = sideBySide
-        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-2.5 sm:gap-3 items-stretch'
-        : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2.5 sm:gap-3 items-stretch';
+    const packageGridClass = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 items-stretch';
 
     const addOnGridClass = sideBySide
         ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5'

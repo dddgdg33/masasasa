@@ -21,7 +21,7 @@ export const CashWidget: React.FC<CashWidgetProps> = ({ card, onTopUp, onEdit, o
             <div className={`
                 relative w-full h-full px-5 py-6 rounded-3xl text-white shadow-xl flex flex-col justify-between 
                 grad-orange
-                transition-all duration-300 group-hover:shadow-2xl group-hover:scale-[1.02]
+                transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:shadow-2xl [@media(hover:hover)]:group-hover:scale-[1.02]
                 overflow-hidden
                 min-h-[200px]
             `}>
@@ -54,9 +54,9 @@ export const CashWidget: React.FC<CashWidgetProps> = ({ card, onTopUp, onEdit, o
                 </div>
 
                 {/* Actions on hover */}
-                <div className="absolute top-3 right-3 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 non-printable z-20">
-                    <button onClick={(e) => { e.stopPropagation(); onTopUp(); }} className="bg-white/20 hover:bg-white/30 text-white rounded-full p-2 backdrop-blur-sm" title="Top-up Tunai"><ArrowUpIcon className="w-4 h-4" /></button>
-                    <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="bg-white/20 hover:bg-white/30 text-white rounded-full p-2 backdrop-blur-sm" title="Edit"><PencilIcon className="w-4 h-4" /></button>
+                <div className="absolute top-3 right-3 flex items-center gap-2 transition-opacity duration-300 group-focus-within:opacity-100 group-hover:opacity-100 non-printable z-20">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onTopUp(); }} className="rounded-full bg-white/20 p-2 text-white backdrop-blur-sm transition-[background-color,transform] duration-150 hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95" title="Top-up Tunai" aria-label="Top-up Tunai"><ArrowUpIcon className="w-4 h-4" /></button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded-full bg-white/20 p-2 text-white backdrop-blur-sm transition-[background-color,transform] duration-150 hover:bg-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95" title="Edit" aria-label="Edit Kas Tunai"><PencilIcon className="w-4 h-4" /></button>
                 </div>
             </div>
 

@@ -107,78 +107,11 @@ export const PackageCard: React.FC<PackageCardProps> = ({
                         <span className="text-[9px] font-semibold text-[#5A6A85]">{'Tanpa Foto Sampul'}</span>
                     </div>
                 )}
-                
-                {pkg.coverImages && pkg.coverImages.length > 0 && (
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-black/30" />
-                )}
-
-                {/* Badges on Cover */}
-                <div className="hidden sm:flex absolute top-2 left-2 right-2 flex-wrap items-start justify-between gap-1.5">
-                    <span className="inline-flex min-w-0 max-w-full items-center gap-1 text-[8px] font-semibold px-1.5 py-0.5 rounded-full bg-black/60 text-white backdrop-blur-md border border-white/10 shadow-sm package-card-pill package-card-category-pill">
-                        <Tag className="w-2.5 h-2.5 text-cyan-400 flex-shrink-0" />
-                        <span className="package-card-badge-text min-w-0">{pkg.category || 'Umum'}</span>
-                    </span>
-
-                    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
-                        {pkg.region && (
-                            <span className="package-card-pill package-card-region-badge inline-flex min-w-0 max-w-full items-center gap-1 text-[8px] font-semibold px-1.5 py-0.5 rounded-full bg-white/95 text-[#2A3547] backdrop-blur-md shadow-sm uppercase tracking-wider">
-                                <MapPin className="w-2.5 h-2.5 text-brand-accent flex-shrink-0" />
-                                <span className="package-card-badge-text min-w-0">{pkg.region}</span>
-                            </span>
-                        )}
-                        {(onMoveUp || onMoveDown) && (
-                            <div className="package-card-toolbar inline-flex items-center gap-0.5 rounded-full bg-white/90 backdrop-blur-md border border-[#EAEFF4] shadow-sm px-1 py-0.5">
-                                {orderIndex !== undefined && (
-                                    <span className="package-card-order-label text-[8px] font-bold text-[#5A6A85] px-0.5">#{orderIndex + 1}</span>
-                                )}
-                                <span title="Geser kartu untuk mengubah urutan" className="flex items-center">
-                                    <GripVertical className="h-3.5 w-3.5 text-[#5A6A85]" aria-hidden="true" />
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); onMoveUp?.(); }}
-                                    disabled={!canMoveUp}
-                                    className="package-card-action-button w-5 h-5 rounded-full hover:bg-brand-accent text-[#5A6A85] hover:text-white flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                                    title="Pindah ke Atas"
-                                    aria-label="Pindah ke Atas"
-                                >
-                                    <ChevronUp className="w-3 h-3" />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); onMoveDown?.(); }}
-                                    disabled={!canMoveDown}
-                                    className="package-card-action-button w-5 h-5 rounded-full hover:bg-brand-accent text-[#5A6A85] hover:text-white flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                                    title="Pindah ke Bawah"
-                                    aria-label="Pindah ke Bawah"
-                                >
-                                    <ChevronDown className="w-3 h-3" />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Price display pinned on bottom-left of cover */}
-                <div className="hidden sm:flex absolute bottom-2 left-2 right-2 items-end justify-between gap-2">
-                    <div className="min-w-0">
-                        <p className="text-[9px] uppercase font-semibold tracking-wider text-white/80">{'Investasi'}</p>
-                        <p className="text-sm font-bold text-white drop-shadow-sm leading-tight truncate">
-                            {formatCurrency(currentPrice)}
-                        </p>
-                    </div>
-                    {pkg.durationOptions && pkg.durationOptions.length > 1 && (
-                        <span className="text-[9px] font-medium bg-black/40 text-white/90 px-1.5 py-0.5 rounded-md backdrop-blur-sm border border-white/10 flex items-center gap-1 flex-shrink-0">
-                            <Clock className="w-3 h-3 text-white/80" />
-                            <span>{pkg.durationOptions.length} durasi</span>
-                        </span>
-                    )}
-                </div>
             </div>
 
             {/* ── Card Content ── */}
             <div className="p-2 sm:p-2.5 flex-1 flex flex-col gap-1.5 sm:gap-2">
-                <div className="sm:hidden flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 flex-wrap items-center gap-1">
                         <span className="package-card-pill inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-brand-accent/10 px-2 py-1 text-[10px] font-semibold text-brand-accent">
                             <Tag className="h-3 w-3 flex-shrink-0" />
@@ -221,7 +154,7 @@ export const PackageCard: React.FC<PackageCardProps> = ({
                     )}
                 </div>
 
-                <div className="sm:hidden flex min-w-0 items-center justify-between gap-2 border-b border-[#EAEFF4] pb-2">
+                <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[#EAEFF4] pb-2">
                     <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6A85]">{'Investasi'}</p>
                         <p className="package-card-price truncate text-base font-black leading-tight text-brand-accent tracking-tight">{formatCurrency(currentPrice)}</p>

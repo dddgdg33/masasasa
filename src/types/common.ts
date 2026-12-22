@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Client, Lead } from './clients';
+import type { Booking } from './bookings';
 import type { Card, FinancialPocket, PromoCode, Transaction } from './finance';
 import type { AddOn, Package } from './packages';
 import type { Profile } from './profile';
@@ -68,11 +69,16 @@ export enum ViewType {
   SETTINGS = 'Pengaturan',
   VENDOR_PROFILE = 'Profil Vendor',
   BIO_LINKS = 'Link Publik',
+  TEAM = 'Tim / Vendor',
   INVOICES = 'Daftar Invoice',
 }
 
 export enum PerformanceNoteType {
-  }
+  PRAISE = 'Pujian',
+  CONCERN = 'Perhatian',
+  LATE_DEADLINE = 'Keterlambatan Deadline',
+  GENERAL = 'Umum',
+}
 
 export enum SatisfactionLevel {
   VERY_SATISFIED = 'Sangat Puas',
@@ -128,6 +134,7 @@ export interface VendorData {
 export interface PublicBookingFormProps {
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
   setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;

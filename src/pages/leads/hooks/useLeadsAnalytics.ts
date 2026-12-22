@@ -75,6 +75,16 @@ export function useLeadsAnalytics({
         );
     }, [packages, addOns, userProfile.publicPageConfig?.packageRegions]);
 
+    // Wilayah yang benar-benar punya paket/add-on, untuk tautan booking/katalog publik.
+    const regionsWithContent = useMemo(() => {
+        const hasContent = (region: string) => {
+            const key = region.trim().toLowerCase();
+            return packages.some(p => String(p.region || '').trim().toLowerCase() === key)
+                || addOns.some(a => String(a.region || '').trim().toLowerCase() === key);
+        };
+        return unionRegions.filter(region => hasContent(region.value));
+    }, [unionRegions, packages, addOns]);
+
     const uniqueCities = useMemo(() => {
         const set = new Set<string>();
         leads.forEach(l => {
@@ -360,6 +370,7 @@ export function useLeadsAnalytics({
         activeLeadFilterCount,
         leadSourceOptions,
         unionRegions,
+        regionsWithContent,
         uniqueCities,
         filteredLeads,
         paginatedLeads,

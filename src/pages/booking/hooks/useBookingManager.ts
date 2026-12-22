@@ -6,10 +6,13 @@ import {
     Lead,
     LeadStatus,
     NavigationAction,
+    PaymentStatus,
     Project,
     ViewType,
 } from '../../../types';
-import { deleteProject, updateProject } from '../../../services/projects';
+import { Booking } from '../../../types/bookings';
+import { createProject, deleteProject, updateProject } from '../../../services/projects';
+import { deleteBooking, relinkBookingTransactionsToProject, removeBookingDpTransactions, updateBooking } from '../../../services/bookings';
 import { createLead as createLeadRow, updateLead as updateLeadRow } from '../../../services/leads';
 import { BookingEntry } from '../components/BookingListPanel';
 import { confirmDialog } from '../../../shared/ui/ConfirmDialog';
@@ -22,6 +25,8 @@ interface UseBookingManagerParams {
     clients: Client[];
     projects: Project[];
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+    bookings: Booking[];
+    setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
     handleNavigation: (view: ViewType, action?: NavigationAction) => void;
     showNotification: (message: string) => void;
 }
@@ -34,13 +39,15 @@ export const useBookingManager = ({
     clients,
     projects,
     setProjects,
+    bookings,
+    setBookings,
     handleNavigation,
     showNotification,
 }: UseBookingManagerParams) => {
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState<'new' | 'confirmed' | 'analytics'>('new');
+    const [activeTab, setActiveTab] = useState<'new' | 'confirmed' | 'rejected' | 'analytics'>('new');
     const [showVisualSummary, setShowVisualSummary] = useState(false);
     const [viewingProofUrl, setViewingProofUrl] = useState<string | null>(null);
     const [whatsappTemplateModal, setWhatsappTemplateModal] = useState<{ project: Project; client: Client } | null>(null);
@@ -50,21 +57,67 @@ export const useBookingManager = ({
 
     const activeBookingFilterCount = [dateFrom, dateTo].filter(Boolean).length;
 
+    // Map bookings to BookingEntry format (primary source: bookings table)
     const allBookings = useMemo<BookingEntry[]>(() => {
-        return projects
-            .filter(p => p.bookingStatus)
+        const bookingEntries: BookingEntry[] = bookings.map(booking => {
+            const clientId = booking.clientId;
+            const client = clients.find(c => c.id === clientId);
+            const matchedLead = clientId
+                ? leads.find(l => l.convertedClientId === clientId) ||
+                  leads.find(l => l.notes?.includes(clientId))
+                : undefined;
+            const lead = matchedLead || ({
+                id: `lead-fallback-${booking.id}`,
+                name: booking.clientName,
+                date: booking.date,
+            } as Lead);
+            // Create a synthetic project object for BookingEntry compatibility
+            const syntheticProject: Project = {
+                id: booking.id,
+                projectName: booking.projectName,
+                clientName: booking.clientName,
+                clientId: clientId || '',
+                projectType: booking.projectType,
+                packageName: booking.packageName,
+                packageId: booking.packageId || '',
+                date: booking.date,
+                location: booking.location,
+                address: booking.address,
+                totalCost: booking.totalCost,
+                amountPaid: booking.amountPaid,
+                dpProofUrl: booking.dpProofUrl,
+                bookingStatus: booking.status,
+                // Fill in minimal required fields
+                progress: 0,
+                status: 'Dikonfirmasi',
+                paymentStatus: PaymentStatus.BELUM_BAYAR,
+                notes: booking.notes,
+                addOns: booking.addOns,
+                additionalPackages: booking.additionalPackages,
+                completedDigitalItems: booking.completedDigitalItems,
+            };
+            return { lead, project: syntheticProject };
+        });
+
+        // Fallback: include legacy projects with booking_status (for backward compatibility)
+        const legacyEntries: BookingEntry[] = projects
+            .filter(p => p.bookingStatus && !bookings.some(b => b.projectId === p.id))
             .map(project => {
-                const lead =
-                    leads.find(l => l.notes?.includes(project.clientId)) ||
-                    ({
-                        id: `lead-fallback-${project.id}`,
-                        name: project.clientName,
-                        date: project.date,
-                    } as Lead);
+                const matchedLead = project.clientId
+                    ? leads.find(l => l.convertedClientId === project.clientId) ||
+                      leads.find(l => l.notes?.includes(project.clientId))
+                    : undefined;
+                const lead = matchedLead || ({
+                    id: `lead-fallback-${project.id}`,
+                    name: project.clientName,
+                    date: project.date,
+                } as Lead);
                 return { lead, project };
-            })
+            });
+
+        return [...bookingEntries, ...legacyEntries]
             .sort((a, b) => new Date(b.lead.date).getTime() - new Date(a.lead.date).getTime());
-    }, [projects, leads]);
+    }, [bookings, projects, leads, clients]);
 
     const newBookings = useMemo(
         () => allBookings.filter(b => b.project.bookingStatus === BookingStatus.BARU),
@@ -73,6 +126,11 @@ export const useBookingManager = ({
 
     const confirmedBookings = useMemo(
         () => allBookings.filter(b => b.project.bookingStatus === BookingStatus.TERKONFIRMASI),
+        [allBookings],
+    );
+
+    const rejectedBookings = useMemo(
+        () => allBookings.filter(b => b.project.bookingStatus === BookingStatus.DITOLAK),
         [allBookings],
     );
 
@@ -108,6 +166,11 @@ export const useBookingManager = ({
         [confirmedBookings, matchesSearchAndDate],
     );
 
+    const filteredRejectedBookings = useMemo(
+        () => rejectedBookings.filter(matchesSearchAndDate),
+        [rejectedBookings, matchesSearchAndDate],
+    );
+
     const syncedClientIds = useRef(new Set<string>());
     const syncingClientIds = useRef(new Set<string>());
     const hasSyncedExistingBookings = useRef(false);
@@ -121,7 +184,10 @@ export const useBookingManager = ({
             try {
                 const client = clients.find(item => item.id === clientId);
                 const clientName = client?.name || project.clientName;
+                // Untuk entri booking, project.id adalah id booking; pakai id proyek asli bila ada.
+                const linkedProjectId = bookings.find(item => item.id === project.id)?.projectId;
                 const existingLead =
+                    leads.find(lead => lead.convertedClientId === clientId) ||
                     leads.find(lead => lead.notes?.includes(clientId)) ||
                     leads.find(lead => lead.name.trim().toLowerCase() === clientName.trim().toLowerCase());
                 const linkedNotes = existingLead?.notes?.includes(clientId)
@@ -129,13 +195,15 @@ export const useBookingManager = ({
                     : [existingLead?.notes, `Dikonversi menjadi Pengantin ID: ${clientId}`].filter(Boolean).join('\n');
 
                 if (existingLead) {
-                    if (existingLead.status === LeadStatus.CONVERTED && existingLead.notes?.includes(clientId)) {
+                    if (existingLead.status === LeadStatus.CONVERTED && existingLead.convertedClientId === clientId) {
                         syncedClientIds.current.add(clientId);
                         return;
                     }
                     const updated = await updateLeadRow(existingLead.id, {
                         status: LeadStatus.CONVERTED,
                         notes: linkedNotes,
+                        convertedClientId: clientId,
+                        convertedProjectId: linkedProjectId || project.id,
                     });
                     setLeads(prev => prev.map(lead => (lead.id === updated.id ? updated : lead)));
                 } else {
@@ -148,6 +216,8 @@ export const useBookingManager = ({
                         notes: `Dikonversi dari booking terkonfirmasi. Pengantin ID: ${clientId}`,
                         whatsapp: client?.whatsapp || client?.phone || undefined,
                         address: client?.address || client?.homeAddress || undefined,
+                        convertedClientId: clientId,
+                        convertedProjectId: linkedProjectId || project.id,
                     });
                     setLeads(prev => (prev.some(lead => lead.id === created.id) ? prev : [created, ...prev]));
                 }
@@ -156,7 +226,7 @@ export const useBookingManager = ({
                 syncingClientIds.current.delete(clientId);
             }
         },
-        [clients, leads, setLeads],
+        [bookings, clients, leads, setLeads],
     );
 
     useEffect(() => {
@@ -220,8 +290,16 @@ export const useBookingManager = ({
     const handleDeleteBooking = async (projectId: string, clientName: string) => {
         if (!(await confirmDialog(`Apakah Anda yakin ingin menghapus booking untuk ${clientName}? Tindakan ini tidak dapat dibatalkan.`))) return;
         try {
-            await deleteProject(projectId);
-            setProjects(prev => prev.filter(p => p.id !== projectId));
+            // Check if this is a booking (from bookings table) or legacy project
+            const booking = bookings.find(b => b.id === projectId);
+            if (booking) {
+                await deleteBooking(projectId);
+                setBookings(prev => prev.filter(b => b.id !== projectId));
+            } else {
+                // Legacy: delete the project
+                await deleteProject(projectId);
+                setProjects(prev => prev.filter(p => p.id !== projectId));
+            }
             showNotification('Booking berhasil dihapus.');
         } catch (err) {
             console.error('[Booking] Failed to delete booking:', err);
@@ -234,21 +312,91 @@ export const useBookingManager = ({
     };
 
     const handleStatusChange = async (projectId: string, newStatus: BookingStatus) => {
-        const prevStatus = projects.find(p => p.id === projectId)?.bookingStatus;
+        const booking = bookings.find(b => b.id === projectId);
+        const prevStatus = booking?.status || projects.find(p => p.id === projectId)?.bookingStatus;
         const project = projects.find(p => p.id === projectId);
-        setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, bookingStatus: newStatus } : p)));
-        try {
-            await updateProject(projectId, { bookingStatus: newStatus });
-        } catch (err) {
-            console.warn('[Booking] Failed to persist booking status:', err);
-            setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, bookingStatus: prevStatus } : p)));
-            showNotification('Gagal menyimpan perubahan status booking. Silakan coba lagi.');
-            return;
+
+        if (booking) {
+            // Update booking table
+            setBookings(prev => prev.map(b => (b.id === projectId ? { ...b, status: newStatus } : b)));
+            try {
+                await updateBooking(projectId, { status: newStatus });
+            } catch (err) {
+                console.warn('[Booking] Failed to persist booking status:', err);
+                setBookings(prev => prev.map(b => (b.id === projectId ? { ...b, status: booking.status } : b)));
+                showNotification('Gagal menyimpan perubahan status booking. Silakan coba lagi.');
+                return;
+            }
+        } else if (project) {
+            // Legacy: update project table
+            setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, bookingStatus: newStatus } : p)));
+            try {
+                await updateProject(projectId, { bookingStatus: newStatus });
+            } catch (err) {
+                console.warn('[Booking] Failed to persist booking status:', err);
+                setProjects(prev => prev.map(p => (p.id === projectId ? { ...p, bookingStatus: prevStatus ?? undefined } : p)));
+                showNotification('Gagal menyimpan perubahan status booking. Silakan coba lagi.');
+                return;
+            }
         }
 
-        if (newStatus === BookingStatus.TERKONFIRMASI && project) {
+        if (newStatus === BookingStatus.DITOLAK && booking) {
+            // Booking ditolak: DP yang belum masuk ke ledger acara ditarik dari keuangan.
             try {
-                await syncBookingToLead(project);
+                await removeBookingDpTransactions(booking.id);
+            } catch (err) {
+                console.warn('[Booking] Failed to remove DP transactions:', err);
+                showNotification('Booking ditolak, tetapi transaksi DP gagal dihapus dari keuangan.');
+                return;
+            }
+        }
+
+        if (newStatus === BookingStatus.TERKONFIRMASI && booking && !booking.projectId) {
+            // Konfirmasi booking → buat Project dan tautkan booking.projectId
+            try {
+                const remaining = booking.totalCost - booking.amountPaid;
+                const createdProject = await createProject({
+                    projectName: booking.projectName,
+                    clientName: booking.clientName,
+                    clientId: booking.clientId || '',
+                    projectType: booking.projectType,
+                    packageName: booking.packageName,
+                    packageId: booking.packageId,
+                    date: booking.date,
+                    location: booking.location,
+                    address: booking.address,
+                    status: 'Dikonfirmasi',
+                    totalCost: booking.totalCost,
+                    amountPaid: booking.amountPaid,
+                    paymentStatus: booking.amountPaid > 0
+                        ? (remaining <= 0 ? PaymentStatus.LUNAS : PaymentStatus.DP_TERBAYAR)
+                        : PaymentStatus.BELUM_BAYAR,
+                    notes: booking.notes,
+                    durationSelection: booking.durationSelection,
+                    unitPrice: booking.unitPrice,
+                    promoCodeId: booking.promoCodeId,
+                    discountAmount: booking.discountAmount,
+                    transportCost: booking.transportCost,
+                    dpProofUrl: booking.dpProofUrl,
+                    completedDigitalItems: booking.completedDigitalItems,
+                    addOns: booking.addOns,
+                    additionalPackages: booking.additionalPackages,
+                    sourceLeadId: booking.leadId,
+                });
+                await updateBooking(booking.id, { projectId: createdProject.id, status: BookingStatus.TERKONFIRMASI });
+                setBookings(prev => prev.map(b => (b.id === booking.id ? { ...b, projectId: createdProject.id } : b)));
+                setProjects(prev => prev.some(p => p.id === createdProject.id) ? prev : [createdProject, ...prev]);
+                await relinkBookingTransactionsToProject(booking.id, createdProject.id);
+            } catch (err) {
+                console.error('[Booking] Gagal membuat proyek dari booking:', err);
+                showNotification('Booking dikonfirmasi, tetapi pembuatan proyek gagal. Coba lagi.');
+                return;
+            }
+        }
+
+        if (newStatus === BookingStatus.TERKONFIRMASI && (project || booking)) {
+            try {
+                await syncBookingToLead(project || (booking as any));
             } catch (err) {
                 console.warn('[Booking] Failed to sync confirmed booking to conversions:', err);
                 showNotification('Booking dikonfirmasi, tetapi data konversi gagal disinkronkan.');
@@ -257,6 +405,10 @@ export const useBookingManager = ({
         }
 
         showNotification(`Booking berhasil ${newStatus === BookingStatus.TERKONFIRMASI ? 'dikonfirmasi' : 'ditolak'}.`);
+    };
+
+    const handleRejectBooking = (projectId: string) => {
+        void handleStatusChange(projectId, BookingStatus.DITOLAK);
     };
 
     return {
@@ -284,13 +436,16 @@ export const useBookingManager = ({
         allBookings,
         newBookings,
         confirmedBookings,
+        rejectedBookings,
         filteredNewBookings,
         filteredConfirmedBookings,
+        filteredRejectedBookings,
         packageDonutData,
         mostPopularPackage,
         statModalData,
         handleDeleteBooking,
         handleEditBooking,
         handleStatusChange,
+        handleRejectBooking,
     };
 };

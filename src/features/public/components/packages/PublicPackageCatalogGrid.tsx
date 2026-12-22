@@ -86,7 +86,7 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                 </div>
             )}
             <div
-                className="package-card-cover w-full aspect-[4/3] sm:aspect-auto sm:h-56 bg-brand-bg relative overflow-hidden group"
+                className="package-card-cover w-full aspect-video sm:aspect-auto sm:h-56 bg-brand-bg relative overflow-hidden group"
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
             >
@@ -150,11 +150,13 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                         <p className="package-duration-heading text-xs font-semibold text-brand-text-secondary">Pilihan Durasi</p>
                         <div className="package-duration-row flex flex-nowrap gap-2 overflow-x-auto pb-1">
                             {pkg.durationOptions.map(option => (
-                                <div key={option.label} className="package-duration-option flex items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-bg/50 px-3 py-2 text-xs shrink-0">
-                                    <span className="package-duration-label font-semibold text-brand-text-secondary truncate">
-                                        {option.label}{option.default ? ' · Default' : ''}
-                                    </span>
-                                    <span className="package-duration-price shrink-0 font-semibold text-brand-text-light">
+                                <div key={option.label} className="package-duration-item flex flex-col gap-1.5 shrink-0">
+                                    <div className="package-duration-option flex items-center rounded-xl border border-brand-border bg-brand-bg/50 px-3 py-2 text-xs">
+                                        <span className="package-duration-label font-semibold text-brand-text-secondary">
+                                            {option.label}{option.default ? ' · Default' : ''}
+                                        </span>
+                                    </div>
+                                    <span className="package-duration-price font-semibold text-brand-text-light text-2xl md:text-3xl">
                                         {formatCurrency(option.price)}
                                     </span>
                                 </div>
@@ -212,6 +214,8 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
     );
 };
 
+const PACKAGES_PER_CATEGORY_PAGE = 4;
+
 export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> = ({
     packagesByCategory,
     visibleAddOns,
@@ -221,7 +225,17 @@ export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> =
     onOpenTermsModal,
     onOpenWorkflowModal,
     onOpenBookingModal,
-}) => (
+}) => {
+    const [expandedCategories, setExpandedCategories] = useState<Record<string, number>>({});
+
+    const showMoreInCategory = (category: string) => {
+        setExpandedCategories(prev => ({
+            ...prev,
+            [category]: (prev[category] ?? PACKAGES_PER_CATEGORY_PAGE) + PACKAGES_PER_CATEGORY_PAGE,
+        }));
+    };
+
+    return (
     <div className="grid lg:grid-cols-3 gap-8 md:gap-10 items-start">
         <section className="lg:col-span-2 min-w-0 space-y-16">
             {Object.keys(packagesByCategory).length === 0 && (
@@ -240,7 +254,11 @@ export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> =
                     </button>
                 </div>
             )}
-            {Object.entries(packagesByCategory).map(([category, pkgs]) => (
+            {Object.entries(packagesByCategory).map(([category, pkgs]) => {
+                const visibleCount = expandedCategories[category] ?? PACKAGES_PER_CATEGORY_PAGE;
+                const visiblePkgs = pkgs.slice(0, visibleCount);
+                const remaining = pkgs.length - visiblePkgs.length;
+                return (
                 <div key={category} className="space-y-6">
                     <div className="max-w-2xl">
                         <h3 className="package-category-title text-2xl md:text-3xl font-semibold text-brand-text-light tracking-tight">{category}</h3>
@@ -249,7 +267,7 @@ export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> =
                         </p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                        {pkgs.map((pkg, index) => (
+                        {visiblePkgs.map((pkg, index) => (
                             <PackageCard
                                 key={pkg.id}
                                 pkg={pkg}
@@ -261,8 +279,20 @@ export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> =
                             />
                         ))}
                     </div>
+                    {remaining > 0 && (
+                        <div className="flex justify-center pt-2">
+                            <button
+                                type="button"
+                                onClick={() => showMoreInCategory(category)}
+                                className="px-6 py-2.5 rounded-xl border border-brand-border bg-brand-surface text-brand-text-light text-xs font-semibold hover:border-brand-accent hover:text-brand-accent transition-colors"
+                            >
+                                Lihat {Math.min(remaining, PACKAGES_PER_CATEGORY_PAGE)} Paket Lainnya ({remaining} tersisa)
+                            </button>
+                        </div>
+                    )}
                 </div>
-            ))}
+                );
+            })}
         </section>
 
         {visibleAddOns.length > 0 && (
@@ -288,4 +318,5 @@ export const PublicPackageCatalogGrid: React.FC<PublicPackageCatalogGridProps> =
             </aside>
         )}
     </div>
-);
+    );
+};

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Client, Project } from '../../../types';
+import { Client, Project, Transaction } from '../../../types';
 import { getClientByPortalAccessId } from '../../../services/clients';
 import { listProjectsByClientId } from '../../../services/projects';
+import { normalizeTransaction } from '../../../services/transactions';
+import { supabase } from '../../../lib/supabaseClient';
 import { toPublicNameSlug } from '../../../utils/publicRouting';
 import { PortalViewingDocument } from '../components/portal/portalUtils';
 
@@ -14,6 +16,7 @@ interface UseClientPortalParams {
 export function useClientPortal({ accessId, clients, projects }: UseClientPortalParams) {
   const [fetchedClient, setFetchedClient] = useState<Client | null>(null);
   const [fetchedProjects, setFetchedProjects] = useState<Project[]>([]);
+  const [fetchedTransactions, setFetchedTransactions] = useState<Transaction[]>([]);
   const [isFetchingDirect, setIsFetchingDirect] = useState(false);
   const [hasAttemptedDirectFetch, setHasAttemptedDirectFetch] = useState(false);
 
@@ -72,6 +75,31 @@ export function useClientPortal({ accessId, clients, projects }: UseClientPortal
       : (fetchedProjects || []);
   }, [projects, fetchedProjects, client]);
 
+  const projectIdsKey = useMemo(() => clientProjects.map(p => p.id).filter(Boolean).sort().join(','), [clientProjects]);
+
+  // Transaksi portal diambil lewat RPC (anon tidak punya akses tabel transactions).
+  useEffect(() => {
+    if (!projectIdsKey) {
+      setFetchedTransactions([]);
+      return;
+    }
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('public_list_transactions_by_projects', { p_project_ids: projectIdsKey.split(',') });
+        if (!active || error) return;
+        setFetchedTransactions(((data || []) as any[]).map(normalizeTransaction));
+      } catch (err) {
+        console.warn('[ClientPortal] transactions fetch error:', err);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [projectIdsKey]);
+
+  const portalTransactions = fetchedTransactions.length > 0 ? fetchedTransactions : [];
+
   const [viewingDocument, setViewingDocument] = useState<PortalViewingDocument | null>(null);
   const [activeTab, setActiveTab] = useState<string>(isVendorClient ? 'proyek' : 'beranda');
 
@@ -90,6 +118,7 @@ export function useClientPortal({ accessId, clients, projects }: UseClientPortal
     client,
     isVendorClient,
     clientProjects,
+    portalTransactions,
     isFetchingDirect,
     hasAttemptedDirectFetch,
     viewingDocument,

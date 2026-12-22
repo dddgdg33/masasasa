@@ -1,4 +1,6 @@
 import type { AddOn } from './packages';
+import type { BookingStatus } from './bookings';
+import type { AssignedTeamMember } from './team';
 
 export interface SubStatusConfig {
   name: string;
@@ -31,11 +33,6 @@ export interface PrintingItem {
   // Optional granular payment flag used by UI; preferred over boolean 'paid'
   paymentStatus?: 'Paid' | 'Unpaid';
 }
-
-export enum BookingStatus {
-  BARU = 'Baru',
-  TERKONFIRMASI = 'Terkonfirmasi',
-  }
 
 interface StatusHistoryEntry {
   type: 'status' | 'sub-status';
@@ -70,6 +67,7 @@ export interface Project {
   totalCost: number;
   amountPaid: number;
   paymentStatus: PaymentStatus;
+  team?: AssignedTeamMember[];
   notes?: string;
   accommodation?: string;
   driveLink?: string;
@@ -104,12 +102,14 @@ export interface Project {
   completedDigitalItems?: string[];
   invoiceSignature?: string;
   customSubStatuses?: SubStatusConfig[];
-  bookingStatus?: BookingStatus;
   // Explicit duration selection and per-unit price persisted at project level
   durationSelection?: string; // e.g., '4 Jam' - label from Package.durationOptions
   unitPrice?: number; // unit price used for package at time of booking
   address?: string; // specific venue address
   googleMapsLink?: string;
+  sourceLeadId?: string; // Relasi ke Lead asal bila proyek lahir dari konversi
+  /** @deprecated Booking kini entitas mandiri di tabel `bookings`. Kolom masih ada untuk data lama. */
+  bookingStatus?: BookingStatus;
   createdAt?: string;
   updatedAt?: string;
 }

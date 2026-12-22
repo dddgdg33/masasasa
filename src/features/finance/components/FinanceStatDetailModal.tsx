@@ -40,22 +40,28 @@ const FinanceStatDetailModal: React.FC<FinanceStatDetailModalProps> = ({
             <div className="max-h-[60vh] overflow-y-auto pr-2">
                 {activeStatModal === 'assets' && (
                     <div className="space-y-3">
+                        {cards.length === 0 && (
+                            <p className="py-8 text-center text-brand-text-secondary">Belum ada kartu atau akun kas.</p>
+                        )}
                         {cards.map(card => (
-                            <div key={card.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                <p className="font-semibold text-brand-text-light">
+                            <div key={card.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-bg p-3">
+                                <p className="min-w-0 break-words font-semibold text-brand-text-light">
                                     {card.cardHolderName} {card.cardType !== CardType.TUNAI ? `(${card.bankName} **** ${card.lastFourDigits})` : '(Tunai)'}
                                 </p>
-                                <p className="font-semibold text-brand-text-light">{formatCurrency(card.balance)}</p>
+                                <p className="shrink-0 text-right font-semibold text-brand-text-light">{formatCurrency(card.balance)}</p>
                             </div>
                         ))}
                     </div>
                 )}
                 {activeStatModal === 'pockets' && (
                     <div className="space-y-3">
+                        {pockets.length === 0 && (
+                            <p className="py-8 text-center text-brand-text-secondary">Belum ada kantong keuangan.</p>
+                        )}
                         {pockets.map(pocket => (
-                            <div key={pocket.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                <p className="font-semibold text-brand-text-light">{pocket.name}</p>
-                                <p className="font-semibold text-brand-text-light">{formatCurrency(pocket.amount)}</p>
+                            <div key={pocket.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-bg p-3">
+                                <p className="min-w-0 break-words font-semibold text-brand-text-light">{pocket.name}</p>
+                                <p className="shrink-0 text-right font-semibold text-brand-text-light">{formatCurrency(pocket.amount)}</p>
                             </div>
                         ))}
                     </div>
@@ -64,12 +70,12 @@ const FinanceStatDetailModal: React.FC<FinanceStatDetailModalProps> = ({
                     <div className="space-y-3">
                         {thisMonthIncome.length > 0 ? (
                             thisMonthIncome.map(tx => (
-                                <div key={tx.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                    <div>
-                                        <p className="font-semibold text-brand-text-light">{tx.description}</p>
+                                <div key={tx.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-bg p-3">
+                                    <div className="min-w-0">
+                                        <p className="break-words font-semibold text-brand-text-light">{tx.description}</p>
                                         <p className="text-xs text-brand-text-secondary">{new Date(tx.date).toLocaleDateString('id-ID')}</p>
                                     </div>
-                                    <p className="font-semibold text-[#166534]">{formatCurrency(tx.amount)}</p>
+                                    <p className="shrink-0 text-right font-semibold text-[#166534]">{formatCurrency(tx.amount)}</p>
                                 </div>
                             ))
                         ) : (
@@ -81,12 +87,12 @@ const FinanceStatDetailModal: React.FC<FinanceStatDetailModalProps> = ({
                     <div className="space-y-3">
                         {thisMonthExpense.length > 0 ? (
                             thisMonthExpense.map(tx => (
-                                <div key={tx.id} className="p-3 bg-brand-bg rounded-lg flex justify-between items-center">
-                                    <div>
-                                        <p className="font-semibold text-brand-text-light">{tx.description}</p>
+                                <div key={tx.id} className="flex items-center justify-between gap-3 rounded-lg bg-brand-bg p-3">
+                                    <div className="min-w-0">
+                                        <p className="break-words font-semibold text-brand-text-light">{tx.description}</p>
                                         <p className="text-xs text-brand-text-secondary">{new Date(tx.date).toLocaleDateString('id-ID')}</p>
                                     </div>
-                                    <p className="font-semibold text-[#DC2626]">{formatCurrency(tx.amount)}</p>
+                                    <p className="shrink-0 text-right font-semibold text-[#DC2626]">{formatCurrency(tx.amount)}</p>
                                 </div>
                             ))
                         ) : (

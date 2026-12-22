@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import { canonicalizeStorageAssetUrls, compressImage } from './storage';
+import { canonicalizeStorageAssetUrls, compressImage, VENDOR_ASSETS_BUCKET } from './storage';
 import { VendorProfile } from '../types';
 import { generateUUID } from '../utils/uuid';
 import { fileToBase64 } from '../utils/file';
@@ -194,7 +194,7 @@ export const uploadVendorImage = async (file: File, path: string): Promise<strin
 
         if (isSupabaseConfigured) {
             const { error: uploadError } = await supabase.storage
-                .from('gallery-images')
+                .from(VENDOR_ASSETS_BUCKET)
                 .upload(fileName, processedFile, {
                     contentType: processedFile.type,
                     cacheControl: '31536000',
@@ -203,7 +203,7 @@ export const uploadVendorImage = async (file: File, path: string): Promise<strin
 
             if (!uploadError) {
                 const { data: urlData } = supabase.storage
-                    .from('gallery-images')
+                    .from(VENDOR_ASSETS_BUCKET)
                     .getPublicUrl(fileName);
 
                 if (urlData?.publicUrl) {
@@ -253,9 +253,9 @@ export const deleteVendorImage = async (imageUrl: string): Promise<void> => {
     } catch {
         return;
     }
-    const match = url.pathname.match(/\/storage\/v1\/object\/public\/gallery-images\/(.+)/);
+    const match = url.pathname.match(/\/storage\/v1\/object\/public\/(gallery-images|vendor-assets)\/(.+)/);
     if (!match || !isSupabaseConfigured) return;
-    const objectPath = decodeURIComponent(match[1]);
-    const { error } = await supabase.storage.from('gallery-images').remove([objectPath]);
+    const objectPath = decodeURIComponent(match[2]);
+    const { error } = await supabase.storage.from(match[1]).remove([objectPath]);
     if (error) throw error;
 };

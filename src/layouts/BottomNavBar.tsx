@@ -15,6 +15,7 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
+  UserCheckIcon,
 } from "../constants";
 
 ;
@@ -32,6 +33,7 @@ const MoreMenuSheet: React.FC<{
       items: [
         { view: ViewType["Calon Pengantin"], label: "Calon Pengantin", icon: StarIcon },
         { view: ViewType.BOOKING, label: "Booking", icon: CalendarIcon },
+        { view: ViewType.TEAM, label: "Tim / Vendor", icon: UserCheckIcon },
       ],
     },
     {

@@ -6,15 +6,13 @@ import {
     FileText,
     X,
     Plus,
-    Pencil,
     Trash2,
     Copy,
     Check,
-    ShieldCheck,
-    Info,
-    CheckCircle2
+    Info
 } from 'lucide-react';
 import { appAlert, confirmDialog } from '../../../shared/ui/ConfirmDialog';
+import { AutoResizeTextarea } from '../../../shared/ui/AutoResizeTextarea';
 
 interface PackageTermsModalProps {
     isOpen: boolean;
@@ -32,12 +30,10 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
     showNotification,
 }) => {
     const [terms, setTerms] = useState<PackageTermItem[]>([]);
-    const [editingTermId, setEditingTermId] = useState<string | null>(null);
-    const [formTitle, setFormTitle] = useState('');
-    const [formItemsText, setFormItemsText] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const wasOpen = useRef(false);
+    const savingRef = useRef(false);
 
     useEffect(() => {
         if (!isOpen) {
@@ -66,7 +62,6 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
                 });
         }
 
-        setEditingTermId(null);
         setErrorMsg('');
         return () => {
             cancelled = true;
@@ -75,18 +70,19 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
 
     if (!isOpen) return null;
 
-    const handleStartAdd = () => {
-        setEditingTermId('new');
-        setFormTitle('');
-        setFormItemsText('');
-        setErrorMsg('');
+    const updateTermTitle = (id: string, title: string) => {
+        if (errorMsg) setErrorMsg('');
+        setTerms(prev => prev.map(t => (t.id === id ? { ...t, title } : t)));
     };
 
-    const handleStartEdit = (term: PackageTermItem) => {
-        setEditingTermId(term.id);
-        setFormTitle(term.title);
-        setFormItemsText(term.items.join('\n'));
+    const updateTermItems = (id: string, raw: string) => {
+        if (errorMsg) setErrorMsg('');
+        setTerms(prev => prev.map(t => (t.id === id ? { ...t, items: raw.split('\n') } : t)));
+    };
+
+    const handleAddTerm = () => {
         setErrorMsg('');
+        setTerms(prev => [...prev, { id: `pt-${Date.now()}`, title: '', items: [''] }]);
     };
 
     const handleDuplicate = (term: PackageTermItem) => {
@@ -96,7 +92,7 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
             items: [...term.items]
         };
         setTerms(prev => [...prev, newTerm]);
-        showNotification(`Kategori "${newTerm.title}" berhasil diduplikasi.`);
+        showNotification(`Kategori "${newTerm.title}" ditambahkan ke daftar. Klik Simpan Semua Perubahan untuk menyimpan.`);
     };
 
     const handleDelete = async (termId: string, title: string) => {
@@ -104,57 +100,10 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
             appAlert('Minimal harus memiliki 1 bagian syarat & ketentuan.');
             return;
         }
-        if (await confirmDialog(`Hapus bagian syarat & ketentuan "${title}"?`)) {
+        if (await confirmDialog(`Hapus bagian syarat & ketentuan "${title || 'tanpa judul'}"?`)) {
             setTerms(prev => prev.filter(t => t.id !== termId));
-            if (editingTermId === termId) {
-                setEditingTermId(null);
-            }
-            showNotification(`Bagian "${title}" berhasil dihapus.`);
+            showNotification(`Bagian "${title || 'tanpa judul'}" dihapus dari daftar. Klik Simpan Semua Perubahan untuk menyimpan.`);
         }
-    };
-
-    const handleSaveFormItem = () => {
-        if (!formTitle.trim()) {
-            setErrorMsg('Judul kategori syarat tidak boleh kosong.');
-            return;
-        }
-
-        const lines = formItemsText
-            .split('\n')
-            .map(line => line.trim())
-            .filter(line => line.length > 0);
-
-        if (lines.length === 0) {
-            setErrorMsg('Minimal masukkan 1 butir syarat & ketentuan.');
-            return;
-        }
-
-        if (editingTermId === 'new') {
-            const newTerm: PackageTermItem = {
-                id: `pt-${Date.now()}`,
-                title: formTitle.trim(),
-                items: lines
-            };
-            setTerms(prev => [...prev, newTerm]);
-            showNotification(`Kategori "${newTerm.title}" berhasil ditambahkan.`);
-        } else if (editingTermId) {
-            setTerms(prev =>
-                prev.map(t =>
-                    t.id === editingTermId
-                        ? { ...t, title: formTitle.trim(), items: lines }
-                        : t
-                )
-            );
-            showNotification(`Kategori "${formTitle.trim()}" berhasil diperbarui.`);
-        }
-
-        setEditingTermId(null);
-        setErrorMsg('');
-    };
-
-    const handleCancelFormItem = () => {
-        setEditingTermId(null);
-        setErrorMsg('');
     };
 
     const handleSaveAll = async () => {
@@ -163,15 +112,30 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
             return;
         }
 
+        const sanitized = terms.map(t => ({
+            ...t,
+            title: t.title.trim(),
+            items: t.items.map(line => line.trim()).filter(line => line.length > 0),
+        }));
+
+        const invalid = sanitized.findIndex(t => !t.title || t.items.length === 0);
+        if (invalid !== -1) {
+            setErrorMsg(`Kategori #${invalid + 1} harus punya judul dan minimal 1 butir ketentuan.`);
+            return;
+        }
+
+        if (savingRef.current) return;
+        savingRef.current = true;
+
         setIsSaving(true);
         try {
-            await onSaveTerms(terms);
-            showNotification('Syarat & ketentuan paket berhasil disimpan.');
+            await onSaveTerms(sanitized);
             onClose();
         } catch (err) {
             console.error('Error saving package terms:', err);
             appAlert('Gagal menyimpan syarat & ketentuan. Silakan coba lagi.');
         } finally {
+            savingRef.current = false;
             setIsSaving(false);
         }
     };
@@ -217,165 +181,95 @@ export const PackageTermsModal: React.FC<PackageTermsModalProps> = ({
                 </div>
 
                 {/* Content Body */}
-                <div className="space-y-4 overflow-y-auto flex-1 pr-1">
-                    {/* If editing or adding an item */}
-                    {editingTermId !== null ? (
-                        <div className="bg-[#FAFBFD] p-4 sm:p-5 rounded-2xl border-2 border-brand-accent/30 space-y-4 animate-fade-in">
-                            <div className="flex items-center justify-between border-b border-[#EAEFF4] pb-2.5">
-                                <span className="text-xs font-bold text-[#2A3547] uppercase tracking-wider flex items-center gap-1.5">
-                                    <FileText className="w-3.5 h-3.5 text-brand-accent" />
-                                    {editingTermId === 'new' ? 'Tambah Kategori Syarat Baru' : 'Edit Kategori Syarat'}
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={handleCancelFormItem}
-                                    className="text-xs font-semibold text-[#5A6A85] hover:text-red-600 transition-colors"
-                                >
-                                    Batal
-                                </button>
-                            </div>
+                <div className="space-y-3 overflow-y-auto flex-1 pr-1">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#5A6A85] uppercase tracking-wider">
+                            {'Daftar Kategori Syarat'} ({terms.length})
+                        </span>
+                        <button
+                            type="button"
+                            onClick={handleAddTerm}
+                            className="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white font-semibold text-xs transition-all flex items-center gap-1.5 shadow-brand-accent/20 cursor-pointer"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>{'Tambah Kategori Baru'}</span>
+                        </button>
+                    </div>
 
-                            {errorMsg && (
-                                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
-                                    {errorMsg}
-                                </div>
-                            )}
-
-                            <div>
-                                <label className="block text-xs font-bold text-[#2A3547] mb-1.5 uppercase tracking-wider">
-                                    Judul Kategori / Bagian Ketentuan <span className="text-rose-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formTitle}
-                                    onChange={(e) => setFormTitle(e.target.value)}
-                                    placeholder="Contoh: Ketentuan DP & Booking, Hak Cipta & Dokumentasi, Pembatalan..."
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAEFF4] bg-white focus:border-brand-accent text-sm text-[#2A3547] font-medium outline-none transition-all placeholder:text-[#5A6A85]/50"
-                                />
-                            </div>
-
-                            <div>
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <label className="block text-xs font-bold text-[#2A3547] uppercase tracking-wider">
-                                        Butir-butir Ketentuan (1 baris per poin) <span className="text-rose-500">*</span>
-                                    </label>
-                                    <span className="text-[10px] text-[#5A6A85]">
-                                        Pisahkan dengan tombol Enter
-                                    </span>
-                                </div>
-                                <textarea
-                                    value={formItemsText}
-                                    onChange={(e) => setFormItemsText(e.target.value)}
-                                    rows={7}
-                                    placeholder={"Booking dinyatakan sah setelah pembayaran DP minimal 30%.\nTanggal acara di-lock setelah verifikasi bukti transfer.\nPelunasan selambat-lambatnya H-7 sebelum hari acara."}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAEFF4] bg-white focus:border-brand-accent text-xs sm:text-sm text-[#2A3547] outline-none transition-all resize-y leading-relaxed"
-                                />
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAEFF4]">
-                                <button
-                                    type="button"
-                                    onClick={handleCancelFormItem}
-                                    className="px-4 py-2 rounded-xl border border-[#EAEFF4] bg-white hover:bg-[#F4F6F9] text-[#5A6A85] font-semibold text-xs transition-colors cursor-pointer"
-                                >
-                                    Batal
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleSaveFormItem}
-                                    className="px-4 py-2 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white font-semibold text-xs transition-all shadow-brand-accent/25 flex items-center gap-1.5 cursor-pointer"
-                                >
-                                    <Check className="w-3.5 h-3.5" />
-                                    <span>{'Terapkan Bagian Ini'}</span>
-                                </button>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-bold text-[#5A6A85] uppercase tracking-wider">
-                                    {'Daftar Kategori Syarat'} ({terms.length})
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={handleStartAdd}
-                                    className="px-3 py-1.5 rounded-xl bg-brand-accent hover:bg-brand-accent-hover text-white font-semibold text-xs transition-all flex items-center gap-1.5 shadow-brand-accent/20 cursor-pointer"
-                                >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    <span>{'Tambah Kategori Baru'}</span>
-                                </button>
-                            </div>
-
-                            {/* Terms List */}
-                            <div className="space-y-3">
-                                {terms.map((t, idx) => (
-                                    <div
-                                        key={t.id || idx}
-                                        className="bg-white rounded-xl border border-[#EAEFF4] hover:border-brand-accent/40 p-3.5 sm:p-4 transition-all shadow-sm group"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="space-y-1 min-w-0 flex-1">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="w-5 h-5 rounded-md bg-brand-accent/10 text-brand-accent font-bold text-xs flex items-center justify-center flex-shrink-0">
-                                                        {idx + 1}
-                                                    </span>
-                                                    <h4 className="font-bold text-sm text-[#2A3547] truncate">
-                                                        {t.title}
-                                                    </h4>
-                                                    <span className="text-[10px] font-semibold bg-[#F4F6F9] text-[#5A6A85] px-2 py-0.5 rounded-full border border-[#EAEFF4]">
-                                                        {t.items.length} Butir
-                                                    </span>
-                                                </div>
-
-                                                {/* Items Preview */}
-                                                <div className="pt-2 pl-7 space-y-1">
-                                                    {t.items.slice(0, 3).map((item, iIdx) => (
-                                                        <div key={iIdx} className="text-xs text-[#5A6A85] flex items-center gap-1.5 truncate">
-                                                            <CheckCircle2 className="w-3.5 h-3.5 text-green-600 flex-shrink-0" />
-                                                            <span className="truncate">{item}</span>
-                                                        </div>
-                                                    ))}
-                                                    {t.items.length > 3 && (
-                                                        <p className="text-[10px] font-medium text-brand-accent pl-5">
-                                                            + {t.items.length - 3} butir lainnya
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Action Buttons */}
-                                            <div className="flex items-center gap-1 flex-shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleStartEdit(t)}
-                                                    className="p-1.5 rounded-lg text-[#5A6A85] hover:text-brand-accent hover:bg-brand-accent/10 transition-colors"
-                                                    title="Edit kategori syarat"
-                                                >
-                                                    <Pencil className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDuplicate(t)}
-                                                    className="p-1.5 rounded-lg text-[#5A6A85] hover:text-green-600 hover:bg-green-600/10 transition-colors"
-                                                    title="Duplikasi kategori"
-                                                >
-                                                    <Copy className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDelete(t.id, t.title)}
-                                                    className="p-1.5 rounded-lg text-[#5A6A85] hover:text-red-600 hover:bg-red-600/10 transition-colors"
-                                                    title="Hapus kategori"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                    {errorMsg && (
+                        <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                            {errorMsg}
                         </div>
                     )}
+
+                    {/* Editable Terms List */}
+                    <div className="space-y-3">
+                        {terms.map((t, idx) => (
+                            <div
+                                key={t.id || idx}
+                                className="bg-white rounded-xl border border-[#EAEFF4] hover:border-brand-accent/40 p-3.5 sm:p-4 space-y-3 transition-all shadow-sm"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-5 h-5 rounded-md bg-brand-accent/10 text-brand-accent font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                            {idx + 1}
+                                        </span>
+                                        <span className="text-[10px] font-bold text-[#5A6A85] uppercase tracking-wider">
+                                            Kategori {idx + 1}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 flex-shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDuplicate(t)}
+                                            className="p-1.5 rounded-lg text-[#5A6A85] hover:text-green-600 hover:bg-green-600/10 transition-colors"
+                                            title="Duplikasi kategori"
+                                        >
+                                            <Copy className="w-4 h-4" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(t.id, t.title)}
+                                            className="p-1.5 rounded-lg text-[#5A6A85] hover:text-red-600 hover:bg-red-600/10 transition-colors"
+                                            title="Hapus kategori"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-[#2A3547] mb-1.5 uppercase tracking-wider">
+                                        Judul Kategori <span className="text-rose-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={t.title}
+                                        onChange={(e) => updateTermTitle(t.id, e.target.value)}
+                                        placeholder="Contoh: Ketentuan DP & Booking, Hak Cipta & Dokumentasi, Pembatalan..."
+                                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAEFF4] bg-white focus:border-brand-accent text-sm text-[#2A3547] font-medium outline-none transition-all placeholder:text-[#5A6A85]/50"
+                                    />
+                                </div>
+
+                                <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <label className="block text-xs font-bold text-[#2A3547] uppercase tracking-wider">
+                                            Butir Ketentuan (1 baris per poin) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <span className="text-[10px] text-[#5A6A85]">
+                                            {t.items.filter(line => line.trim().length > 0).length} butir
+                                        </span>
+                                    </div>
+                                    <AutoResizeTextarea
+                                        value={t.items.join('\n')}
+                                        onChange={(e) => updateTermItems(t.id, e.target.value)}
+                                        placeholder={"Booking dinyatakan sah setelah pembayaran DP minimal 30%.\nTanggal acara di-lock setelah verifikasi bukti transfer.\nPelunasan selambat-lambatnya H-7 sebelum hari acara."}
+                                        className="w-full min-h-[6.5rem] px-3.5 py-2.5 rounded-xl border border-[#EAEFF4] bg-white focus:border-brand-accent text-xs sm:text-sm text-[#2A3547] outline-none transition-all resize-none overflow-hidden leading-relaxed"
+                                    />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                 </div>
 
                 {/* Footer */}

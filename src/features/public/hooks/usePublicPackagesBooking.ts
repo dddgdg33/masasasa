@@ -10,7 +10,6 @@ import {
     LeadStatus,
     Notification,
     Package,
-    PaymentStatus,
     Profile,
     Project,
     PromoCode,
@@ -18,10 +17,11 @@ import {
     TransactionType,
     ViewType,
 } from '../../../types';
+import type { Booking } from '../../../types/bookings';
 import { cleanPhoneNumber } from '../../../constants';
 import { useAddOnsQuery, usePackagesQuery, useProjectPackageIdsQuery } from '../../../hooks/queries';
 import { createClient, deleteClient } from '../../../services/clients';
-import { createProject } from '../../../services/projects';
+import { createBooking, updateBooking } from '../../../services/bookings';
 import { createLead as createLeadRow, updateLead as updateLeadRow } from '../../../services/leads';
 import { uploadDpProof } from '../../../services/storage';
 import { createTransaction } from '../../../services/transactions';
@@ -62,6 +62,7 @@ interface UsePublicPackagesBookingParams {
     userProfile: Profile;
     setClients: React.Dispatch<React.SetStateAction<Client[]>>;
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+    setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
     setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
@@ -75,7 +76,7 @@ interface UsePublicPackagesBookingParams {
 export function usePublicPackagesBooking({
     userProfile,
     setClients,
-    setProjects,
+    setBookings,
     setTransactions,
     setCards,
     setLeads,
@@ -390,7 +391,7 @@ export function usePublicPackagesBooking({
         const transportFee = Number(formData.transportCost) || 0;
 
         let createdClient: Client;
-        let createdProject: Project;
+        let createdBooking: Booking;
         let dpProofUrl = '';
         try {
             createdClient = await createClient({
@@ -419,29 +420,27 @@ export function usePublicPackagesBooking({
                 return;
             }
 
-            createdProject = await createProject({
+            createdBooking = await createBooking({
+                clientId: createdClient.id,
                 projectName: `${bookingModal.pkg.category} ${formData.clientName}`.trim(),
                 clientName: createdClient.name,
-                clientId: createdClient.id,
                 projectType: bookingModal.pkg.category,
                 packageName: bookingModal.pkg.name,
                 packageId: bookingModal.pkg.id,
-                date: formData.date,
+                date: formData.date || undefined,
                 location: formData.location || 'Akan dikonfirmasi',
-                status: 'Dikonfirmasi',
-                bookingStatus: BookingStatus.BARU,
                 totalCost: totalProject,
                 amountPaid: dpAmount,
-                paymentStatus: dpAmount >= totalProject ? PaymentStatus.LUNAS : (dpAmount > 0 ? PaymentStatus.DP_TERBAYAR : PaymentStatus.BELUM_BAYAR),
                 notes: `Booking dari halaman Package.${formData.durationSelection ? ` Durasi dipilih: ${formData.durationSelection}.` : ''}`,
                 durationSelection: formData.durationSelection || undefined,
                 unitPrice: formData.unitPrice !== undefined ? Number(formData.unitPrice) : undefined,
                 promoCodeId: promoCodeAppliedId,
                 discountAmount: discountAmount > 0 ? discountAmount : undefined,
                 transportCost: transportFee > 0 ? transportFee : undefined,
-                completedDigitalItems: [],
                 dpProofUrl: dpProofUrl || undefined,
                 addOns: selectedAddOns.map(a => ({ id: a.id, name: a.name, price: a.price })),
+                status: BookingStatus.BARU,
+                source: 'public-packages',
             });
         } catch (err) {
             console.error('Gagal menyimpan booking ke Supabase:', err);
@@ -452,8 +451,7 @@ export function usePublicPackagesBooking({
 
         clearPublicDrafts(urlLeadId);
         mergeById(setClients, createdClient);
-        const createdProjectWithBooking: Project = { ...createdProject, bookingStatus: BookingStatus.BARU };
-        mergeById(setProjects, createdProjectWithBooking);
+        setBookings(prev => prev.some(b => b.id === createdBooking.id) ? prev : [createdBooking, ...prev]);
 
         if (promoCodeAppliedId) {
             setPromoCodes(prev => prev.map(p => p.id === promoCodeAppliedId ? { ...p, usageCount: p.usageCount + 1 } : p));
@@ -464,8 +462,8 @@ export function usePublicPackagesBooking({
         const leadTask = (async () => {
             try {
                 const leadNote = urlLeadId
-                    ? `Dikonversi dari halaman Package. Booking: ${createdProject.projectName}. Client ID: ${createdClient.id}`
-                    : `Dikonversi dari halaman Package. Acara Pernikahan: ${createdProject.projectName}. Pengantin ID: ${createdClient.id}`;
+                    ? `Booking dari halaman Package. Booking: ${createdBooking.projectName}. Client ID: ${createdClient.id}`
+                    : `Booking dari halaman Package. Acara Pernikahan: ${createdBooking.projectName}. Pengantin ID: ${createdClient.id}`;
                 const existingLead = urlLeadId
                     ? (leads || []).find(l =>
                         l.id.startsWith(urlLeadId) ||
@@ -473,35 +471,42 @@ export function usePublicPackagesBooking({
                         toPublicNameSlug(l.name) === urlLeadId,
                     )
                     : undefined;
+                let syncedLead: Lead | null = existingLead || null;
                 if (existingLead) {
-                    const updatedLead = await updateLeadRow(existingLead.id, { status: LeadStatus.CONVERTED, notes: leadNote });
+                    const updatedLead = await updateLeadRow(existingLead.id, { notes: [existingLead.notes, leadNote].filter(Boolean).join('\n') });
                     mergeById(setLeads, updatedLead);
-                    return;
+                    syncedLead = updatedLead;
+                } else {
+                    const newLead = await createLeadRow({
+                        name: createdClient.name,
+                        contactChannel: ContactChannel.WEBSITE,
+                        location: createdBooking.location,
+                        status: LeadStatus.FOLLOW_UP,
+                        date: new Date().toISOString(),
+                        notes: leadNote,
+                        whatsapp: createdClient.phone,
+                    });
+                    setLeads(prev => prev.some(l => l.id === newLead.id) ? prev : [newLead, ...prev]);
+                    syncedLead = newLead;
                 }
-                const newLead = await createLeadRow({
-                    name: createdClient.name,
-                    contactChannel: ContactChannel.WEBSITE,
-                    location: createdProject.location,
-                    status: LeadStatus.CONVERTED,
-                    date: new Date().toISOString(),
-                    notes: leadNote,
-                    whatsapp: createdClient.phone,
-                });
-                setLeads(prev => prev.some(l => l.id === newLead.id) ? prev : [newLead, ...prev]);
+                if (syncedLead) {
+                    const updatedBooking = await updateBooking(createdBooking.id, { leadId: syncedLead.id });
+                    setBookings(prev => prev.map(b => (b.id === updatedBooking.id ? updatedBooking : b)));
+                }
             } catch (err) {
-                console.error('[Lead] Failed to convert lead from Package page:', err);
+                console.error('[Lead] Failed to link lead from Package page:', err);
             }
         })();
 
         const dpTask = (async () => {
             if (dpAmount <= 0) return;
             const localTx: Transaction = {
-                id: `TRN-DP-${createdProject.id}`,
+                id: `TRN-DP-${createdBooking.id}`,
                 date: today,
-                description: `DP Acara Pernikahan ${createdProject.projectName}`,
+                description: `DP Acara Pernikahan ${createdBooking.projectName}`,
                 amount: dpAmount,
                 type: TransactionType.INCOME,
-                projectId: createdProject.id,
+                bookingId: createdBooking.id,
                 category: 'DP Acara Pernikahan',
                 method: 'Transfer Bank',
                 cardId: destinationCard.id,
@@ -509,10 +514,10 @@ export function usePublicPackagesBooking({
             try {
                 const createdTx = await createTransaction({
                     date: today,
-                    description: `DP Acara Pernikahan ${createdProject.projectName}`,
+                    description: `DP Acara Pernikahan ${createdBooking.projectName}`,
                     amount: dpAmount,
                     type: TransactionType.INCOME,
-                    projectId: createdProject.id,
+                    bookingId: createdBooking.id,
                     category: 'DP Acara Pernikahan',
                     method: 'Transfer Bank',
                     cardId: destinationCard.id,

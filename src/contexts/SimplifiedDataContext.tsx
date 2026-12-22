@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useIsLightweightPublicRoute } from '../hooks/useIsLightweightPublicRoute';
 import {
   AddOn,
+  Booking,
   CalendarEvent,
   Card,
   Client,
@@ -25,6 +26,7 @@ import { FinanceDataProvider, useFinanceData } from './FinanceDataContext';
 interface SimplifiedDataContextType {
   clients: Client[] | undefined;
   projects: Project[] | undefined;
+  bookings: Booking[] | undefined;
   transactions: Transaction[] | undefined;
   leads: Lead[] | undefined;
   cards: Card[] | undefined;
@@ -39,6 +41,7 @@ interface SimplifiedDataContextType {
   loading: {
     clients: boolean;
     projects: boolean;
+    bookings: boolean;
     transactions: boolean;
     clientFeedback: boolean;
     totals: boolean;
@@ -49,12 +52,14 @@ interface SimplifiedDataContextType {
   refetchAll: () => Promise<void>;
   refetchClients: () => Promise<void>;
   refetchProjects: () => Promise<void>;
+  refetchBookings: () => Promise<void>;
   refetchTransactions: () => Promise<void>;
   refetchClientFeedback: () => Promise<void>;
   refetchDashboardStats: () => Promise<void>;
 
   setClients: React.Dispatch<React.SetStateAction<Client[]>>;
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
   setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
@@ -77,7 +82,7 @@ const SimplifiedDataBridge: React.FC<{ children: React.ReactNode }> = ({ childre
   useRealtimeSync(!isLightPublic);
 
   const isLoading =
-    crm.loading.clients || crm.loading.projects ||
+    crm.loading.clients || crm.loading.projects || crm.loading.bookings ||
     finance.loading.transactions || crm.loading.leads || finance.loading.cards ||
     finance.loading.pockets || catalog.loading.packages || catalog.loading.addOns ||
     crm.loading.calendarEvents || catalog.loading.clientFeedback || finance.loading.totals;
@@ -89,6 +94,7 @@ const SimplifiedDataBridge: React.FC<{ children: React.ReactNode }> = ({ childre
     await Promise.all([
       crm.refetchClients(),
       crm.refetchProjects(),
+      crm.refetchBookings(),
       finance.refetchTransactions(),
       queryClient.invalidateQueries({ queryKey: ['leads'] }),
       queryClient.invalidateQueries({ queryKey: ['cards'] }),
@@ -102,11 +108,12 @@ const SimplifiedDataBridge: React.FC<{ children: React.ReactNode }> = ({ childre
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
       queryClient.invalidateQueries({ queryKey: ['notifications'] }),
     ]);
-  }, [queryClient, crm.refetchClients, crm.refetchProjects, finance.refetchTransactions, catalog.refetchClientFeedback, finance.refetchDashboardStats]);
+  }, [queryClient, crm.refetchClients, crm.refetchProjects, crm.refetchBookings, finance.refetchTransactions, catalog.refetchClientFeedback, finance.refetchDashboardStats]);
 
   const value = useMemo<SimplifiedDataContextType>(() => ({
     clients: crm.clients,
     projects: crm.projects,
+    bookings: crm.bookings,
     transactions: finance.transactions,
     leads: crm.leads,
     cards: finance.cards,
@@ -120,6 +127,7 @@ const SimplifiedDataBridge: React.FC<{ children: React.ReactNode }> = ({ childre
     loading: {
       clients: crm.loading.clients,
       projects: crm.loading.projects,
+      bookings: crm.loading.bookings,
       transactions: finance.loading.transactions,
       clientFeedback: catalog.loading.clientFeedback,
       totals: finance.loading.totals,
@@ -129,11 +137,13 @@ const SimplifiedDataBridge: React.FC<{ children: React.ReactNode }> = ({ childre
     refetchAll,
     refetchClients: crm.refetchClients,
     refetchProjects: crm.refetchProjects,
+    refetchBookings: crm.refetchBookings,
     refetchTransactions: finance.refetchTransactions,
     refetchClientFeedback: catalog.refetchClientFeedback,
     refetchDashboardStats: finance.refetchDashboardStats,
     setClients: crm.setClients,
     setProjects: crm.setProjects,
+    setBookings: crm.setBookings,
     setTransactions: finance.setTransactions,
     setLeads: crm.setLeads,
     setCards: finance.setCards,

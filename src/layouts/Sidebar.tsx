@@ -15,6 +15,7 @@ import {
   LightbulbIcon,
   ImageIcon,
   UserCircleIcon,
+  UserCheckIcon,
 } from '../constants';
 
 interface SidebarProps {
@@ -81,6 +82,12 @@ const NAV_MENUS: NavMenuItem[] = [
     label: 'Data Pengantin',
     icon: UsersIcon,
     view: ViewType.CLIENTS,
+  },
+  {
+    id: 'team',
+    label: 'Tim / Vendor',
+    icon: UserCheckIcon,
+    view: ViewType.TEAM,
   },
 
   // KEUANGAN

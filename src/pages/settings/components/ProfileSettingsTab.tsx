@@ -5,6 +5,7 @@ import { DEFAULT_TERMS_AND_CONDITIONS, Trash2Icon } from '../../../constants';
 import ToggleSwitch from '../../../shared/ui/ToggleSwitch';
 import TemplateEditor from './TemplateEditor';
 import HeroGalleryUploader from './HeroGalleryUploader';
+import PriceListGalleryUploader from './PriceListGalleryUploader';
 import { BackgroundImageKey, TemplateSettingKey } from '../hooks/useSettingsManager';
 
 interface ProfileSettingsTabProps {
@@ -17,6 +18,7 @@ interface ProfileSettingsTabProps {
     uploadingAsset: 'logo' | 'signature' | null;
     uploadingBackground: BackgroundImageKey | null;
     uploadingHeroGallery: boolean;
+    uploadingPriceListGallery: boolean;
     failedBackgroundPreviews: Record<string, string>;
     onMarkBackgroundPreviewFailed: (key: BackgroundImageKey, imageUrl: string) => void;
     onInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
@@ -30,6 +32,9 @@ interface ProfileSettingsTabProps {
     onHeroGalleryUpload: (files: File[]) => void;
     onRemoveHeroGalleryImage: (url: string) => void;
     onReorderHeroGalleryImages: (from: number, to: number) => void;
+    onPriceListGalleryUpload: (files: File[]) => void;
+    onRemovePriceListGalleryImage: (url: string) => void;
+    onReorderPriceListGalleryImages: (from: number, to: number) => void;
     onTemplateSave: (key: TemplateSettingKey, value: string) => void;
     onNotificationChange: (key: keyof NotificationSettings) => void;
     onTwoFactorChange: () => void;
@@ -54,6 +59,7 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
     uploadingAsset,
     uploadingBackground,
     uploadingHeroGallery,
+    uploadingPriceListGallery,
     failedBackgroundPreviews,
     onMarkBackgroundPreviewFailed,
     onInputChange,
@@ -67,6 +73,9 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
     onHeroGalleryUpload,
     onRemoveHeroGalleryImage,
     onReorderHeroGalleryImages,
+    onPriceListGalleryUpload,
+    onRemovePriceListGalleryImage,
+    onReorderPriceListGalleryImages,
     onTemplateSave,
     onNotificationChange,
     onTwoFactorChange,
@@ -76,7 +85,7 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
         <div className="space-y-4 md:space-y-6">
             <section className="rounded-2xl border border-brand-accent/25 bg-white p-4 shadow-sm sm:p-5 md:p-6">
                 <h3 className="mb-4 border-b border-brand-accent/25 pb-3 text-sm font-semibold text-brand-text-primary md:text-lg">Informasi Publik</h3>
-                <div className="space-y-4 md:space-y-5 max-w-2xl mx-auto">
+                <div className="space-y-4 md:space-y-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                         <div className="input-group"><input id="fullName" type="text" name="fullName" value={localProfile.fullName || ''} onChange={onInputChange} className="input-field" placeholder=" " /><label htmlFor="fullName" className="input-label">Nama Owner</label></div>
                         <div className="input-group"><input id="companyName" type="text" name="companyName" value={localProfile.companyName || ''} onChange={onInputChange} className="input-field" placeholder=" " /><label htmlFor="companyName" className="input-label">Nama Perusahaan</label></div>
@@ -100,10 +109,10 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
 
             <section className="rounded-2xl border border-brand-accent/25 bg-white p-4 shadow-sm sm:p-5 md:p-6">
                 <h3 className="mb-3 border-b border-brand-accent/25 pb-3 text-sm font-semibold text-brand-text-primary md:text-lg">Akun Media Sosial</h3>
-                <p className="text-xs text-brand-text-secondary max-w-2xl mx-auto mb-4">
+                <p className="text-xs text-brand-text-secondary mb-4">
                     Tautan media sosial ini akan tampil di bagian bawah katalog pricelist &amp; paket publik (http://localhost:3000). Anda dapat memasukkan username (misal: <code>@namapengguna</code>) atau tautan URL lengkap.
                 </p>
-                <div className="space-y-3 md:space-y-4 max-w-2xl mx-auto">
+                <div className="space-y-3 md:space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                         <div className="input-group">
                             <input id="tiktok" type="text" name="tiktok" value={localProfile.tiktok || ''} onChange={onInputChange} className="input-field" placeholder=" " />
@@ -127,7 +136,7 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
 
             <section className="rounded-2xl border border-brand-accent/25 bg-white p-4 shadow-sm sm:p-5 md:p-6">
                 <h3 className="mb-4 border-b border-brand-accent/25 pb-3 text-sm font-semibold text-brand-text-primary md:text-lg">Branding &amp; Kustomisasi</h3>
-                <div className="space-y-4 md:space-y-5 max-w-2xl mx-auto rounded-xl border border-brand-accent/25 p-3 sm:p-4 md:p-5" style={{ backgroundColor: 'color-mix(in srgb, var(--color-accent) 8%, white)' }}>
+                <div className="space-y-4 md:space-y-5 rounded-xl p-3 sm:p-4 md:p-5" style={{ backgroundColor: 'color-mix(in srgb, var(--color-accent) 8%, white)' }}>
                     <p className="text-[11px] md:text-xs text-brand-text-secondary">Unggah atau hapus logo dan tanda tangan, lalu simpan perubahan satu kali untuk menerapkannya.</p>
                     <div>
                         <label htmlFor="logoUpload" className="text-xs md:text-sm font-medium text-brand-text-secondary">Logo Perusahaan (u/ Invoice)</label>
@@ -290,15 +299,24 @@ const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
                 onReorder={onReorderHeroGalleryImages}
             />
 
+            <PriceListGalleryUploader
+                images={profile.publicPageConfig?.galleryImages ?? []}
+                uploading={uploadingPriceListGallery}
+                disabled={isSaving || uploadingBackground !== null || uploadingAsset !== null}
+                onFilesSelected={onPriceListGalleryUpload}
+                onRemove={onRemovePriceListGalleryImage}
+                onReorder={onReorderPriceListGalleryImages}
+            />
+
             <h3 className="text-sm md:text-lg font-semibold text-brand-text-light border-b border-gray-700/50 pb-2 md:pb-3 mt-6 md:mt-8">Notifikasi</h3>
-            <div className="space-y-3 md:space-y-4 max-w-2xl mx-auto">
+            <div className="space-y-3 md:space-y-4">
                 <div className="flex justify-between items-center gap-3"><label htmlFor="notif-newProject" className="text-xs md:text-sm">Acara Pernikahan Baru Dibuat</label><ToggleSwitch id="notif-newProject" enabled={!!profile.notificationSettings?.newProject} onChange={() => onNotificationChange('newProject')} disabled={settingsSaving !== null} /></div>
                 <div className="flex justify-between items-center gap-3"><label htmlFor="notif-paymentConfirmation" className="text-xs md:text-sm">Konfirmasi Pembayaran Diterima</label><ToggleSwitch id="notif-paymentConfirmation" enabled={!!profile.notificationSettings?.paymentConfirmation} onChange={() => onNotificationChange('paymentConfirmation')} disabled={settingsSaving !== null} /></div>
                 <div className="flex justify-between items-center gap-3"><label htmlFor="notif-deadlineReminder" className="text-xs md:text-sm">Pengingat Deadline Acara Pernikahan</label><ToggleSwitch id="notif-deadlineReminder" enabled={!!profile.notificationSettings?.deadlineReminder} onChange={() => onNotificationChange('deadlineReminder')} disabled={settingsSaving !== null} /></div>
             </div>
 
             <h3 className="text-sm md:text-lg font-semibold text-brand-text-light border-b border-gray-700/50 pb-2 md:pb-3 mt-6 md:mt-8">Keamanan</h3>
-            <div className="space-y-3 md:space-y-4 max-w-2xl mx-auto">
+            <div className="space-y-3 md:space-y-4">
                 <div className="flex justify-between items-center gap-3"><label htmlFor="security-2fa" className="text-xs md:text-sm">Autentikasi Dua Faktor (2FA)</label><ToggleSwitch id="security-2fa" enabled={!!profile.securitySettings?.twoFactorEnabled} onChange={onTwoFactorChange} disabled={settingsSaving !== null} /></div>
             </div>
 

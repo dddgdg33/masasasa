@@ -1,7 +1,7 @@
 import supabase from '../lib/supabaseClient';
 import { Profile, ProjectStatusConfig } from '../types';
 import { MOBILE_UI_SCALE_DEFAULT, normalizeMobileUiScale } from '../utils/mobileUiScale';
-import { canonicalizeStorageAssetUrls, uploadImageDataUrl } from './storage';
+import { canonicalizeStorageAssetUrls, uploadImageDataUrl, VENDOR_ASSETS_BUCKET } from './storage';
 
 const TABLE = 'profiles';
 const TEMPLATE_ENVELOPE_KEYS = [
@@ -295,7 +295,7 @@ export async function upsertProfile(input: Partial<Profile> & { id?: string }): 
   for (const field of ['logoBase64', 'signatureBase64'] as const) {
     const value = input[field];
     if (typeof value === 'string' && value.startsWith('data:image/')) {
-      input = { ...input, [field]: await uploadImageDataUrl(value, 'profile-assets') };
+      input = { ...input, [field]: await uploadImageDataUrl(value, 'profile-assets', VENDOR_ASSETS_BUCKET) };
     }
   }
 

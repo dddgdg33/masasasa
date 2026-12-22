@@ -61,6 +61,7 @@ export function useLeadsManager({
     const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
     const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
     const [mobileStatusTab, setMobileStatusTab] = useState<'all' | LeadStatus>('all');
+    const [columnViewStatus, setColumnViewStatus] = useState<LeadStatus | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -266,6 +267,8 @@ export function useLeadsManager({
         setMobileFiltersOpen,
         mobileStatusTab,
         setMobileStatusTab,
+        columnViewStatus,
+        setColumnViewStatus,
         publicLeadFormUrl,
         publicBookingFormUrl,
         publicPackagesUrl,

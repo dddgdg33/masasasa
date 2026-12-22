@@ -396,9 +396,9 @@ const FinanceFormModal: React.FC<FinanceFormModalProps> = ({
                     </>
                 )}
 
-                <div className="flex justify-end gap-3 pt-6 border-t border-brand-border">
-                    <Button type="button" onClick={onClose} variant="secondary">Batal</Button>
-                    <Button type="submit" disabled={isSubmitting} variant="primary">
+                <div className="flex flex-col-reverse gap-2 border-t border-brand-border pt-6 sm:flex-row sm:justify-end sm:gap-3">
+                    <Button type="button" onClick={onClose} variant="secondary" fullWidth className="sm:w-auto">Batal</Button>
+                    <Button type="submit" disabled={isSubmitting} variant="primary" fullWidth className="sm:w-auto">
                         {isSubmitting ? 'Menyimpan...' : (modalState.mode === 'add' ? 'Simpan' : 'Update')}
                     </Button>
                 </div>

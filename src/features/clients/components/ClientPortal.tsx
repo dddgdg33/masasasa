@@ -30,6 +30,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
     client,
     isVendorClient,
     clientProjects,
+    portalTransactions,
     isFetchingDirect,
     hasAttemptedDirectFetch,
     viewingDocument,
@@ -38,6 +39,10 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
     setActiveTab,
     tabs,
   } = useClientPortal({ accessId, clients, projects });
+
+  // Portal publik mengambil transaksi sendiri lewat RPC; prop `transactions`
+  // dari dataset global hanya fallback untuk konteks staf.
+  const effectiveTransactions = portalTransactions.length > 0 ? portalTransactions : transactions;
 
   if (!client) {
     if (accessId && (isFetchingDirect || !hasAttemptedDirectFetch)) {
@@ -154,7 +159,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
         {activeTab === 'proyek' && <PortalProjectsTab projects={clientProjects} profile={profile} />}
         {activeTab === 'meeting' && <PortalMeetingsTab projects={clientProjects} />}
         {activeTab === 'dokumen' && <PortalGalleryTab projects={clientProjects} />}
-        {activeTab === 'keuangan' && !isVendorClient && <PortalFinanceTab projects={clientProjects} transactions={transactions} onViewDocument={setViewingDocument} />}
+        {activeTab === 'keuangan' && !isVendorClient && <PortalFinanceTab projects={clientProjects} transactions={effectiveTransactions} onViewDocument={setViewingDocument} />}
         {activeTab === 'syarat-paket' && !isVendorClient && (
           <PackageTermsDisplay
             terms={getPackageTerms(profile.publicPageConfig?.packageTerms)}
@@ -181,7 +186,7 @@ const ClientPortal: React.FC<ClientPortalProps> = ({
         packages={packages}
         client={client}
         projects={clientProjects}
-        transactions={transactions}
+        transactions={effectiveTransactions}
       />
     </div>
   );

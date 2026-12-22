@@ -17,6 +17,7 @@ export const ROUTE_PATH_MAP: Partial<Record<ViewType, string>> = {
   [ViewType.SETTINGS]: "settings",
   [ViewType.VENDOR_PROFILE]: "vendor-profile",
   [ViewType.BIO_LINKS]: "bio-links",
+  [ViewType.TEAM]: "team",
   [ViewType.INVOICES]: "invoices",
 };
 
@@ -43,6 +44,7 @@ export const ROUTE_TO_VIEW_MAP: Record<string, ViewType> = {
   settings: ViewType.SETTINGS,
   "vendor-profile": ViewType.VENDOR_PROFILE,
   "bio-links": ViewType.BIO_LINKS,
+  team: ViewType.TEAM,
   invoices: ViewType.INVOICES,
 };
 

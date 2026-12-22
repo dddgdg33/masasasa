@@ -372,7 +372,7 @@ export const Packages: React.FC<PackagesProps> = ({
             <SharePackageModal
                 isOpen={manager.isShareModalOpen}
                 onClose={() => manager.setIsShareModalOpen(false)}
-                unionRegions={catalog.unionRegions}
+                regions={catalog.regionsWithContent}
             />
 
             <PackageTermsModal

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Transaction, TransactionType } from '../../../types';
 import { formatCurrency } from '../../../utils/currency';
@@ -13,7 +13,16 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
     transaction,
     onClose,
     onEdit,
-}) => (
+}) => {
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose();
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [onClose]);
+
+    return (
     <div
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         onClick={onClose}
@@ -37,7 +46,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
                 <button
                     type="button"
                     onClick={onClose}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-brand-text-secondary transition-colors hover:bg-brand-bg"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-brand-text-secondary transition-[background-color,transform] duration-150 hover:bg-brand-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-95"
                     aria-label="Tutup detail transaksi"
                 >
                     <X className="h-5 w-5" />
@@ -97,18 +106,19 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
                         onClose();
                         onEdit(transaction);
                     }}
-                    className="min-h-11 rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-orange-700"
+                    className="min-h-11 rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white transition-[background-color,transform] duration-150 hover:bg-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 active:scale-[0.97]"
                 >
                     Edit Transaksi
                 </button>
                 <button
                     type="button"
                     onClick={onClose}
-                    className="min-h-11 rounded-xl bg-brand-bg px-4 py-2 text-xs font-bold text-brand-text-primary transition-colors hover:bg-brand-border"
+                    className="min-h-11 rounded-xl bg-brand-bg px-4 py-2 text-xs font-bold text-brand-text-primary transition-[background-color,transform] duration-150 hover:bg-brand-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 active:scale-[0.97]"
                 >
                     Tutup
                 </button>
             </div>
         </section>
     </div>
-);
+    );
+};

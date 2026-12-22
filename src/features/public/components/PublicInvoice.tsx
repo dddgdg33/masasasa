@@ -57,20 +57,16 @@ const PublicInvoice: React.FC<PublicInvoiceProps> = ({ projectId }) => {
                     return;
                 }
 
-                const fetchedPackages = await listPackagesForInvoice(fetchedProject);
+                const [fetchedPackages, fetchedClient] = await Promise.all([
+                    listPackagesForInvoice(fetchedProject),
+                    fetchedProject.clientId ? getClient(fetchedProject.clientId) : Promise.resolve(null),
+                ]);
                 if (cancelled) return;
 
                 setProject(fetchedProject);
                 setPackages(fetchedPackages);
                 setProfile(fetchedProfile);
-
-                // Fetch client after we have the project
-                if (fetchedProject.clientId) {
-                    const fetchedClient = await getClient(fetchedProject.clientId);
-                    if (!cancelled) setClient(fetchedClient);
-                } else {
-                    setClient(null);
-                }
+                setClient(fetchedClient);
             } catch (err: any) {
                 if (!cancelled) {
                     console.error('[PublicInvoice] Fetch error:', err);

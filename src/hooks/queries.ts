@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { listClients } from '../services/clients';
 import { listProjectsWithRelations, listProjectPackageIds } from '../services/projects';
+import { listBookings } from '../services/bookings';
 import { listTransactions, listTransactionsByProjectIds } from '../services/transactions';
 import { listLeads } from '../services/leads';
 import { listCards, listPublicDestinationCards, normalizeCard } from '../services/cards';
@@ -11,6 +12,10 @@ import { listCalendarEvents } from '../services/calendarEvents';
 import { listPromoCodes } from '../services/promoCodes';
 import { getProfile, getPublicProfile } from '../services/profile';
 import { listNotifications } from '../services/notifications';
+import { listTeamMembers } from '../services/teamMembers';
+import { listAllTeamPayments } from '../services/teamProjectPayments';
+import { listTeamPaymentRecords } from '../services/teamPaymentRecords';
+import { getFreelancerPortalData } from '../services/freelancerPortal';
 
 // Limit default fetches to 100 for performance
 const DEFAULT_LIMIT = 100;
@@ -43,6 +48,13 @@ export const useClientsQuery = (options: DomainQueryOptions = {}) => useQuery({
 export const useProjectsQuery = (options: DomainQueryOptions = {}) => useQuery({
   queryKey: ['projects'],
   queryFn: () => listProjectsWithRelations({ limit: DEFAULT_LIMIT }),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+export const useBookingsQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['bookings'],
+  queryFn: () => listBookings({ limit: DEFAULT_LIMIT }),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
 });
@@ -128,6 +140,37 @@ export const useNotificationsQuery = (options: DomainQueryOptions = {}) => useQu
   queryFn: () => listNotifications(),
   staleTime: REALTIME_STALE_TIME,
   enabled: options.enabled !== false,
+});
+
+export const useTeamMembersQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['teamMembers'],
+  queryFn: () => listTeamMembers(),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+export const useTeamHonorPaymentsQuery = (memberId?: string, options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['teamProjectPayments', memberId ?? 'all'],
+  queryFn: async () => {
+    const payments = await listAllTeamPayments();
+    return memberId ? payments.filter(payment => payment.teamMemberId === memberId) : payments;
+  },
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+export const useTeamPaymentRecordsQuery = (options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['teamPaymentRecords'],
+  queryFn: () => listTeamPaymentRecords(),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false,
+});
+
+export const useFreelancerPortalDataQuery = (accessId: string, options: DomainQueryOptions = {}) => useQuery({
+  queryKey: ['freelancerPortal', accessId],
+  queryFn: () => getFreelancerPortalData(accessId),
+  staleTime: REALTIME_STALE_TIME,
+  enabled: options.enabled !== false && Boolean(accessId),
 });
 
 export const useProjectTransactionsQuery = (projectIds: string[] | undefined) => {

@@ -75,3 +75,13 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export default supabase;
 
+/** `true` saat tidak ada sesi Supabase Auth (pengunjung halaman publik). */
+export async function isAnonSession(): Promise<boolean> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return !data.session?.user;
+  } catch {
+    return true;
+  }
+}
+

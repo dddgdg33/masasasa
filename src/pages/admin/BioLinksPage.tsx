@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSupabaseRealtimeRefresh } from '../../hooks/useSupabaseRealtimeRefresh';
 import { Copy, ExternalLink, ImagePlus, Link as LinkIcon, Plus, Save, Trash2 } from 'lucide-react';
 import { BioLink, BioLinkPage } from '../../types';
 import { DEFAULT_BIO_LINK_PAGE, getBioLinkPage, saveBioLinkPage } from '../../services/bioLinks';
@@ -15,8 +16,9 @@ const BioLinksPage: React.FC = () => {
   const [uploading, setUploading] = useState<'avatar' | 'cover' | null>(null);
   const [message, setMessage] = useState('');
 
-  useEffect(() => {
-    getBioLinkPage().then((data) => {
+  const loadPage = useCallback(async () => {
+    try {
+      const data = await getBioLinkPage();
       if (data) {
         setPage(data);
         const usedLinkIds = new Set<string>();
@@ -36,10 +38,18 @@ const BioLinksPage: React.FC = () => {
           is_published: data.is_published,
         });
       }
-    }).catch((error: unknown) => {
+    } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : 'Gagal memuat halaman link.');
-    }).finally(() => setLoading(false));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadPage();
+  }, [loadPage]);
+
+  useSupabaseRealtimeRefresh('admin-bio-links', ['bio_link_pages'], loadPage);
 
   const publicUrl = useMemo(() => {
     const slug = form.slug.trim().toLowerCase();

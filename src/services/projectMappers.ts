@@ -1,4 +1,4 @@
-import { Project, PaymentStatus, BookingStatus } from '../types';
+import { Project, PaymentStatus } from '../types';
 import { canonicalizeStorageAssetUrls } from './storage';
 
 export type CreateProjectInput = {
@@ -15,7 +15,6 @@ export type CreateProjectInput = {
   totalCost: number;
   amountPaid: number;
   paymentStatus: PaymentStatus;
-  bookingStatus?: BookingStatus;
   notes?: string;
   accommodation?: string;
   driveLink?: string;
@@ -32,6 +31,7 @@ export type CreateProjectInput = {
   durationSelection?: string;
   unitPrice?: number;
   address?: string;
+  sourceLeadId?: string;
 };
 
 /** Partial project fields for updates (camelCase). Allows any Project optional field. */
@@ -41,6 +41,7 @@ export type UpdateProjectInput = Partial<CreateProjectInput> & Partial<Pick<Proj
   | 'shippingDetails' | 'activeSubStatuses' | 'customSubStatuses' | 'confirmedSubStatuses' | 'clientSubStatusNotes'
   | 'subStatusConfirmationSentAt' | 'isEditingConfirmedByClient' | 'isPrintingConfirmedByClient'
   | 'isDeliveryConfirmedByClient' | 'durationSelection' | 'statusHistory' | 'address' | 'googleMapsLink' | 'paymentProofs'
+  | 'bookingStatus'
 >> & {
   invoiceSignature?: string | null;
   addOns?: { id: string; name: string; price: number }[];
@@ -74,7 +75,7 @@ export function normalizeProject(rawRow: ProjectRow): Project {
     durationSelection: row.duration_selection || undefined,
     amountPaid: Number(row.amount_paid || 0),
     paymentStatus: row.payment_status,
-    bookingStatus: row.booking_status || undefined,
+    team: Array.isArray(row.team) ? row.team : undefined,
     notes: row.notes || undefined,
     accommodation: row.accommodation || undefined,
     driveLink: row.drive_link || undefined,
@@ -108,6 +109,8 @@ export function normalizeProject(rawRow: ProjectRow): Project {
     statusHistory: row.status_history || [],
     address: row.address || undefined,
     googleMapsLink: row.google_maps_link || undefined,
+    sourceLeadId: row.source_lead_id || undefined,
+    bookingStatus: row.booking_status || undefined,
     createdAt: row.created_at || (row.status_history && row.status_history.length > 0 ? row.status_history[0]?.timestamp : undefined) || row.date,
     updatedAt: row.updated_at || (row.status_history && row.status_history.length > 0 ? row.status_history[row.status_history.length - 1]?.timestamp : undefined) || row.date,
   } as unknown as Project;

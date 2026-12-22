@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lead, LeadStatus } from '../../../types';
 import TablePagination from '../../../shared/ui/TablePagination';
+import { ChevronRightIcon } from '../../../constants';
 import { statusConfig } from '../leadConfig';
 import { LeadCard } from './LeadCard';
 
@@ -19,12 +20,9 @@ interface LeadsKanbanBoardProps {
     onDragStart: (e: React.DragEvent<HTMLDivElement>, leadId: string) => void;
     onDragOver: (e: React.DragEvent<HTMLDivElement>) => void;
     onDrop: (e: React.DragEvent<HTMLDivElement>, newStatus: LeadStatus) => void;
-    onEditLead: (lead: Lead) => void;
-    onDeleteLead: (leadId: string) => void;
-    onNextStatus: (leadId: string, currentStatus: LeadStatus) => void;
-    onMoveStatus: (leadId: string, newStatus: LeadStatus) => void;
     onShareLead: (type: 'package' | 'booking', lead: Lead) => void;
     onViewLeadDetail: (lead: Lead) => void;
+    onOpenColumnView: (status: LeadStatus) => void;
 }
 
 export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
@@ -42,12 +40,9 @@ export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
     onDragStart,
     onDragOver,
     onDrop,
-    onEditLead,
-    onDeleteLead,
-    onNextStatus,
-    onMoveStatus,
     onShareLead,
     onViewLeadDetail,
+    onOpenColumnView,
 }) => (
     <>
         {/* Mobile column tabs */}
@@ -92,11 +87,22 @@ export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
         <div className="md:hidden space-y-3 -mx-2.5 px-2.5">
             {paginatedMobileColumns.map(([status, leadItems]) => {
                 const statusInfo = statusConfig[status as LeadStatus];
+                const columnTotal = leadColumns[status as LeadStatus]?.length || leadItems.length;
                 return (
                     <div key={status} className="bg-brand-bg rounded-2xl border border-brand-border overflow-hidden">
-                        <div className="p-3 text-sm font-semibold text-brand-text-light border-b flex justify-between items-center" style={{ borderColor: statusInfo.color, borderBottomWidth: 2 }}>
+                        <div className="p-3 text-sm font-semibold text-brand-text-light border-b flex justify-between items-center gap-2" style={{ borderColor: statusInfo.color, borderBottomWidth: 2 }}>
                             <span className="truncate">{statusInfo.title}</span>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white ml-2 flex-shrink-0" style={{ backgroundColor: statusInfo.color }}>{leadItems.length}</span>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: statusInfo.color }}>{columnTotal}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => onOpenColumnView(status as LeadStatus)}
+                                    className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#5D87FF] cursor-pointer"
+                                >
+                                    <span>Lihat semua</span>
+                                    <ChevronRightIcon className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
                         </div>
                         <div className="p-2 space-y-2">
                             {leadItems.map(lead => (
@@ -104,13 +110,8 @@ export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
                                     key={lead.id}
                                     lead={lead}
                                     onDragStart={() => { }}
-                                    onClick={() => onEditLead(lead)}
-                                    onEdit={() => onEditLead(lead)}
-                                    onDelete={() => onDeleteLead(lead.id)}
-                                    onNextStatus={() => onNextStatus(lead.id, lead.status)}
-                                    onMoveStatus={(st) => onMoveStatus(lead.id, st)}
-                                    onShare={(type) => onShareLead(type, lead)}
                                     onViewDetail={() => onViewLeadDetail(lead)}
+                                    onShare={(type) => onShareLead(type, lead)}
                                 />
                             ))}
                             {leadItems.length === 0 && (
@@ -126,11 +127,12 @@ export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
         <div className="hidden md:flex gap-4 overflow-x-auto pb-4 -mx-4 px-4">
             {paginatedLeadColumns.map(([status, leadItems]) => {
                 const statusInfo = statusConfig[status as LeadStatus];
+                const columnTotal = leadColumns[status as LeadStatus]?.length || leadItems.length;
                 return (
                     <div key={status} onDragOver={onDragOver} onDrop={(e) => onDrop(e, status as LeadStatus)} className="w-80 flex-shrink-0 rounded-2xl border border-[#EAEFF4] bg-[#F7F9FC] flex flex-col shadow-sm leads-column-container">
                         <div className="px-4 py-3 font-semibold text-[#2A3547] border-b flex justify-between items-center sticky top-0 rounded-t-2xl z-10 leads-column-header" style={{ borderColor: statusInfo.border, backgroundColor: statusInfo.softBg }}>
                             <span>{statusInfo.title}</span>
-                            <span className="inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: statusInfo.color }}>{leadItems.length}</span>
+                            <span className="inline-flex min-w-7 justify-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white" style={{ backgroundColor: statusInfo.color }}>{columnTotal}</span>
                         </div>
                         <div className="p-3 space-y-3 h-auto pr-1">
                             {leadItems.map(lead => (
@@ -138,17 +140,20 @@ export const LeadsKanbanBoard: React.FC<LeadsKanbanBoardProps> = ({
                                     key={lead.id}
                                     lead={lead}
                                     onDragStart={onDragStart}
-                                    onClick={() => onEditLead(lead)}
-                                    onEdit={() => onEditLead(lead)}
-                                    onDelete={() => onDeleteLead(lead.id)}
-                                    onNextStatus={() => onNextStatus(lead.id, lead.status)}
-                                    onMoveStatus={(st) => onMoveStatus(lead.id, st)}
-                                    onShare={(type) => onShareLead(type, lead)}
                                     onViewDetail={() => onViewLeadDetail(lead)}
+                                    onShare={(type) => onShareLead(type, lead)}
                                 />
                             ))}
                             {leadItems.length === 0 && <p className="text-center py-8 text-sm text-brand-text-secondary">Tidak ada Calon Pengantin.</p>}
                         </div>
+                        <button
+                            type="button"
+                            onClick={() => onOpenColumnView(status as LeadStatus)}
+                            className="m-3 mt-0 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-semibold text-[#5D87FF] bg-white border border-[#EAEFF4] hover:bg-[#F4F7FF] transition-colors cursor-pointer"
+                        >
+                            <span>Lihat semua ({columnTotal})</span>
+                            <ChevronRightIcon className="w-3.5 h-3.5" />
+                        </button>
                     </div>
                 );
             })}

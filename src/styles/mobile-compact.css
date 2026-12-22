@@ -334,8 +334,8 @@
     max-height: 16px !important;
   }
 
-  button.rounded-full:has(> svg:only-child):not(.bottom-nav button),
-  button[class*="rounded-full"]:has(> svg:only-child):not(.bottom-nav button) {
+  button.rounded-full:has(> svg:only-child):not(.hidden):not(.bottom-nav button),
+  button[class*="rounded-full"]:has(> svg:only-child):not(.hidden):not(.bottom-nav button) {
     min-height: 20px !important;
     min-width: 20px !important;
     width: 20px !important;

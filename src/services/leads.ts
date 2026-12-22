@@ -1,4 +1,4 @@
-import supabase from '../lib/supabaseClient';
+import supabase, { isAnonSession } from '../lib/supabaseClient';
 import { Lead, LeadStatus, ContactChannel } from '../types';
 import { escapePostgrestOrTerm, hasMorePages, normalizePagination } from './utils/queryHelpers';
 
@@ -65,13 +65,35 @@ export async function listLeadsPaginated(
 }
 
 export async function createLead(payload: Omit<Lead, 'id'>): Promise<Lead> {
-  const { data, error } = await supabase.from(TABLE).insert([denormalizeLead(payload)]).select('*').single();
+  const row = denormalizeLead(payload);
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_write_row', {
+      p_table: TABLE,
+      p_mode: 'insert',
+      p_id: null,
+      p_row: row,
+    });
+    if (error) throw error;
+    return normalizeLead(data);
+  }
+  const { data, error } = await supabase.from(TABLE).insert([row]).select('*').single();
   if (error) throw error;
   return normalizeLead(data);
 }
 
 export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead> {
-  const { data, error } = await supabase.from(TABLE).update(denormalizeLead(patch)).eq('id', id).select('*').single();
+  const row = denormalizeLead(patch);
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_write_row', {
+      p_table: TABLE,
+      p_mode: 'update',
+      p_id: id,
+      p_row: row,
+    });
+    if (error) throw error;
+    return normalizeLead(data);
+  }
+  const { data, error } = await supabase.from(TABLE).update(row).eq('id', id).select('*').single();
   if (error) throw error;
   return normalizeLead(data);
 }
@@ -114,6 +136,8 @@ export function normalizeLead(row: any): Lead {
     whatsapp: row.whatsapp ?? undefined,
     address: row.address ?? undefined,
     eventDate: row.event_date ?? undefined,
+    convertedClientId: row.converted_client_id ?? undefined,
+    convertedProjectId: row.converted_project_id ?? undefined,
     createdAt: row.created_at || row.date,
     updatedAt: row.updated_at ?? undefined,
   };
@@ -130,5 +154,7 @@ function denormalizeLead(obj: Partial<Lead>): any {
     ...(obj.whatsapp !== undefined ? { whatsapp: obj.whatsapp } : {}),
     ...(obj.address !== undefined ? { address: obj.address } : {}),
     ...(obj.eventDate !== undefined ? { event_date: obj.eventDate } : {}),
+    ...(obj.convertedClientId !== undefined ? { converted_client_id: obj.convertedClientId } : {}),
+    ...(obj.convertedProjectId !== undefined ? { converted_project_id: obj.convertedProjectId } : {}),
   };
 }

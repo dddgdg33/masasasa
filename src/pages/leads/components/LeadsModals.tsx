@@ -2,10 +2,10 @@ import React from 'react';
 import { ChevronDown, Copy, ExternalLink, X } from 'lucide-react';
 import { LinkIcon, WhatsappIcon, cleanPhoneNumber } from '../../../constants';
 import Modal from '../../../shared/ui/Modal';
-import { ContactChannel, Lead } from '../../../types';
+import { ContactChannel, Lead, LeadStatus } from '../../../types';
 import { statusConfig } from '../leadConfig';
 import { ActiveLeadCardFilter } from '../hooks/useLeadsManager';
-import { getLeadInitials } from './LeadCard';
+import { LeadDetailModal } from './LeadDetailModal';
 
 interface LeadsAuxiliaryModalsProps {
     isShareModalOpen: boolean;
@@ -19,11 +19,15 @@ interface LeadsAuxiliaryModalsProps {
     onEditLeadFromStat: (lead: Lead) => void;
     isBookingLinksModalOpen: boolean;
     onCloseBookingLinksModal: () => void;
-    unionRegions: { value: string; label: string }[];
+    /** Wilayah yang benar-benar punya paket/add-on, bukan seluruh tag wilayah. */
+    regions: { value: string; label: string }[];
     selectedLeadDetail: Lead | null;
     onCloseLeadDetail: () => void;
     onEditFromDetail: (lead: Lead) => void;
     onConvertFromDetail: (lead: Lead) => void;
+    onShareFromDetail: (type: 'package' | 'booking', lead: Lead) => void;
+    onDeleteFromDetail: (lead: Lead) => void;
+    onMoveStatusFromDetail: (leadId: string, status: LeadStatus) => void;
     showNotification: (message: string) => void;
 }
 
@@ -39,11 +43,14 @@ export const LeadsAuxiliaryModals: React.FC<LeadsAuxiliaryModalsProps> = ({
     onEditLeadFromStat,
     isBookingLinksModalOpen,
     onCloseBookingLinksModal,
-    unionRegions,
+    regions,
     selectedLeadDetail,
     onCloseLeadDetail,
     onEditFromDetail,
     onConvertFromDetail,
+    onShareFromDetail,
+    onDeleteFromDetail,
+    onMoveStatusFromDetail,
     showNotification,
 }) => (
     <>
@@ -199,7 +206,7 @@ export const LeadsAuxiliaryModals: React.FC<LeadsAuxiliaryModalsProps> = ({
                         </p>
 
                         <div className="space-y-3">
-                            {unionRegions.map((r) => {
+                            {regions.map((r) => {
                                 const regionUrl = typeof window !== 'undefined'
                                     ? `${window.location.origin}/#/public-packages?region=${r.value}`
                                     : `/#/public-packages?region=${r.value}`;
@@ -261,79 +268,15 @@ export const LeadsAuxiliaryModals: React.FC<LeadsAuxiliaryModalsProps> = ({
         )}
 
         {selectedLeadDetail && (
-            <Modal isOpen={true} onClose={onCloseLeadDetail} title="Detail Calon Pengantin">
-                <div className="space-y-6">
-                    <div className="flex items-center gap-4 p-4 bg-brand-bg rounded-xl border border-brand-border">
-                        <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-lg" style={{ backgroundColor: statusConfig[selectedLeadDetail.status].color }}>
-                            {getLeadInitials(selectedLeadDetail.name)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <h3 className="text-lg font-bold text-[#2A3547]">{selectedLeadDetail.name}</h3>
-                            <p className="text-xs text-[#5A6A85] flex items-center gap-1.5 mt-1">
-                                <span>Sumber: {selectedLeadDetail.contactChannel}</span>
-                                <span>•</span>
-                                <span>Status: {statusConfig[selectedLeadDetail.status].title}</span>
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                        <div className="p-3 bg-brand-input/40 rounded-xl">
-                            <p className="text-xs text-[#5A6A85]">Lokasi / Kota</p>
-                            <p className="font-semibold text-[#2A3547] mt-0.5">{selectedLeadDetail.location || '-'}</p>
-                        </div>
-                        <div className="p-3 bg-brand-input/40 rounded-xl">
-                            <p className="text-xs text-[#5A6A85]">Tanggal Acara / Masuk</p>
-                            <p className="font-semibold text-[#2A3547] mt-0.5">{selectedLeadDetail.eventDate || selectedLeadDetail.date || '-'}</p>
-                        </div>
-                        <div className="p-3 bg-brand-input/40 rounded-xl">
-                            <p className="text-xs text-[#5A6A85]">Nomor WhatsApp</p>
-                            <p className="font-semibold text-[#2A3547] mt-0.5">{selectedLeadDetail.whatsapp || '-'}</p>
-                        </div>
-                        <div className="p-3 bg-brand-input/40 rounded-xl">
-                            <p className="text-xs text-[#5A6A85]">Alamat</p>
-                            <p className="font-semibold text-[#2A3547] mt-0.5">{selectedLeadDetail.address || '-'}</p>
-                        </div>
-                    </div>
-
-                    {selectedLeadDetail.notes && (
-                        <div className="p-4 bg-brand-bg rounded-xl border border-brand-border">
-                            <p className="text-xs font-semibold text-[#5A6A85] mb-1">Catatan</p>
-                            <p className="text-sm text-[#2A3547] whitespace-pre-wrap">{selectedLeadDetail.notes}</p>
-                        </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-brand-border">
-                        {selectedLeadDetail.whatsapp && (
-                            <a
-                                href={`https://wa.me/${cleanPhoneNumber(selectedLeadDetail.whatsapp)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="button-primary bg-emerald-600 hover:bg-emerald-700 inline-flex items-center gap-2"
-                            >
-                                <WhatsappIcon className="w-4 h-4 text-white" />
-                                <span>Chat WhatsApp</span>
-                            </a>
-                        )}
-                        <div className="flex items-center gap-2 ml-auto">
-                            <button
-                                type="button"
-                                onClick={() => onEditFromDetail(selectedLeadDetail)}
-                                className="button-secondary text-xs"
-                            >
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => onConvertFromDetail(selectedLeadDetail)}
-                                className="button-primary text-xs"
-                            >
-                                Konversi ke Pengantin
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </Modal>
+            <LeadDetailModal
+                lead={selectedLeadDetail}
+                onClose={onCloseLeadDetail}
+                onEdit={onEditFromDetail}
+                onConvert={onConvertFromDetail}
+                onShare={onShareFromDetail}
+                onDelete={onDeleteFromDetail}
+                onMoveStatus={onMoveStatusFromDetail}
+            />
         )}
     </>
 );

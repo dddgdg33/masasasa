@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Client, Lead, Notification, Profile, Project, PromoCode, Transaction } from '../../../types';
+import type { Booking } from '../../../types/bookings';
 import Modal from '../../../shared/ui/Modal';
 import { PublicPackagesStyles } from './packages/PublicPackagesStyles';
 import {
@@ -18,6 +19,7 @@ interface PublicPackagesProps {
     showNotification: (message: string) => void;
     setClients: React.Dispatch<React.SetStateAction<Client[]>>;
     setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
+    setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
     setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
     setLeads: React.Dispatch<React.SetStateAction<Lead[]>>;
@@ -32,6 +34,7 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({
     userProfile,
     setClients,
     setProjects,
+    setBookings,
     setTransactions,
     setCards,
     setLeads,
@@ -49,6 +52,7 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({
         userProfile,
         setClients,
         setProjects,
+        setBookings,
         setTransactions,
         setCards,
         setLeads,

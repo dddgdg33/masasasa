@@ -24,10 +24,10 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
 
     return (
         <section
-            className="widget-animate relative flex w-full flex-col overflow-hidden bg-black aspect-video sm:aspect-auto sm:h-[100svh]"
+            className="widget-animate relative w-full overflow-hidden bg-black aspect-video"
             aria-label="Hero gallery"
         >
-            <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0">
                 {failedImages[currentIndex] ? (
                     <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white/80">
                         Gambar tidak dapat dimuat.
@@ -38,7 +38,7 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
                         src={currentImage}
                         alt={`Foto utama ${currentIndex + 1} dari ${images.length}`}
                         width={1920}
-                        height={1018}
+                        height={1080}
                         className="absolute inset-0 h-full w-full object-cover"
                         loading="eager"
                         decoding="async"
@@ -52,7 +52,7 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
                             type="button"
                             onClick={showPrevious}
                             aria-label="Foto sebelumnya"
-                            className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-8"
+                            className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:left-8 sm:flex"
                         >
                             <ChevronLeftIcon className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -60,7 +60,7 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
                             type="button"
                             onClick={showNext}
                             aria-label="Foto berikutnya"
-                            className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-8"
+                            className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-8 sm:flex"
                         >
                             <ChevronRightIcon className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -73,7 +73,7 @@ const PublicPackagesHeroGallery: React.FC<PublicPackagesHeroGalleryProps> = ({ i
             </div>
 
             {images.length > 1 && (
-                <div className="hidden items-center justify-center gap-1.5 py-3 sm:flex">
+                <div className="absolute bottom-3 left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1.5 sm:flex">
                     {images.map((image, index) => (
                         <button
                             key={`${image}-${index}`}

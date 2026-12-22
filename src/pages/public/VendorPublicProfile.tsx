@@ -39,16 +39,17 @@ const VendorPublicProfile: React.FC = () => {
                 whatsappUrl={state.whatsappUrl}
             />
 
-            {state.portfolios.length > 0 && (
+            {(state.portfolios.length > 0 || state.portfolioTotal > 0 || state.categories.length > 1) && (
                 <VendorPortfolioSection
                     categories={state.categories}
                     activeFilter={state.activeFilter}
                     onFilterChange={state.handleFilterChange}
                     visiblePortfolios={state.visiblePortfolios}
-                    filteredCount={state.filteredPortfolios.length}
+                    filteredCount={state.filteredCount}
                     hasMore={state.hasMore}
-                    showAll={state.showAll}
-                    onToggleShowAll={() => state.setShowAll(prev => !prev)}
+                    loadingMore={state.loadingMore}
+                    loadingPortfolios={state.loadingPortfolios}
+                    onLoadMore={state.loadMorePortfolios}
                     onPortfolioClick={state.handlePortfolioClick}
                 />
             )}

@@ -1,4 +1,4 @@
-import supabase from '../lib/supabaseClient';
+import supabase, { isAnonSession } from '../lib/supabaseClient';
 import { CalendarEvent } from '../types';
 import { canonicalizeStorageAssetUrls } from './storage';
 
@@ -100,12 +100,24 @@ export type ProjectMeeting = {
 };
 
 export async function listProjectMeetings(projectId: string): Promise<ProjectMeeting[]> {
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_list_project_meetings', { p_project_id: projectId });
+    if (error) throw error;
+    return ((data || []) as CalendarEventRow[])
+      .map(toCalendarEvent)
+      .flatMap(event => {
+        const metadata = parseProjectMeetingNotes(event.notes);
+        return metadata?.projectId === projectId ? [{ event, metadata }] : [];
+      });
+  }
   const { data, error } = await supabase
     .from(TABLE)
     .select('id,title,event_type,date,start_time,end_time,location,notes,tasks,created_at')
     // The project id is the first JSON property written by encodeProjectMeetingNotes.
     // Filter at PostgREST so the portal doesn't download every calendar event per project.
-    .ilike('notes', `${PROJECT_MEETING_NOTE_PREFIX}%${JSON.stringify({ projectId })}%`)
+    // Match on the raw id (quotes in the JSON pattern are not matched reliably by PostgREST),
+    // then verify the parsed metadata below.
+    .ilike('notes', `${PROJECT_MEETING_NOTE_PREFIX}%${projectId}%`)
     .order('date', { ascending: true });
   if (error) throw error;
 
@@ -118,12 +130,15 @@ export async function listProjectMeetings(projectId: string): Promise<ProjectMee
 }
 
 export async function listCalendarEvents(): Promise<CalendarEvent[]> {
+  // Ambil event dengan tanggal terbaru (mencakup semua event mendatang + riwayat
+  // terkini), lalu kembalikan urut naik untuk tampilan kalender.
   const { data, error } = await supabase
     .from(TABLE)
     .select('*')
-    .order('date', { ascending: true });
+    .order('date', { ascending: false })
+    .limit(1000);
   if (error) throw error;
-  return ((data || []) as CalendarEventRow[]).map(toCalendarEvent);
+  return ((data || []) as CalendarEventRow[]).map(toCalendarEvent).reverse();
 }
 
 export async function listCalendarEventsInRange(fromDate: string, toDate: string): Promise<CalendarEvent[]> {

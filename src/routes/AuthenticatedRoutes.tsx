@@ -19,6 +19,7 @@ import {
   PaymentStatus,
   TransactionType,
 } from "../types";
+import type { Booking } from "../types/bookings";
 import AccessDenied from "../shared/ui/AccessDenied";
 import { DataLoadingWrapper, LoadingState } from "../shared/ui/LoadingState";
 import { updateProject as updateProjectInDb } from "../services/projects";
@@ -44,6 +45,7 @@ const CalendarView = lazy(() =>
 );
 const VendorProfileAdmin = lazy(() => import("../pages/admin/VendorProfilePage"));
 const BioLinksAdmin = lazy(() => import("../pages/admin/BioLinksPage"));
+const TeamPage = lazy(() => import("../pages/team/TeamPage"));
 const ClientReports = lazy(() => import("../features/clients/components/ClientKPI"));
 const PromoCodes = lazy(() => import("../features/promo/PromoCodes"));
 const GalleryUpload = lazy(() => import("../features/public/components/GalleryUpload"));
@@ -86,6 +88,8 @@ interface AuthenticatedRoutesProps {
   setAddOns: React.Dispatch<React.SetStateAction<AddOn[]>>;
   clientFeedback: ClientFeedback[];
   setClientFeedback: React.Dispatch<React.SetStateAction<ClientFeedback[]>>;
+  bookings: Booking[];
+  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
   totals: any;
   appData: any;
   // Auxiliary Data
@@ -130,6 +134,8 @@ const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
   setAddOns,
   clientFeedback,
   setClientFeedback,
+  bookings,
+  setBookings,
   totals,
   appData,
   profile,
@@ -226,6 +232,8 @@ const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             clients={clients}
             projects={projects}
             setProjects={setProjects}
+            bookings={bookings}
+            setBookings={setBookings}
             packages={packages}
             userProfile={profile}
             setProfile={setProfile}
@@ -409,6 +417,7 @@ const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
             profile={profile}
             cards={cards}
             setCards={setCards}
+            showNotification={showNotification}
           />
         </DataLoadingWrapper>
       );
@@ -452,6 +461,27 @@ const AuthenticatedRoutes: React.FC<AuthenticatedRoutesProps> = ({
 
     case ViewType.BIO_LINKS:
       return <BioLinksAdmin />;
+
+    case ViewType.TEAM:
+      return (
+        <Suspense fallback={<LoadingState />}>
+          <TeamPage
+            projects={projects}
+            setProjects={setProjects}
+            transactions={transactions}
+            setTransactions={setTransactions}
+            cards={cards}
+            setCards={setCards}
+            pockets={pockets}
+            setPockets={setPockets}
+            profile={profile}
+            showNotification={showNotification}
+            initialAction={initialAction}
+            setInitialAction={setInitialAction}
+            totals={totals}
+          />
+        </Suspense>
+      );
 
     case ViewType.CALENDAR:
       return (

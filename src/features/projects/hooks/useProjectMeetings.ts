@@ -35,6 +35,7 @@ export function useProjectMeetings({
   const [projectMeetings, setProjectMeetings] = useState<ProjectMeeting[]>([]);
   const [isLoadingMeetings, setIsLoadingMeetings] = useState(false);
   const [savingMeetingKind, setSavingMeetingKind] = useState<ProjectMeetingKind | null>(null);
+  const [justSavedMeetingKind, setJustSavedMeetingKind] = useState<ProjectMeetingKind | null>(null);
   const [meetingCardOpen, setMeetingCardOpen] = useState<Record<ProjectMeetingKind, boolean>>({
     regular: false,
     zoom: false,
@@ -110,7 +111,7 @@ export function useProjectMeetings({
     const existing = projectMeetings.find(meeting => meeting.metadata.kind === kind);
     const titlePrefix = kind === 'zoom' ? 'Zoom Meeting' : 'Meeting Pengantin';
     const payload = {
-      title: `${titlePrefix} — ${selectedProject.clientName}`,
+      title: `${titlePrefix}: ${selectedProject.clientName}`,
       eventType: selectedProject.projectType,
       date: draft.scheduledAt.slice(0, 10),
       startAt: `${draft.scheduledAt}:00`,
@@ -135,6 +136,7 @@ export function useProjectMeetings({
       }
       const meetings = await listProjectMeetings(selectedProject.id);
       setProjectMeetings(meetings);
+      setJustSavedMeetingKind(kind);
       showNotification(`${titlePrefix} berhasil disimpan dan ditambahkan ke kalender.`);
     } catch (error) {
       console.error('[Projects][meetings.save] Failed to save project meeting:', error);
@@ -220,13 +222,17 @@ export function useProjectMeetings({
       message = `${message.trim()}\nLink meeting: ${draft.zoomUrl.trim()}`;
     }
 
-    onOpenSharePreview({ title: `Bagikan ${meetingType} — ${selectedProject.projectName}`, message, phone });
+    onOpenSharePreview({ title: `Bagikan ${meetingType}: ${selectedProject.projectName}`, message, phone });
   };
+
+  const dismissSavedMeeting = () => setJustSavedMeetingKind(null);
 
   return {
     projectMeetings,
     isLoadingMeetings,
     savingMeetingKind,
+    justSavedMeetingKind,
+    dismissSavedMeeting,
     meetingCardOpen,
     setMeetingCardOpen,
     meetingDrafts,

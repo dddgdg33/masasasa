@@ -32,14 +32,12 @@ export async function listCards(): Promise<CardRow[]> {
   return data || [];
 }
 
-/** Minimal non-sensitive card metadata for public booking destination lookup. */
+/** Minimal non-sensitive card metadata for public booking destination lookup.
+ *  Diambil lewat RPC security definer karena anon tidak punya akses tabel cards. */
 export async function listPublicDestinationCards(): Promise<CardRow[]> {
-  const { data, error } = await supabase
-    .from('cards')
-    .select('id, card_holder_name, bank_name, card_type, last_four_digits, color_gradient')
-    .order('bank_name');
+  const { data, error } = await supabase.rpc('public_destination_cards');
   if (error) throw error;
-  return (data || []).map((row): CardRow => ({
+  return (data || []).map((row: any): CardRow => ({
     id: row.id,
     card_holder_name: row.card_holder_name,
     bank_name: row.bank_name,

@@ -15,11 +15,11 @@ import { useProjectMeetings } from '../hooks/useProjectMeetings';
 import {
   DOCUMENTATION_REMINDER_TEMPLATE,
   DOCUMENTATION_REMINDER_TITLE,
-  InfoField,
   SectionCard,
   SectionHeading,
 } from './detail/detailShared';
 import { ProjectMeetingsSection } from './detail/ProjectMeetingsSection';
+import { ProjectTeamSection } from './detail/ProjectTeamSection';
 import { ProjectFilesSection } from './detail/ProjectFilesSection';
 import { ProjectEditModeContent } from './detail/ProjectEditModeContent';
 
@@ -40,6 +40,9 @@ interface ProjectDetailModalProps {
   paymentInvoiceProjects?: Project[];
   cards: Card[];
   pockets: FinancialPocket[];
+  setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
+  setCards: React.Dispatch<React.SetStateAction<Card[]>>;
+  setPockets: React.Dispatch<React.SetStateAction<FinancialPocket[]>>;
   onOpenSharePreview: (data: { title: string; message: string; phone?: string | null }) => void;
   onNavigateToClient?: (clientId: string) => void;
   isEditing: boolean;
@@ -56,10 +59,22 @@ interface ProjectDetailModalProps {
 const SECTION_TABS = [
   { id: 'info', label: 'Info & Status' },
   { id: 'meetings', label: 'Meeting' },
+  { id: 'team', label: 'Tim' },
   { id: 'terms', label: 'Syarat & Ketentuan' },
   { id: 'workflow', label: 'Workflow' },
   { id: 'files', label: 'File & Link' },
 ] as const;
+
+type SectionTabId = (typeof SECTION_TABS)[number]['id'];
+
+const InfoRow: React.FC<{ label: string; children?: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+    <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
+    <dd className="min-w-0 break-words text-sm font-semibold text-[#2A3547] sm:text-right">
+      {children || <span className="font-normal text-slate-400">Belum diisi</span>}
+    </dd>
+  </div>
+);
 
 const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   selectedProject,
@@ -70,6 +85,11 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   setProjects,
   handleOpenBriefingModal,
   packages,
+  cards,
+  pockets,
+  setTransactions,
+  setCards,
+  setPockets,
   onOpenSharePreview,
   isEditing,
   isSaving,
@@ -87,7 +107,7 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const [isEditingFinalLink, setIsEditingFinalLink] = useState(false);
   const [editingSection, setEditingSection] = useState<ProjectEditSection | null>(null);
   const [tempFinalLink, setTempFinalLink] = useState('');
-  const [mobileSectionTab, setMobileSectionTab] = useState<'info' | 'meetings' | 'terms' | 'workflow' | 'files'>('info');
+  const [mobileSectionTab, setMobileSectionTab] = useState<SectionTabId>('info');
 
   const meetings = useProjectMeetings({
     selectedProject,
@@ -219,7 +239,7 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       .replace(/{clientName}/g, selectedProject.clientName)
       .replace(/{projectName}/g, selectedProject.projectName)
       .replace(/{finalDriveLink}/g, selectedProject.finalDriveLink);
-    onOpenSharePreview({ title: `Bagikan Link File Jadi — ${selectedProject.projectName}`, message, phone });
+    onOpenSharePreview({ title: `Bagikan Link File Jadi: ${selectedProject.projectName}`, message, phone });
   };
 
   if (!selectedProject) return null;
@@ -240,6 +260,9 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   const pkg = packages.find(p => p.id === selectedProject.packageId) ?? null;
   const packageTerms = getPackageTerms(profile.publicPageConfig?.packageTerms);
   const workflows = getWorkflows(profile.publicPageConfig);
+  const savedMeetingKind = meetings.justSavedMeetingKind;
+  const savedMeetingDraft = savedMeetingKind ? meetings.meetingDrafts[savedMeetingKind] : null;
+  const savedMeetingTitle = savedMeetingKind === 'zoom' ? 'Meeting Online' : 'Meeting Offline';
 
   return (
     <div className="flex flex-col h-full -mt-1">
@@ -333,6 +356,70 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         />
       </Modal>
 
+      {savedMeetingKind && savedMeetingDraft && (
+        <Modal
+          isOpen
+          onClose={meetings.dismissSavedMeeting}
+          title="Jadwal Meeting Tersimpan"
+          size="sm"
+          footer={(
+            <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+              <button
+                type="button"
+                onClick={meetings.dismissSavedMeeting}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-border bg-brand-surface px-4 py-2 text-sm font-bold text-brand-text-primary transition-colors hover:bg-brand-input"
+              >
+                Selesai
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  meetings.handleShareMeeting(savedMeetingKind);
+                  meetings.dismissSavedMeeting();
+                }}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#1EBA59]"
+              >
+                <SendIcon className="h-4 w-4" />
+                Bagikan via WhatsApp
+              </button>
+            </div>
+          )}
+        >
+          <div className="space-y-3 text-sm">
+            <p className="font-bold text-brand-text-primary">{savedMeetingTitle} untuk {selectedProject.clientName}</p>
+            <dl className="space-y-2 rounded-xl bg-brand-bg p-3 text-xs">
+              <div className="flex justify-between gap-3">
+                <dt className="text-brand-text-secondary">Jadwal</dt>
+                <dd className="text-right font-semibold text-brand-text-primary">
+                  {savedMeetingDraft.scheduledAt
+                    ? new Date(savedMeetingDraft.scheduledAt).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })
+                    : '-'}
+                </dd>
+              </div>
+              {savedMeetingDraft.location.trim() && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-brand-text-secondary">Lokasi</dt>
+                  <dd className="text-right font-semibold text-brand-text-primary">{savedMeetingDraft.location.trim()}</dd>
+                </div>
+              )}
+              {savedMeetingKind === 'zoom' && savedMeetingDraft.zoomUrl.trim() && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-brand-text-secondary">Link</dt>
+                  <dd className="max-w-[60%] truncate text-right font-semibold text-brand-accent">{savedMeetingDraft.zoomUrl.trim()}</dd>
+                </div>
+              )}
+              {savedMeetingDraft.resultNotes.trim() && (
+                <div>
+                  <dt className="text-brand-text-secondary">Catatan</dt>
+                  <dd className="mt-1 whitespace-pre-line font-medium text-brand-text-primary">{savedMeetingDraft.resultNotes.trim()}</dd>
+                </div>
+              )}
+            </dl>
+            <p className="text-xs text-brand-text-secondary">Jadwal sudah tersimpan di kalender. Bagikan detailnya ke pengantin sekarang?</p>
+          </div>
+        </Modal>
+      )}
+
       {isEditing && editFormData && (
         <ProjectEditModeContent
           editFormData={editFormData}
@@ -390,27 +477,28 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
               <section>
                 <SectionHeading title="Informasi Utama" action={sectionEditButton('info')} />
-                <SectionCard>
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                    <InfoField label="Pengantin">{selectedProject.clientName}</InfoField>
-                    <InfoField label="Lokasi / Kota">{selectedProject.location || '—'}</InfoField>
-                    <InfoField label="Tanggal Acara" className="col-span-2 sm:col-span-1">
-                      {formatDateFull(selectedProject.date)}
-                    </InfoField>
-                    <InfoField label="Alamat Lengkap / Gedung" className="col-span-2 sm:col-span-1">
-                      {selectedProject.address || '—'}
-                    </InfoField>
-                    <InfoField label="Google Maps" className="col-span-2">
-                      {selectedProject.googleMapsLink ? (
+                <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white">
+                  <dl className="divide-y divide-slate-100">
+                    <InfoRow label="Pengantin">{selectedProject.clientName}</InfoRow>
+                    <InfoRow label="Lokasi / Kota">{selectedProject.location}</InfoRow>
+                    <InfoRow label="Tanggal Acara">{formatDateFull(selectedProject.date)}</InfoRow>
+                    {(selectedProject.startTime || selectedProject.endTime) && (
+                      <InfoRow label="Waktu">
+                        {[selectedProject.startTime, selectedProject.endTime].filter(Boolean).join(' - ')}
+                      </InfoRow>
+                    )}
+                    {selectedProject.address && (
+                      <InfoRow label="Alamat Lengkap / Gedung">{selectedProject.address}</InfoRow>
+                    )}
+                    {selectedProject.googleMapsLink && (
+                      <InfoRow label="Google Maps">
                         <a href={selectedProject.googleMapsLink} target="_blank" rel="noopener noreferrer" className="text-brand-accent hover:underline break-all">
                           Buka lokasi di Google Maps
                         </a>
-                      ) : '—'}
-                    </InfoField>
-                    {selectedProject.startTime && <InfoField label="Jam Mulai">{selectedProject.startTime}</InfoField>}
-                    {selectedProject.endTime && <InfoField label="Jam Selesai">{selectedProject.endTime}</InfoField>}
-                  </div>
-                </SectionCard>
+                      </InfoRow>
+                    )}
+                  </dl>
+                </div>
               </section>
 
               <section>
@@ -507,6 +595,18 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               onSaveMeeting={meetings.handleSaveMeeting}
               onDeleteMeeting={meetings.handleDeleteMeeting}
               onShareMeeting={meetings.handleShareMeeting}
+            />
+          )}
+
+          {mobileSectionTab === 'team' && (
+            <ProjectTeamSection
+              project={selectedProject}
+              showNotification={showNotification}
+              setTransactions={setTransactions}
+              cards={cards}
+              setCards={setCards}
+              pockets={pockets}
+              setPockets={setPockets}
             />
           )}
 

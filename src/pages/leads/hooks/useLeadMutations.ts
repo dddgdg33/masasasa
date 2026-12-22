@@ -177,7 +177,6 @@ export function useLeadMutations({
                 const totalProject = totalBeforeDiscount - finalDiscountAmount;
                 const dpAmount = Number(convertFormData.dp) || 0;
                 try {
-                    await updateLeadRow(selectedLead.id, { status: LeadStatus.CONVERTED });
                     const createdClient = await createClientRow({
                         name: convertFormData.clientName,
                         email: convertFormData.email,
@@ -193,13 +192,11 @@ export function useLeadMutations({
                     });
                     setClients(prev => [createdClient, ...prev]);
 
-                    const conversionNote = `Dikonversi menjadi Pengantin ID: ${createdClient.id}`;
-                    await updateLeadRow(selectedLead.id, { notes: conversionNote });
-
                     const createdProject = await createProjectRow({
                         projectName: `${convertFormData.clientName}`,
                         clientName: convertFormData.clientName,
                         clientId: createdClient.id,
+                        sourceLeadId: selectedLead.id,
                         projectType: convertFormData.projectType,
                         packageName: selectedPackage.name,
                         date: convertFormData.date,
@@ -223,6 +220,17 @@ export function useLeadMutations({
                     });
                     const mergedProject: Project = { ...createdProject, addOns: selectedAddOns };
                     setProjects(prev => [mergedProject, ...prev]);
+
+                    // Tautkan lead ke pengantin & proyek hasil konversi lewat foreign key,
+                    // bukan hanya lewat teks catatan.
+                    const conversionNote = `Dikonversi menjadi Pengantin ID: ${createdClient.id}`;
+                    const convertedLead = await updateLeadRow(selectedLead.id, {
+                        status: LeadStatus.CONVERTED,
+                        notes: conversionNote,
+                        convertedClientId: createdClient.id,
+                        convertedProjectId: createdProject.id,
+                    });
+                    setLeads(prev => prev.map(l => l.id === selectedLead.id ? convertedLead : l));
 
                     if (dpAmount > 0) {
                         const selectedCard = cards.find(c => c.id === convertFormData.dpDestinationCardId);
@@ -270,7 +278,6 @@ export function useLeadMutations({
                     if (promoCode) {
                         setPromoCodes(prev => prev.map(p => p.id === promoCode.id ? { ...p, usageCount: p.usageCount + 1 } : p));
                     }
-                    setLeads(prev => prev.map(l => l.id === selectedLead.id ? { ...l, status: LeadStatus.CONVERTED, notes: conversionNote } : l));
                     showNotification(`Calon Pengantin ${selectedLead.name} berhasil dikonversi menjadi pengantin!`);
                 } catch {
                     appAlert('Gagal mengkonversi Calon Pengantin. Coba lagi.');

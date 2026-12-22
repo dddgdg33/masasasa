@@ -10,9 +10,11 @@ import { normalizePackage } from '../services/packages';
 import { normalizeAddOn } from '../services/addOns';
 import { normalizeClientFeedback } from '../services/clientFeedback';
 import { normalizeCalendarEvent } from '../services/calendarEvents';
+import { normalizeBooking } from '../services/bookings';
 import { normalizeProfileRow } from '../services/profile';
 import type {
   AddOn,
+  Booking,
   CalendarEvent,
   Card,
   Client,
@@ -146,6 +148,8 @@ export function useRealtimeSync(enabled: boolean): void {
         scheduleInvalidation('projects');
         scheduleInvalidation('dashboardStats');
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' },
+        makeHandler<Booking>('bookings', normalizeBooking))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' },
         makeHandler<Card>('cards', normalizeCard))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pockets' },
@@ -176,6 +180,9 @@ export function useRealtimeSync(enabled: boolean): void {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'project_add_ons' }, () => {
         scheduleInvalidation('projects');
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'project_team_assignments' }, () => {
+        scheduleInvalidation('projects');
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'promo_codes' }, () => {
         scheduleInvalidation('promoCodes');
       })
@@ -190,6 +197,15 @@ export function useRealtimeSync(enabled: boolean): void {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
         scheduleInvalidation('notifications');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members' }, () => {
+        scheduleInvalidation('teamMembers');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_project_payments' }, () => {
+        scheduleInvalidation('teamProjectPayments');
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_payment_records' }, () => {
+        scheduleInvalidation('teamPaymentRecords');
       })
       .subscribe((status, subscribeError) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {

@@ -10,8 +10,6 @@ import FinancialDetailReports from './FinancialDetailReports';
 import EventProfitabilityTab from './EventProfitabilityTab';
 import { summarizeClientProduction } from '../utils/financeCalculations';
 
-;
-
 type FinanceReportView = 'all' | 'overview' | 'clients' | 'categories' | 'balance';
 
 interface ReportFilters {
@@ -116,7 +114,22 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
         { id: 'clients', label: 'Per Pengantin' },
         { id: 'categories', label: 'Per Kategori' },
         { id: 'balance', label: 'Neraca' },
+        { id: 'event', label: 'Laba Acara' },
     ] as const;
+
+    const handleReportTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const nextIndex = event.key === 'ArrowRight'
+            ? (index + 1) % reportSections.length
+            : (index - 1 + reportSections.length) % reportSections.length;
+        const nextSection = reportSections[nextIndex];
+        setActiveReportSection(nextSection.id);
+        event.currentTarget
+            .closest('[role="tablist"]')
+            ?.querySelector<HTMLButtonElement>(`#finance-report-tab-${nextSection.id}`)
+            ?.focus();
+    };
     const showTransactionFilters = reportView !== 'balance'
         && !(reportView === 'all' && (activeReportSection === 'balance' || activeReportSection === 'event'));
     const clientProductionSummary = React.useMemo(
@@ -155,6 +168,7 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
                             onChange={e => setReportFilters(p => ({ ...p, dateFrom: e.target.value }))}
                             className="input-field !rounded-lg !border p-2 text-sm w-full"
                             title="Dari Tanggal"
+                            aria-label="Dari Tanggal"
                         />
                         <input
                             type="date"
@@ -163,19 +177,20 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
                             onChange={e => setReportFilters(p => ({ ...p, dateTo: e.target.value }))}
                             className="input-field !rounded-lg !border p-2 text-sm w-full"
                             title="Sampai Tanggal"
+                            aria-label="Sampai Tanggal"
                         />
                     </div>
                     <div className="flex items-center gap-2 w-full md:w-auto md:ml-auto">
                         <button
                             onClick={handleDownloadReportExcel}
-                            className="button-secondary inline-flex items-center justify-center gap-2 flex-1 md:flex-none min-h-[40px] text-xs sm:text-sm font-semibold"
+                            className="button-secondary inline-flex items-center justify-center gap-2 flex-1 md:flex-none min-h-11 text-xs sm:text-sm font-semibold"
                         >
                             <DownloadIcon className="w-4 h-4 flex-shrink-0" />Unduh Excel
                         </button>
                         <button
                             onClick={handleDownloadReportPDF}
                             disabled={isExportingReportPDF}
-                            className="button-primary inline-flex items-center justify-center gap-2 flex-1 md:flex-none min-h-[40px] text-xs sm:text-sm font-semibold"
+                            className="button-primary inline-flex items-center justify-center gap-2 flex-1 md:flex-none min-h-11 text-xs sm:text-sm font-semibold"
                         >
                             <DownloadIcon className="w-4 h-4 flex-shrink-0" />{isExportingReportPDF ? 'Menyiapkan PDF...' : 'Unduh PDF'}
                         </button>
@@ -184,13 +199,16 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
             </MobileCollapsibleSection>}
 
             {reportView === 'all' && <div className="scrollbar-hide flex w-full flex-nowrap gap-1 overflow-x-auto rounded-xl border border-brand-border bg-white p-1.5 sm:flex-wrap sm:gap-2 sm:p-2" role="tablist" aria-label="Tab laporan keuangan">
-                {reportSections.map(section => <button
+                {reportSections.map((section, index) => <button
                     key={section.id}
+                    id={`finance-report-tab-${section.id}`}
                     type="button"
                     role="tab"
                     aria-selected={activeReportSection === section.id}
+                    tabIndex={activeReportSection === section.id ? 0 : -1}
+                    onKeyDown={event => handleReportTabKeyDown(event, index)}
                     onClick={() => setActiveReportSection(section.id)}
-                    className={`min-h-10 shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition-colors sm:px-4 ${activeReportSection === section.id ? 'bg-brand-accent text-white shadow-sm' : 'text-brand-text-secondary hover:bg-brand-bg'}`}
+                    className={`min-h-10 shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 sm:px-4 ${activeReportSection === section.id ? 'bg-brand-accent text-white shadow-sm' : 'text-brand-text-secondary hover:bg-brand-bg'}`}
                 >{section.label}</button>)}
             </div>}
 
@@ -207,11 +225,11 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
                 {generalReportMetrics && reportFilters.client === 'all' && (
                     <>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
+                            <div className="rounded-2xl border border-[#EAEFF4] bg-white p-3 shadow-xs">
                                 <p className="text-[11px] text-brand-text-secondary">Income</p>
                                 <p className="font-semibold text-[#166534]">{formatCurrency(generalReportMetrics.reportIncome)}</p>
                             </div>
-                            <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
+                            <div className="rounded-2xl border border-[#EAEFF4] bg-white p-3 shadow-xs">
                                 <p className="text-[11px] text-brand-text-secondary">Expense</p>
                                 <p className="font-semibold text-[#DC2626]">{formatCurrency(generalReportMetrics.reportExpense)}</p>
                             </div>
@@ -226,13 +244,13 @@ const FinanceReportsTab: React.FC<FinanceReportsTabProps> = ({
                 {reportFilters.client !== 'all' && (
                     <div className="space-y-2">
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
+                            <div className="rounded-2xl border border-[#EAEFF4] bg-white p-3 shadow-xs">
                                 <p className="text-[11px] text-brand-text-secondary">Income</p>
                                 <p className="font-semibold text-[#166534]">
                                     {formatCurrency(clientProductionSummary.income)}
                                 </p>
                             </div>
-                            <div className="rounded-2xl bg-white/5 border border-brand-border p-3">
+                            <div className="rounded-2xl border border-[#EAEFF4] bg-white p-3 shadow-xs">
                                 <p className="text-[11px] text-brand-text-secondary">Biaya Produksi</p>
                                 <p className="font-semibold text-[#DC2626]">
                                     {formatCurrency(clientProductionSummary.productionCost)}

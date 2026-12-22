@@ -8,6 +8,16 @@ import { logger } from '../utils/logger';
 const LOCAL_STORAGE_GALLERIES_KEY = 'weddfin-galleries';
 export const MAX_PUBLIC_PDF_BYTES = 5 * 1024 * 1024;
 
+function storageObjectPath(url: string): string | null {
+    try {
+        const pathname = new URL(url).pathname;
+        const match = pathname.match(/\/storage\/v1\/object\/public\/gallery-images\/(.+)$/);
+        return match ? decodeURIComponent(match[1]) : null;
+    } catch {
+        return null;
+    }
+}
+
 function getStoredGalleries(): Gallery[] {
     try {
         const stored = localStorage.getItem(LOCAL_STORAGE_GALLERIES_KEY);
@@ -212,30 +222,17 @@ export const deleteGallery = async (id: string): Promise<void> => {
     // First, delete all images from storage
     const gallery = await getGallery(id);
     if (gallery) {
-        const storagePaths: string[] = [];
+        const storagePaths = [gallery.cover_image_url, gallery.pdf_url]
+            .filter((url): url is string => Boolean(url))
+            .map(storageObjectPath)
+            .filter((path): path is string => Boolean(path));
 
         if (Array.isArray(gallery.images) && gallery.images.length > 0) {
-            const imagePaths = gallery.images.map(img => {
-                try {
-                    const url = new URL(img.url);
-                    return url.pathname.split('/').pop() || '';
-                } catch {
-                    return '';
+            for (const img of gallery.images) {
+                if (img?.url) {
+                    const path = storageObjectPath(img.url);
+                    if (path) storagePaths.push(path);
                 }
-            }).filter(Boolean);
-
-            storagePaths.push(...imagePaths);
-        }
-
-        if (gallery.pdf_url) {
-            try {
-                const pdfUrl = new URL(gallery.pdf_url);
-                const pdfPath = pdfUrl.pathname.split('/').pop() || '';
-                if (pdfPath) {
-                    storagePaths.push(pdfPath);
-                }
-            } catch {
-                // Ignore invalid URL
             }
         }
 
@@ -376,14 +373,7 @@ export const deleteGalleryImage = async (galleryId: string, imageId: string): Pr
     }
 
     // Delete from storage
-    let imagePath: string | undefined;
-    try {
-        const url = new URL(imageToDelete.url);
-        imagePath = url.pathname.split('/').pop() || undefined;
-    } catch {
-        const fallbackPath = (imageToDelete.url || '').split('/').pop();
-        imagePath = fallbackPath || undefined;
-    }
+    const imagePath = storageObjectPath(imageToDelete.url);
 
     if (imagePath) {
         await supabase.storage

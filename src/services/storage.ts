@@ -3,6 +3,10 @@ import { generateUUID } from '../utils/uuid';
 
 const DP_PROOFS_BUCKET = 'dp-proofs';
 const GALLERY_BUCKET = 'gallery-images';
+const VENDOR_ASSETS_BUCKET = 'vendor-assets';
+const PUBLIC_BUCKETS = [GALLERY_BUCKET, DP_PROOFS_BUCKET, VENDOR_ASSETS_BUCKET];
+
+export { VENDOR_ASSETS_BUCKET };
 
 /** Repoint legacy public Storage URLs to this project's bucket when the same
  * object path has been carried over. URLs from non-Supabase hosts are untouched. */
@@ -11,7 +15,8 @@ export function canonicalizeStorageAssetUrl(value: string): string {
 
   try {
     const parsed = new URL(value);
-    const match = parsed.pathname.match(/^\/storage\/v1\/object\/public\/(gallery-images|dp-proofs)\/(.+)$/);
+    const bucketPattern = PUBLIC_BUCKETS.join('|');
+    const match = parsed.pathname.match(new RegExp(`^/storage/v1/object/public/(${bucketPattern})/(.+)$`));
     if (!match || !parsed.hostname.endsWith('.supabase.co')) return value;
 
     const bucket = match[1];
@@ -39,7 +44,11 @@ export function canonicalizeStorageAssetUrls<T>(value: T): T {
   return value;
 }
 
-export async function uploadImageAsset(file: File, folder = 'assets'): Promise<string> {
+export async function uploadImageAsset(
+  file: File,
+  folder = 'assets',
+  bucket: string = GALLERY_BUCKET,
+): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('File must be an image');
   if (file.size > 10 * 1024 * 1024) throw new Error('File size must be less than 10MB');
 
@@ -53,18 +62,22 @@ export async function uploadImageAsset(file: File, folder = 'assets'): Promise<s
   const extension = processedFile.type.split('/')[1]?.replace('svg+xml', 'svg') || 'bin';
   const now = new Date();
   const path = `${safeFolder}/${now.getFullYear()}/${now.getMonth() + 1}/${generateUUID()}.${extension}`;
-  const { data, error } = await supabase.storage.from(GALLERY_BUCKET).upload(path, processedFile, {
+  const { data, error } = await supabase.storage.from(bucket).upload(path, processedFile, {
     contentType: processedFile.type,
     cacheControl: '31536000',
     upsert: false,
   });
   if (error) throw error;
 
-  const { data: publicUrl } = supabase.storage.from(GALLERY_BUCKET).getPublicUrl(data.path);
+  const { data: publicUrl } = supabase.storage.from(bucket).getPublicUrl(data.path);
   return publicUrl.publicUrl;
 }
 
-export async function uploadImageDataUrl(dataUrl: string, folder: string): Promise<string> {
+export async function uploadImageDataUrl(
+  dataUrl: string,
+  folder: string,
+  bucket: string = GALLERY_BUCKET,
+): Promise<string> {
   const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);
   if (!match) return dataUrl;
 
@@ -74,7 +87,7 @@ export async function uploadImageDataUrl(dataUrl: string, folder: string): Promi
 
   const extension = match[1].split('/')[1]?.replace('svg+xml', 'svg') || 'bin';
   const file = new File([bytes], `image.${extension}`, { type: match[1] });
-  return uploadImageAsset(file, folder);
+  return uploadImageAsset(file, folder, bucket);
 }
 
 export async function uploadDpProof(file: File): Promise<string> {
@@ -192,7 +205,7 @@ export async function compressImage(
   });
 }
 
-export async function uploadGalleryImage(file: File, compress: boolean = true): Promise<string> {
+export async function uploadGalleryImage(file: File, compress: boolean = true, bucket: string = GALLERY_BUCKET): Promise<string> {
   // Validate file type
   if (!file.type.startsWith('image/')) {
     throw new Error('File must be an image');
@@ -210,17 +223,17 @@ export async function uploadGalleryImage(file: File, compress: boolean = true): 
   const path = `${new Date().getFullYear()}/${new Date().getMonth() + 1}/${generateUUID()}.${ext}`;
 
   try {
-    const { data, error } = await supabase.storage.from(GALLERY_BUCKET).upload(path, processedFile, {
+    const { data, error } = await supabase.storage.from(bucket).upload(path, processedFile, {
       cacheControl: '31536000',
       upsert: false,
     });
-    
+
     if (error) {
       console.error('Supabase storage error:', error);
       throw new Error(`Upload failed: ${error.message}`);
     }
 
-    const { data: publicUrl } = supabase.storage.from(GALLERY_BUCKET).getPublicUrl(data.path);
+    const { data: publicUrl } = supabase.storage.from(bucket).getPublicUrl(data.path);
     return publicUrl.publicUrl;
   } catch (error) {
     console.error('Gallery image upload error:', error);
@@ -230,20 +243,22 @@ export async function uploadGalleryImage(file: File, compress: boolean = true): 
 
 export async function deleteGalleryImage(imageUrl: string): Promise<void> {
   try {
-    // Extract path from URL
+    // Extract bucket + path from URL (mendukung semua bucket publik aplikasi)
     const url = new URL(imageUrl);
-    const pathMatch = url.pathname.match(/\/storage\/v1\/object\/public\/gallery-images\/(.+)/);
-    
+    const bucketPattern = PUBLIC_BUCKETS.join('|');
+    const pathMatch = url.pathname.match(new RegExp(`/storage/v1/object/public/(${bucketPattern})/(.+)`));
+
     if (pathMatch) {
-      const filePath = decodeURIComponent(pathMatch[1]);
-      const { error } = await supabase.storage.from(GALLERY_BUCKET).remove([filePath]);
+      const bucket = pathMatch[1];
+      const filePath = decodeURIComponent(pathMatch[2]);
+      const { error } = await supabase.storage.from(bucket).remove([filePath]);
       if (error) {
-        console.error('Error deleting gallery image:', error);
+        console.error('Error deleting stored asset:', error);
         throw error;
       }
     }
   } catch (error) {
-    console.error('Error parsing gallery image URL for deletion:', error);
+    console.error('Error parsing asset URL for deletion:', error);
     throw error;
   }
 }

@@ -1,6 +1,5 @@
 import React from 'react';
 import { VendorPortfolio } from '../../../types';
-import { INITIAL_VISIBLE_PORTFOLIOS } from '../hooks/useVendorPublicProfile';
 import { handlePublicImageError } from '../utils/publicProfileHelpers';
 
 interface VendorPortfolioSectionProps {
@@ -10,8 +9,9 @@ interface VendorPortfolioSectionProps {
     visiblePortfolios: VendorPortfolio[];
     filteredCount: number;
     hasMore: boolean;
-    showAll: boolean;
-    onToggleShowAll: () => void;
+    loadingMore: boolean;
+    loadingPortfolios: boolean;
+    onLoadMore: () => void;
     onPortfolioClick: (id: string) => void;
 }
 
@@ -22,8 +22,9 @@ export const VendorPortfolioSection: React.FC<VendorPortfolioSectionProps> = ({
     visiblePortfolios,
     filteredCount,
     hasMore,
-    showAll,
-    onToggleShowAll,
+    loadingMore,
+    loadingPortfolios,
+    onLoadMore,
     onPortfolioClick,
 }) => (
     <section id="portfolio" className="py-10 md:py-16 px-4 sm:px-6 bg-[#f5f5f5]">
@@ -115,28 +116,22 @@ export const VendorPortfolioSection: React.FC<VendorPortfolioSectionProps> = ({
                 })}
             </div>
 
-            {filteredCount === 0 && (
+            {visiblePortfolios.length === 0 && !loadingPortfolios && (
                 <div className="text-center py-16 text-[#737373]">Tidak ada portofolio dalam kategori ini.</div>
             )}
 
             {hasMore && (
                 <div className="mt-8 sm:mt-10 flex justify-center">
                     <button
-                        onClick={onToggleShowAll}
-                        className="group inline-flex items-center gap-2 sm:gap-3 border border-[#171717]/30 text-[#171717] text-[11px] sm:text-xs tracking-[0.25em] uppercase px-6 py-3 sm:px-10 sm:py-4 hover:bg-[#171717] hover:text-white transition-all duration-300"
+                        onClick={onLoadMore}
+                        disabled={loadingMore}
+                        className="group inline-flex items-center gap-2 sm:gap-3 border border-[#171717]/30 text-[#171717] text-[11px] sm:text-xs tracking-[0.25em] uppercase px-6 py-3 sm:px-10 sm:py-4 hover:bg-[#171717] hover:text-white transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
                         style={{ fontFamily: 'Inter, sans-serif' }}
                     >
-                        {showAll ? (
+                        {loadingMore ? (
                             <>
-                                <svg
-                                    className="w-4 h-4 transition-transform duration-300 group-hover:scale-110"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 15l7-7 7 7" />
-                                </svg>
-                                Sembunyikan
+                                <span className="w-4 h-4 border-2 border-[#171717]/40 border-t-[#171717] rounded-full animate-spin" />
+                                Memuat...
                             </>
                         ) : (
                             <>
@@ -150,7 +145,7 @@ export const VendorPortfolioSection: React.FC<VendorPortfolioSectionProps> = ({
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 9l-7 7-7-7" />
                                 </svg>
                                 <span className="ml-1 text-[#737373] group-hover:text-white/70 text-[10px]">
-                                    (+{filteredCount - INITIAL_VISIBLE_PORTFOLIOS})
+                                    (+{filteredCount - visiblePortfolios.length})
                                 </span>
                             </>
                         )}

@@ -123,7 +123,55 @@ const CashflowTab: React.FC<CashflowTabProps> = ({
                         </p>
                     </div>
                 </div>
-                <div className="min-w-0 w-full overflow-x-auto max-h-96">
+                <div className="space-y-2 md:hidden">
+                    {cashflowChartData.length === 0 ? (
+                        <p className="rounded-xl border border-[#EAEFF4] bg-[#F4F6F9] px-3 py-6 text-center text-xs text-[#5A6A85]">
+                            Belum ada data arus kas.
+                        </p>
+                    ) : cashflowChartData.map(d => {
+                        const netVal = d.income - d.expense;
+                        return (
+                            <div
+                                key={d.label}
+                                className={`rounded-xl border p-3 ${d.isProjected ? 'border-brand-accent/30 bg-brand-accent/5' : 'border-[#EAEFF4] bg-white'}`}
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-bold text-[#2A3547]">{d.label}</p>
+                                    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold ${d.isProjected ? 'bg-brand-accent text-white' : 'bg-[#F4F6F9] text-[#5A6A85]'}`}>
+                                        {d.isProjected ? 'Perkiraan' : 'Aktual'}
+                                    </span>
+                                </div>
+                                <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
+                                    <div className="flex items-center justify-between gap-1">
+                                        <dt className="text-[#5A6A85]">Masuk</dt>
+                                        <dd className="font-bold text-[#166534]">{formatCurrency(d.income)}</dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-1">
+                                        <dt className="text-[#5A6A85]">Keluar</dt>
+                                        <dd className="font-bold text-[#DC2626]">{formatCurrency(d.expense)}</dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-1">
+                                        <dt className="text-[#5A6A85]">Selisih</dt>
+                                        <dd className={`font-bold ${netVal >= 0 ? 'text-[#166534]' : 'text-[#DC2626]'}`}>
+                                            {netVal >= 0 ? '+' : ''}{formatCurrency(netVal)}
+                                        </dd>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-1">
+                                        <dt className="text-[#5A6A85]">Saldo akhir</dt>
+                                        <dd className="font-bold text-[#2A3547]">{formatCurrency(d.balance)}</dd>
+                                    </div>
+                                </dl>
+                                {d.isProjected && Boolean(d.projectedReceivables) && (
+                                    <p className="mt-1 text-[10px] text-brand-accent">
+                                        Sisa pembayaran acara: {formatCurrency(d.projectedReceivables || 0)}
+                                    </p>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <div className="hidden min-w-0 w-full overflow-x-auto max-h-96 md:block">
                     <table className="w-full text-xs lg:text-sm">
                         <thead className="text-xs text-[#5A6A85] uppercase bg-[#F4F6F9]/80 border-b border-[#EAEFF4] sticky top-0 z-10">
                             <tr className="text-[#5A6A85]">
@@ -180,6 +228,9 @@ const CashflowTab: React.FC<CashflowTabProps> = ({
                             })}
                         </tbody>
                     </table>
+                    {cashflowChartData.length === 0 && (
+                        <p className="py-8 text-center text-xs text-[#5A6A85]">Belum ada data arus kas.</p>
+                    )}
                 </div>
             </div>
         </div>

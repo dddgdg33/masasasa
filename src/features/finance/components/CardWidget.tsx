@@ -1,5 +1,6 @@
 import React from 'react';
 import { Card, FinancialPocket } from '../../../types';
+import { History } from 'lucide-react';
 import { PencilIcon, Trash2Icon } from '../../../constants';
 import { formatCurrency } from '../../../utils/currency';
 
@@ -45,7 +46,7 @@ export const CardWidget: React.FC<CardWidgetProps> = ({ card, onEdit, onDelete, 
             <div className={`
                 relative w-full h-full px-3 py-4 sm:px-5 sm:py-6 rounded-2xl sm:rounded-3xl ${textColor} shadow-xl hover:shadow-2xl border border-white/20 flex flex-col justify-between 
                 bg-gradient-to-br ${gradient} 
-                transition-all duration-300 group-hover:shadow-2xl group-hover:scale-[1.02]
+                transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:shadow-2xl [@media(hover:hover)]:group-hover:scale-[1.02]
                 overflow-hidden
                 aspect-[1.586] min-h-[190px] sm:aspect-auto sm:min-h-[250px]
             `}>
@@ -73,9 +74,10 @@ export const CardWidget: React.FC<CardWidgetProps> = ({ card, onEdit, onDelete, 
                         {card.bankName.toUpperCase() === 'VISA' ? <VisaLogo /> :
                             card.bankName.toLowerCase().includes('master') ? <MastercardLogo /> :
                                 <ChipIcon />}
-                        <div className="relative flex items-center gap-1 non-printable sm:absolute sm:top-3 sm:right-3 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300 z-20">
-                            <button type="button" title="Edit Kartu" aria-label="Edit Kartu" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded-full p-2 shadow-sm"><PencilIcon className="w-4 h-4" /></button>
-                            <button type="button" title="Hapus Kartu" aria-label="Hapus Kartu" onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded-full p-2 shadow-sm"><Trash2Icon className="w-4 h-4" /></button>
+                        <div className="relative z-20 flex items-center gap-1 transition-opacity duration-300 non-printable sm:absolute sm:right-3 sm:top-3 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                            <button type="button" title="Riwayat Kartu" aria-label="Riwayat Kartu" onClick={(e) => { e.stopPropagation(); onClick(); }} className="rounded-full p-2 shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"><History className="w-4 h-4" /></button>
+                            <button type="button" title="Edit Kartu" aria-label="Edit Kartu" onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded-full p-2 shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"><PencilIcon className="w-4 h-4" /></button>
+                            <button type="button" title="Hapus Kartu" aria-label="Hapus Kartu" onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded-full p-2 shadow-sm transition-[background-color,transform] duration-150 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95"><Trash2Icon className="w-4 h-4" /></button>
                         </div>
                     </div>
                 </div>

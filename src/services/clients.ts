@@ -1,5 +1,5 @@
-import supabase from '../lib/supabaseClient';
-import { canonicalizeStorageAssetUrls, compressImage } from './storage';
+import supabase, { isAnonSession } from '../lib/supabaseClient';
+import { canonicalizeStorageAssetUrls, compressImage, VENDOR_ASSETS_BUCKET } from './storage';
 import { Client, ClientStatus, ClientType } from '../types';
 import { publicNamePatternsFromSlug } from '../utils/publicRouting';
 import { generateUUID } from '../utils/uuid';
@@ -120,6 +120,11 @@ async function listClientsPaginated(
 }
 
 export async function getClient(id: string): Promise<Client | null> {
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_get_client', { p_id: id });
+    if (error) throw error;
+    return data ? normalizeClient(data) : null;
+  }
   const { data, error } = await supabase
     .from(TABLE)
     .select('*')
@@ -135,6 +140,18 @@ export async function getClient(id: string): Promise<Client | null> {
 export async function getClientByPortalAccessId(accessId: string): Promise<Client | null> {
   if (!accessId || !accessId.trim()) return null;
   const cleanId = accessId.trim();
+  if (await isAnonSession()) {
+    const patterns = publicNamePatternsFromSlug(cleanId);
+    const { data, error } = await supabase.rpc('public_resolve_client', {
+      p_access: cleanId,
+      p_patterns: patterns,
+    });
+    if (error) {
+      console.warn('[getClientByPortalAccessId] rpc error:', error);
+      return null;
+    }
+    return data ? normalizeClient(data) : null;
+  }
   const { data, error } = await supabase
     .from(TABLE)
     .select('*')
@@ -193,6 +210,17 @@ export async function createClient(payload: Omit<Client, 'id'>): Promise<Client>
     updatedAt: payload.updatedAt || new Date().toISOString(),
   };
 
+  if (await isAnonSession()) {
+    const { data, error } = await supabase.rpc('public_write_row', {
+      p_table: TABLE,
+      p_mode: 'insert',
+      p_id: null,
+      p_row: denormalizeClient(safePayload),
+    });
+    if (error) throw error;
+    return normalizeClient(data);
+  }
+
   const { data, error } = await supabase
     .from(TABLE)
     .insert([denormalizeClient(safePayload)])
@@ -207,12 +235,12 @@ export async function uploadClientAvatar(file: File): Promise<string> {
   const extension = processedFile.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `clients/avatars/${generateUUID()}.${extension}`;
   const { error } = await supabase.storage
-    .from('gallery-images')
+    .from(VENDOR_ASSETS_BUCKET)
     .upload(path, processedFile, { contentType: processedFile.type, upsert: false });
 
   if (error) throw error;
 
-  const { data } = supabase.storage.from('gallery-images').getPublicUrl(path);
+  const { data } = supabase.storage.from(VENDOR_ASSETS_BUCKET).getPublicUrl(path);
   return data.publicUrl;
 }
 

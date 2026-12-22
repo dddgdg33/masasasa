@@ -38,6 +38,8 @@ export interface Lead {
   whatsapp?: string;
   address?: string;
   eventDate?: string; // Planned wedding event date
+  convertedClientId?: string; // Relasi ke Client hasil konversi
+  convertedProjectId?: string; // Relasi ke Project hasil konversi
   createdAt?: string;
   updatedAt?: string;
 }

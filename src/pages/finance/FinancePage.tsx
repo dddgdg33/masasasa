@@ -37,6 +37,7 @@ interface FinanceProps {
     profile: Profile;
     cards: Card[];
     setCards: React.Dispatch<React.SetStateAction<Card[]>>;
+    showNotification: (message: string, duration?: number) => void;
 }
 
 export type FinanceTabType =
@@ -47,8 +48,7 @@ export type FinanceTabType =
     | 'laporan'
     | 'report-clients'
     | 'report-categories'
-    | 'balance-sheet'
-    | 'labaAcara Pernikahan';
+    | 'balance-sheet';
 
 const WalletIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg
@@ -77,9 +77,8 @@ const Finance: React.FC<FinanceProps> = ({
     profile,
     cards,
     setCards,
+    showNotification,
 }) => {
-    const showNotification = (_message: string) => {};
-
     const { handleDelete, handleAddTransaction, handleUpdateTransaction } = useFinance(
         transactions,
         setTransactions,
@@ -324,7 +323,6 @@ const Finance: React.FC<FinanceProps> = ({
             case 'report-clients':
             case 'report-categories':
             case 'balance-sheet':
-            case 'labaAcara Pernikahan':
                 return (
                     <FinanceReportsTab
                         reportView="all"
@@ -385,14 +383,15 @@ const Finance: React.FC<FinanceProps> = ({
                             void handleDownloadFinancePdf();
                         }}
                         disabled={isExportingPdf}
-                        className="bg-white hover:bg-[#F4F6F9] text-[#2A3547] font-bold rounded-xl px-3 sm:px-4 py-2.5 text-xs sm:text-sm border border-[#EAEFF4] inline-flex items-center gap-1.5 transition-all disabled:opacity-60"
+                        aria-label={isExportingPdf ? 'Menyiapkan laporan PDF' : 'Unduh laporan PDF'}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAEFF4] bg-white px-3 py-2.5 text-xs font-bold text-[#2A3547] transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#F4F6F9] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5D87FF]/50 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 sm:text-sm"
                     >
                         <DownloadIcon className="w-4 h-4 flex-shrink-0" />
                         <span className="hidden sm:inline">{isExportingPdf ? 'Menyiapkan...' : 'Unduh PDF'}</span>
                     </button>
                     <button
                         onClick={() => handleOpenModal('transaction', 'add')}
-                        className="bg-[#5D87FF] hover:bg-[#4871e3] text-white font-bold rounded-xl px-4 py-2.5 text-xs sm:text-sm shadow-md shadow-[#5D87FF]/25 inline-flex items-center gap-1.5 transition-all"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#5D87FF] px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-[#5D87FF]/25 transition-[background-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#4871e3] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5D87FF]/50 focus-visible:ring-offset-2 sm:text-sm"
                     >
                         <PlusIcon className="w-4 h-4 flex-shrink-0" />
                         <span className="hidden sm:inline">Tambah Transaksi</span>

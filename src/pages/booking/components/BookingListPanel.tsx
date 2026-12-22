@@ -11,7 +11,7 @@ export interface BookingEntry {
 }
 
 interface BookingListPanelProps {
-    mode: 'new' | 'confirmed';
+    mode: 'new' | 'confirmed' | 'rejected';
     bookings: BookingEntry[];
     totalCount: number;
     clients: Client[];
@@ -28,6 +28,7 @@ interface BookingListPanelProps {
     onEditBooking: (clientId: string) => void;
     onDeleteBooking: (projectId: string, clientName: string) => void;
     onConfirmBooking: (projectId: string, newStatus: BookingStatus) => void;
+    onRejectBooking: (projectId: string) => void;
     onOpenWhatsapp: (payload: { project: Project; client: Client }) => void;
     handleNavigation: (view: ViewType, action?: NavigationAction) => void;
 }
@@ -50,13 +51,30 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
     onEditBooking,
     onDeleteBooking,
     onConfirmBooking,
+    onRejectBooking,
     onOpenWhatsapp,
     handleNavigation,
 }) => {
     const isNewMode = mode === 'new';
-    const emptyText = isNewMode
-        ? 'Tidak ada booking baru yang cocok dengan filter.'
-        : 'Belum ada booking yang dikonfirmasi cocok dengan filter.';
+    const isConfirmedMode = mode === 'confirmed';
+
+    const panelCopy = {
+        new: {
+            title: `Booking Baru Menunggu Konfirmasi (${totalCount})`,
+            subtitle: 'Verifikasi bukti bayar DP, lalu konfirmasi atau tolak jadwal untuk pengantin.',
+            empty: 'Tidak ada booking baru yang cocok dengan filter.',
+        },
+        confirmed: {
+            title: `Riwayat Booking Dikonfirmasi (${totalCount})`,
+            subtitle: 'Daftar seluruh booking yang telah aktif dan masuk ke pipeline jadwal produksi.',
+            empty: 'Belum ada booking yang dikonfirmasi cocok dengan filter.',
+        },
+        rejected: {
+            title: `Booking Tidak Disetujui (${totalCount})`,
+            subtitle: 'Booking yang Anda tolak. Data masih tersimpan dan bisa diedit atau dihapus.',
+            empty: 'Belum ada booking yang tidak disetujui.',
+        },
+    }[mode];
 
     return (
         <div
@@ -75,14 +93,10 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
             >
                 <div>
                     <h3 className={isNewMode ? 'font-semibold text-brand-text-light text-sm sm:text-lg' : 'font-semibold text-brand-text-light text-base sm:text-lg'}>
-                        {isNewMode
-                            ? `Booking Baru Menunggu Konfirmasi (${totalCount})`
-                            : `Riwayat Booking Dikonfirmasi (${totalCount})`}
+                        {panelCopy.title}
                     </h3>
                     <p className={isNewMode ? 'text-[10px] text-brand-text-secondary mt-0.5 sm:text-xs' : 'text-xs text-brand-text-secondary mt-0.5'}>
-                        {isNewMode
-                            ? 'Verifikasi bukti bayar DP dan konfirmasi jadwal untuk pengantin.'
-                            : 'Daftar seluruh booking yang telah aktif dan masuk ke pipeline jadwal produksi.'}
+                        {panelCopy.subtitle}
                     </p>
                 </div>
             </div>
@@ -101,7 +115,7 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
 
             <div className="md:hidden space-y-2.5">
                 {bookings.map(booking => {
-                    const client = isNewMode ? undefined : clients.find(c => c.id === booking.project.clientId);
+                    const client = isConfirmedMode ? clients.find(c => c.id === booking.project.clientId) : undefined;
                     return (
                         <div key={booking.project.id} className="rounded-xl bg-white/5 border border-brand-border p-3 shadow-sm">
                             <div className="flex items-start justify-between gap-2">
@@ -119,12 +133,20 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                                 labelClose="Ringkas"
                                 headerRight={
                                     isNewMode ? (
-                                        <button
-                                            onClick={() => onConfirmBooking(booking.project.id, BookingStatus.TERKONFIRMASI)}
-                                            className="button-primary !text-[10px] !px-2.5 !py-1"
-                                        >
-                                            Konfirmasi
-                                        </button>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                onClick={() => onRejectBooking(booking.project.id)}
+                                                className="button-secondary !text-[10px] !px-2.5 !py-1 !text-brand-danger !border-brand-danger hover:!bg-brand-danger/10"
+                                            >
+                                                Tidak Disetujui
+                                            </button>
+                                            <button
+                                                onClick={() => onConfirmBooking(booking.project.id, BookingStatus.TERKONFIRMASI)}
+                                                className="button-primary !text-[10px] !px-2.5 !py-1"
+                                            >
+                                                Konfirmasi
+                                            </button>
+                                        </div>
                                     ) : (
                                         <button
                                             onClick={() => handleNavigation(ViewType.CLIENTS, { type: 'VIEW_CLIENT_DETAILS', id: booking.project.clientId })}
@@ -143,12 +165,12 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                                         <span className="text-right font-semibold">{formatCurrency(booking.project.totalCost)}</span>
                                     </div>
                                     <div className="flex items-center justify-end gap-1.5 pt-1">
-                                        {isNewMode && booking.project.dpProofUrl && (
+                                        {!isConfirmedMode && booking.project.dpProofUrl && (
                                             <button onClick={() => onViewProof(booking.project.dpProofUrl!)} className="button-secondary !text-[10px] !px-2.5 !py-1">
                                                 Lihat Bukti
                                             </button>
                                         )}
-                                        {!isNewMode && client && (
+                                        {isConfirmedMode && client && (
                                             <button
                                                 onClick={() => onOpenWhatsapp({ project: booking.project, client })}
                                                 className="button-secondary !text-[10px] !px-2.5 !py-1 inline-flex items-center gap-1"
@@ -175,7 +197,7 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                     );
                 })}
                 {bookings.length === 0 && (
-                    <p className="text-center py-8 text-sm text-brand-text-secondary">{emptyText}</p>
+                    <p className="text-center py-8 text-sm text-brand-text-secondary">{panelCopy.empty}</p>
                 )}
             </div>
 
@@ -198,7 +220,7 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                     </thead>
                     <tbody className="divide-y divide-brand-border">
                         {bookings.map((booking, index) => {
-                            const client = isNewMode ? undefined : clients.find(c => c.id === booking.project.clientId);
+                            const client = isConfirmedMode ? clients.find(c => c.id === booking.project.clientId) : undefined;
                             return (
                                 <tr key={booking.project.id} className="hover:bg-brand-bg/60 transition-colors">
                                     <td className="px-4 py-3 text-center font-medium text-brand-text-secondary">{index + 1}</td>
@@ -231,15 +253,23 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                                                 <Trash2Icon className="w-4 h-4" />
                                             </button>
                                             {isNewMode ? (
-                                                <button
-                                                    onClick={() => onConfirmBooking(booking.project.id, BookingStatus.TERKONFIRMASI)}
-                                                    className="button-primary !text-xs !px-3 !py-1.5"
-                                                >
-                                                    Konfirmasi
-                                                </button>
+                                                <>
+                                                    <button
+                                                        onClick={() => onRejectBooking(booking.project.id)}
+                                                        className="button-secondary !text-xs !px-3 !py-1.5 !text-brand-danger !border-brand-danger hover:!bg-brand-danger/10"
+                                                    >
+                                                        Tidak Disetujui
+                                                    </button>
+                                                    <button
+                                                        onClick={() => onConfirmBooking(booking.project.id, BookingStatus.TERKONFIRMASI)}
+                                                        className="button-primary !text-xs !px-3 !py-1.5"
+                                                    >
+                                                        Konfirmasi
+                                                    </button>
+                                                </>
                                             ) : (
                                                 <>
-                                                    {client && (
+                                                    {isConfirmedMode && client && (
                                                         <button
                                                             onClick={() => onOpenWhatsapp({ project: booking.project, client })}
                                                             className="button-secondary text-xs px-2.5 py-1.5 inline-flex items-center gap-1.5"
@@ -263,7 +293,7 @@ const BookingListPanel: React.FC<BookingListPanelProps> = ({
                         })}
                         {bookings.length === 0 && (
                             <tr>
-                                <td colSpan={11} className="text-center py-10 text-brand-text-secondary">{emptyText}</td>
+                                <td colSpan={11} className="text-center py-10 text-brand-text-secondary">{panelCopy.empty}</td>
                             </tr>
                         )}
                     </tbody>

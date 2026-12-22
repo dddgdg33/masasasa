@@ -17,6 +17,7 @@ import {
 } from '../../types';
 import { ConvertLeadForm } from './components/ConvertLeadForm';
 import { LeadForm } from './components/LeadForm';
+import { LeadColumnPage } from './components/LeadColumnPage';
 import { LeadsFilterBar } from './components/LeadsFilterBar';
 import { LeadsKanbanBoard } from './components/LeadsKanbanBoard';
 import { LeadsAuxiliaryModals } from './components/LeadsModals';
@@ -102,6 +103,19 @@ export const Leads: React.FC<LeadsProps> = ({
 
     return (
         <div className="space-y-4 sm:space-y-5">
+            {manager.columnViewStatus ? (
+                <LeadColumnPage
+                    status={manager.columnViewStatus}
+                    leadColumns={manager.leadColumns}
+                    onBack={() => manager.setColumnViewStatus(null)}
+                    onStatusChange={manager.setColumnViewStatus}
+                    onViewDetail={manager.setSelectedLeadDetail}
+                    onEdit={lead => manager.handleOpenModal('edit', lead)}
+                    onDelete={lead => manager.handleDeleteLead(lead.id)}
+                    onShare={(type, lead) => manager.setShareModalState({ type, lead })}
+                />
+            ) : (
+            <>
             <LeadsStatsSection
                 statCardView={manager.statCardView}
                 onChangeStatCardView={manager.setStatCardView}
@@ -180,12 +194,9 @@ export const Leads: React.FC<LeadsProps> = ({
                             onDragStart={manager.handleDragStart}
                             onDragOver={manager.handleDragOver}
                             onDrop={manager.handleDrop}
-                            onEditLead={lead => manager.handleOpenModal('edit', lead)}
-                            onDeleteLead={manager.handleDeleteLead}
-                            onNextStatus={manager.handleNextStatus}
-                            onMoveStatus={manager.handleMoveStatus}
                             onShareLead={(type, lead) => manager.setShareModalState({ type, lead })}
                             onViewLeadDetail={manager.setSelectedLeadDetail}
+                            onOpenColumnView={manager.setColumnViewStatus}
                         />
                     )}
 
@@ -207,6 +218,8 @@ export const Leads: React.FC<LeadsProps> = ({
                         />
                     )}
                 </>
+            )}
+            </>
             )}
 
             <Modal
@@ -255,7 +268,7 @@ export const Leads: React.FC<LeadsProps> = ({
                     userProfile={userProfile}
                     publicBookingFormUrl={manager.publicBookingFormUrl}
                     publicPackagesUrl={manager.publicPackagesUrl}
-                    regions={manager.unionRegions}
+                    regions={manager.regionsWithContent}
                     onClose={() => manager.setShareModalState(null)}
                     showNotification={showNotification}
                     setProfile={setProfile}
@@ -274,7 +287,7 @@ export const Leads: React.FC<LeadsProps> = ({
                 onEditLeadFromStat={lead => manager.handleOpenModal('edit', lead)}
                 isBookingLinksModalOpen={manager.isBookingLinksModalOpen}
                 onCloseBookingLinksModal={() => manager.setIsBookingLinksModalOpen(false)}
-                unionRegions={manager.unionRegions}
+                regions={manager.regionsWithContent}
                 selectedLeadDetail={manager.selectedLeadDetail}
                 onCloseLeadDetail={() => manager.setSelectedLeadDetail(null)}
                 onEditFromDetail={lead => {
@@ -285,6 +298,12 @@ export const Leads: React.FC<LeadsProps> = ({
                     manager.handleOpenModal('convert', lead);
                     manager.setSelectedLeadDetail(null);
                 }}
+                onShareFromDetail={(type, lead) => manager.setShareModalState({ type, lead })}
+                onDeleteFromDetail={lead => {
+                    manager.handleDeleteLead(lead.id);
+                    manager.setSelectedLeadDetail(null);
+                }}
+                onMoveStatusFromDetail={manager.handleMoveStatus}
                 showNotification={showNotification}
             />
         </div>

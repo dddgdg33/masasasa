@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import { canonicalizeStorageAssetUrls, compressImage } from './storage';
+import { canonicalizeStorageAssetUrls, compressImage, VENDOR_ASSETS_BUCKET } from './storage';
 import { VendorPortfolio, PortfolioImage } from '../types';
 import { generateUUID } from '../utils/uuid';
 import { fileToBase64 } from '../utils/file';
@@ -192,6 +192,51 @@ export const listVendorPortfolios = async (): Promise<VendorPortfolio[]> => {
     }));
 };
 
+const PUBLIC_PORTFOLIO_COLUMNS = 'id,title,category,cover_image_url,youtube_url,images,created_at';
+
+export const PUBLIC_PORTFOLIOS_PAGE_SIZE = 12;
+
+const mapPublicPortfolioRows = (data: any[]): VendorPortfolio[] => {
+    const youtubeMap = getLocalYoutubeUrlsMap();
+    return data.map(p => canonicalizeStorageAssetUrls({
+        ...p,
+        youtube_url: p.youtube_url || youtubeMap[p.id] || undefined
+    }));
+};
+
+/**
+ * Portofolio untuk halaman publik: hanya kolom yang dipakai grid, dengan
+ * paginasi server-side dan filter kategori opsional agar payload tetap kecil.
+ */
+export const listPublicPortfolios = async (options: { category?: string; limit?: number; offset?: number } = {}): Promise<{ items: VendorPortfolio[]; total: number }> => {
+    const limit = Math.min(50, Math.max(1, Math.floor(options.limit ?? PUBLIC_PORTFOLIOS_PAGE_SIZE)));
+    const offset = Math.max(0, Math.floor(options.offset || 0));
+
+    let query = supabase
+        .from('vendor_portfolios')
+        .select(PUBLIC_PORTFOLIO_COLUMNS, { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + limit - 1);
+
+    if (options.category) {
+        query = query.ilike('category', options.category);
+    }
+
+    const { data, error, count } = await query;
+    if (error) throw error;
+    return { items: mapPublicPortfolioRows(data || []), total: count ?? 0 };
+};
+
+/** Daftar kategori portofolio untuk chip filter, tanpa mengambil gambar. */
+export const listPortfolioCategories = async (): Promise<string[]> => {
+    const { data, error } = await supabase.from('vendor_portfolios').select('category');
+    if (error) throw error;
+    return Array.from(new Set(
+        (data || []).map(row => String(row.category || '').trim()).filter(Boolean)
+    ));
+};
+
 export const getVendorPortfolio = async (id: string): Promise<VendorPortfolio | null> => {
     if (isSupabaseConfigured) {
         try {
@@ -325,7 +370,7 @@ export const uploadPortfolioImages = async (
 
             if (isSupabaseConfigured) {
                 const { error: uploadError } = await supabase.storage
-                    .from('gallery-images')
+                    .from(VENDOR_ASSETS_BUCKET)
                     .upload(fileName, processedFile, {
                         contentType: processedFile.type,
                         cacheControl: '31536000',
@@ -334,7 +379,7 @@ export const uploadPortfolioImages = async (
 
                 if (!uploadError) {
                     const { data: urlData } = supabase.storage
-                        .from('gallery-images')
+                        .from(VENDOR_ASSETS_BUCKET)
                         .getPublicUrl(fileName);
                     imageUrl = urlData.publicUrl;
                 }
@@ -390,7 +435,7 @@ export const uploadPortfolioCover = async (
 
         if (isSupabaseConfigured) {
             const { error: uploadError } = await supabase.storage
-                .from('gallery-images')
+                .from(VENDOR_ASSETS_BUCKET)
                 .upload(fileName, processedFile, {
                     contentType: processedFile.type,
                     cacheControl: '31536000',
@@ -399,7 +444,7 @@ export const uploadPortfolioCover = async (
 
             if (!uploadError) {
                 const { data: urlData } = supabase.storage
-                    .from('gallery-images')
+                    .from(VENDOR_ASSETS_BUCKET)
                     .getPublicUrl(fileName);
                 coverUrl = urlData.publicUrl;
             } else {

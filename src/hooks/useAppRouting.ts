@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { NavigationAction, ViewType } from "../types";
-import { LAST_ROUTE_STORAGE_KEY, ROUTE_TO_VIEW_MAP } from "../routes/routesConfig";
+import { LAST_ROUTE_STORAGE_KEY, ROUTE_PATH_MAP, ROUTE_TO_VIEW_MAP } from "../routes/routesConfig";
+
+/** Path URL untuk sebuah ViewType: slug bersih bila ada di ROUTE_PATH_MAP. */
+function viewToRoutePath(view: ViewType): string {
+  return ROUTE_PATH_MAP[view] ?? encodeURIComponent(view);
+}
 
 const LEGACY_VIEW_ALIASES: Record<string, ViewType> = {
   "manajemen klien": ViewType.CLIENTS,
@@ -151,7 +156,7 @@ export function useAppRouting({
   useEffect(() => {
     if (isAuthenticated) {
       try {
-        const navigationPath = encodeURIComponent(activeView);
+        const navigationPath = viewToRoutePath(activeView);
         window.localStorage.setItem(LAST_ROUTE_STORAGE_KEY, `#/${navigationPath}`);
       } catch (e) {
         console.warn("[Routing] Failed to persist last route:", e);
@@ -180,7 +185,7 @@ export function useAppRouting({
       if (notificationId) params.set("notifId", notificationId);
 
       const queryString = params.toString() ? `?${params.toString()}` : "";
-      const navigationPath = encodeURIComponent(resolvedView);
+      const navigationPath = viewToRoutePath(resolvedView);
       navigate(`/${navigationPath}${queryString}`);
       setIsSidebarOpen(false);
       setIsSearchOpen(false);

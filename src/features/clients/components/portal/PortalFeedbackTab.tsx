@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Client, ClientFeedback } from '../../../../types';
 import { StarIcon } from '../../../../constants';
-import { createClientFeedback, updateClientFeedback } from '../../../../services/clientFeedback';
-import { supabase } from '../../../../lib/supabaseClient';
+import { createClientFeedback, getLatestClientFeedbackByName, updateClientFeedback } from '../../../../services/clientFeedback';
 import { getSatisfactionFromRating } from './portalUtils';
 import { appAlert } from '../../../../shared/ui/ConfirmDialog';
 
@@ -21,17 +20,11 @@ export const PortalFeedbackTab: React.FC<{
     void (async () => {
       if (!client?.name) return;
       try {
-        const { data } = await supabase
-          .from('client_feedback')
-          .select('*')
-          .eq('client_name', client.name)
-          .order('date', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (data && mounted) {
-          setExistingFeedbackId(data.id);
-          setRating(data.rating || 0);
-          setFeedbackText(data.feedback || '');
+        const existing = await getLatestClientFeedbackByName(client.name);
+        if (existing && mounted) {
+          setExistingFeedbackId(existing.id);
+          setRating(existing.rating || 0);
+          setFeedbackText(existing.feedback || '');
         }
       } catch (err) {
         console.warn('Could not check existing feedback:', err);

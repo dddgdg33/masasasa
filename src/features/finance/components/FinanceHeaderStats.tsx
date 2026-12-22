@@ -31,7 +31,12 @@ export const FinanceHeaderStats: React.FC<FinanceHeaderStatsProps> = ({
         <div className="space-y-2 non-printable">
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4 transition-all duration-300">
                 {/* 1. Total Aset */}
-                <div className="cursor-pointer" onClick={() => setActiveStatModal('assets')}>
+                <button
+                    type="button"
+                    onClick={() => setActiveStatModal('assets')}
+                    aria-label="Lihat detail total aset"
+                    className="w-full rounded-2xl text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] focus-visible:outline-none sm:focus-visible:ring-2 sm:focus-visible:ring-[#5D87FF]/50 sm:focus-visible:ring-offset-2"
+                >
                     <ModernStatCard
                         icon={<CreditCardIcon className="w-5 h-5" />}
                         title="Total Aset"
@@ -40,10 +45,15 @@ export const FinanceHeaderStats: React.FC<FinanceHeaderStatsProps> = ({
                         iconColorVariant="primary"
                         compactOnMobile
                     />
-                </div>
+                </button>
 
                 {/* 2. Dana di Kantong */}
-                <div className="cursor-pointer" onClick={() => setActiveStatModal('pockets')}>
+                <button
+                    type="button"
+                    onClick={() => setActiveStatModal('pockets')}
+                    aria-label="Lihat detail dana di kantong"
+                    className="w-full rounded-2xl text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] focus-visible:outline-none sm:focus-visible:ring-2 sm:focus-visible:ring-[#5D87FF]/50 sm:focus-visible:ring-offset-2"
+                >
                     <ModernStatCard
                         icon={<ClipboardListIcon className="w-5 h-5" />}
                         title="Dana di Kantong"
@@ -52,10 +62,15 @@ export const FinanceHeaderStats: React.FC<FinanceHeaderStatsProps> = ({
                         iconColorVariant="warning"
                         compactOnMobile
                     />
-                </div>
+                </button>
 
                 {/* 3. Total Pemasukan (all-time) */}
-                <div className="cursor-pointer" onClick={() => setActiveStatModal('income')}>
+                <button
+                    type="button"
+                    onClick={() => setActiveStatModal('income')}
+                    aria-label="Lihat detail total pemasukan"
+                    className="w-full rounded-2xl text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] focus-visible:outline-none sm:focus-visible:ring-2 sm:focus-visible:ring-[#5D87FF]/50 sm:focus-visible:ring-offset-2"
+                >
                     <ModernStatCard
                         icon={<ArrowUpIcon className="w-5 h-5" />}
                         title="Total Pemasukan"
@@ -65,10 +80,15 @@ export const FinanceHeaderStats: React.FC<FinanceHeaderStatsProps> = ({
                         valueClassName="!text-[#166534]"
                         compactOnMobile
                     />
-                </div>
+                </button>
 
                 {/* 4. Total Pengeluaran (all-time) */}
-                <div className="cursor-pointer" onClick={() => setActiveStatModal('expense')}>
+                <button
+                    type="button"
+                    onClick={() => setActiveStatModal('expense')}
+                    aria-label="Lihat detail total pengeluaran"
+                    className="w-full rounded-2xl text-left transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] focus-visible:outline-none sm:focus-visible:ring-2 sm:focus-visible:ring-[#5D87FF]/50 sm:focus-visible:ring-offset-2"
+                >
                     <ModernStatCard
                         icon={<ArrowDownIcon className="w-5 h-5" />}
                         title="Total Pengeluaran"
@@ -78,7 +98,7 @@ export const FinanceHeaderStats: React.FC<FinanceHeaderStatsProps> = ({
                         valueClassName="!text-[#DC2626]"
                         compactOnMobile
                     />
-                </div>
+                </button>
 
                 {/* 5. Laba / Rugi Bersih (all-time) — full width on 2-col mobile */}
                 <div className="col-span-2 lg:col-span-1">
