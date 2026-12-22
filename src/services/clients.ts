@@ -236,7 +236,7 @@ export async function uploadClientAvatar(file: File): Promise<string> {
   const path = `clients/avatars/${generateUUID()}.${extension}`;
   const { error } = await supabase.storage
     .from(VENDOR_ASSETS_BUCKET)
-    .upload(path, processedFile, { contentType: processedFile.type, upsert: false });
+    .upload(path, processedFile, { contentType: processedFile.type || 'image/webp', cacheControl: '31536000', upsert: false });
 
   if (error) throw error;
 

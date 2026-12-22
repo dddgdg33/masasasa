@@ -54,7 +54,7 @@ export async function uploadImageAsset(
 
   // Logo/TTD PNG must keep transparency. WebP supports alpha and is usually
   // much smaller than storing the original PNG; SVG remains vector as-is.
-  const outputType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+  const outputType = 'image/webp';
   const processedFile = await compressImage(file, 1200, 0.82, 400 * 1024, outputType);
   if (processedFile.size > 10 * 1024 * 1024) throw new Error('File size must be less than 10MB after compression');
 
@@ -102,6 +102,7 @@ export async function uploadDpProof(file: File): Promise<string> {
   } catch {}
 
   const { data, error } = await supabase.storage.from(DP_PROOFS_BUCKET).upload(path, processedFile, {
+    contentType: processedFile.type,
     cacheControl: '31536000',
     upsert: false,
   });
@@ -111,17 +112,33 @@ export async function uploadDpProof(file: File): Promise<string> {
   return publicUrl.publicUrl;
 }
 
+const WEBP_SUPPORTED = (() => {
+  if (typeof document === 'undefined') return false;
+  try {
+    const probe = document.createElement('canvas');
+    probe.width = 1;
+    probe.height = 1;
+    return probe.toDataURL('image/webp').startsWith('data:image/webp');
+  } catch {
+    return false;
+  }
+})();
+
 // Fungsi untuk mengompres gambar menggunakan Canvas API
 export async function compressImage(
   file: File,
   maxWidthOrHeight: number = 1920,
   quality: number = 0.8,
   maxSizeBytes?: number,
-  outputType: 'image/jpeg' | 'image/webp' = 'image/jpeg',
+  outputType: 'image/jpeg' | 'image/webp' = 'image/webp',
 ): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
     return file; // Jangan kompres non-gambar, gif, atau svg
   }
+
+  // WebP memberi file 25-35% lebih kecil dari JPEG pada kualitas sama, tapi
+  // sebagian browser lama mengabaikannya. Fallback ke JPEG bila tidak didukung.
+  const targetType: 'image/jpeg' | 'image/webp' = outputType === 'image/webp' && !WEBP_SUPPORTED ? 'image/jpeg' : outputType;
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -154,10 +171,10 @@ export async function compressImage(
           ? [...new Set([quality, quality - 0.15, quality - 0.3, 0.35].map(value => Math.max(0.25, Math.min(1, value))))]
           : [quality];
         const encode = (qualityStep: number) => new Promise<Blob | null>((resolveBlob) => {
-          canvas.toBlob(resolveBlob, outputType, qualityStep);
+          canvas.toBlob(resolveBlob, targetType, qualityStep);
         });
         const makeCompressedFile = (blob: Blob) => {
-          const contentType = blob.type || outputType;
+          const contentType = blob.type || targetType;
           const extension = contentType === 'image/webp' ? 'webp' : contentType === 'image/png' ? 'png' : 'jpg';
           return new File([blob], file.name.replace(/\.[^/.]+$/, `.${extension}`), {
             type: contentType,
@@ -224,6 +241,7 @@ export async function uploadGalleryImage(file: File, compress: boolean = true, b
 
   try {
     const { data, error } = await supabase.storage.from(bucket).upload(path, processedFile, {
+      contentType: processedFile.type || 'image/webp',
       cacheControl: '31536000',
       upsert: false,
     });

@@ -273,6 +273,7 @@ export const uploadGalleryImages = async (
         const { data: uploadData, error: uploadError } = await supabase.storage
             .from('gallery-images')
             .upload(fileName, processedFile, {
+                contentType: processedFile.type || 'image/webp',
                 cacheControl: '31536000'
             });
 
@@ -431,7 +432,11 @@ export const uploadCoverImage = async (galleryId: string, file: File): Promise<s
     // Upload to Supabase Storage
     const { error: uploadError } = await supabase.storage
         .from('gallery-images')
-        .upload(fileName, processedFile);
+        .upload(fileName, processedFile, {
+            contentType: processedFile.type || 'image/webp',
+            cacheControl: '31536000',
+            upsert: false
+        });
 
     if (uploadError) {
         console.error('Error uploading cover image:', uploadError);

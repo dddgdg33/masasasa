@@ -72,7 +72,7 @@ export async function uploadTeamMemberAvatar(file: File): Promise<string> {
   const path = `team-members/avatars/${crypto.randomUUID()}.${extension}`;
   const { error } = await supabase.storage
     .from('gallery-images')
-    .upload(path, processedFile, { contentType: processedFile.type, upsert: false });
+    .upload(path, processedFile, { contentType: processedFile.type || 'image/webp', cacheControl: '31536000', upsert: false });
 
   if (error) throw error;
 
