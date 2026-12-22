@@ -10,6 +10,18 @@ export const PublicPackagesStyles: React.FC = () => (
             overflow: hidden;
         }
 
+        /* Crossfade halus antar foto galeri paket (hero & cover kartu) */
+        @keyframes packageSlideEnter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .template-wrapper .package-slide-enter {
+            animation: packageSlideEnter 900ms ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .template-wrapper .package-slide-enter { animation: none; }
+        }
+
         /* Booking button override — must beat src/styles/app-core.css !important rules */
         .template-wrapper button.package-booking-button.button-primary,
         .template-wrapper .package-booking-button,

@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { ListOrdered, MapPin, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { AddOn, Package, REGIONS } from '../../../../types';
 import { CameraIcon, CheckIcon } from '../../../../constants';
 import { formatCurrency } from '../../../../utils/currency';
+import { usePhotoSlideshow } from '../../hooks/usePhotoSlideshow';
+
+const CARD_SLIDE_INTERVAL_MS = 4000;
 
 const categoryDescriptions: Record<string, string> = {
     'Pernikahan': 'Layanan profesional untuk mendukung kelancaran hari bahagia Anda. Yuk konsultasikan kebutuhan Anda sekarang.',
@@ -44,36 +47,26 @@ interface PublicPackageCatalogGridProps {
 }
 
 const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null; onOpenBookingModal: (pkg: Package) => void; onOpenTermsModal: () => void; onOpenWorkflowModal: () => void; index: number }> = ({ pkg, mostPopularPackageId, onOpenBookingModal, onOpenTermsModal, onOpenWorkflowModal, index }) => {
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const images = pkg.coverImages && pkg.coverImages.length > 0 ? pkg.coverImages : [];
-    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const { index: currentImageIndex, previousIndex: previousImageIndex, goTo } = usePhotoSlideshow(images, {
+        intervalMs: CARD_SLIDE_INTERVAL_MS,
+        paused: isPaused,
+    });
+
+    const totalImages = images.length;
 
     const nextImage = () => {
-        if (images.length > 1) {
-            setCurrentImageIndex((prev) => (prev + 1) % images.length);
+        if (totalImages > 1) {
+            goTo((currentImageIndex + 1) % totalImages);
         }
     };
 
     const prevImage = () => {
-        if (images.length > 1) {
-            setCurrentImageIndex((prev) => (prev - 1 + images.length) % images.length);
+        if (totalImages > 1) {
+            goTo((currentImageIndex - 1 + totalImages) % totalImages);
         }
     };
-
-    // Auto-slide every 3 seconds
-    useEffect(() => {
-        if (images.length > 1 && !isPaused) {
-            intervalRef.current = setInterval(() => {
-                nextImage();
-            }, 3000);
-        }
-        return () => {
-            if (intervalRef.current) {
-                clearInterval(intervalRef.current);
-            }
-        };
-    }, [images.length, isPaused, currentImageIndex]);
 
     return (
         <div
@@ -90,19 +83,29 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                 onMouseEnter={() => setIsPaused(true)}
                 onMouseLeave={() => setIsPaused(false)}
             >
-                {images.length > 0 ? (
+                {totalImages > 0 ? (
                     <>
+                        {previousImageIndex !== null && (
+                            <img
+                                src={images[previousImageIndex]}
+                                alt=""
+                                aria-hidden="true"
+                                className="absolute inset-0 h-full w-full object-cover"
+                                decoding="async"
+                            />
+                        )}
                         <img
+                            key={currentImageIndex}
                             src={images[currentImageIndex]}
                             alt={`${pkg.name} ${currentImageIndex + 1}`}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-all duration-700 ease-in-out"
+                            className="package-slide-enter absolute inset-0 h-full w-full object-cover"
                             decoding="async"
                             onError={(e) => {
                                 e.currentTarget.style.display = 'none';
                             }}
                         />
-                        {images.length > 1 && (
+                        {totalImages > 1 && (
                             <>
                                 <button
                                     type="button"
@@ -127,13 +130,13 @@ const PackageCard: React.FC<{ pkg: Package; mostPopularPackageId: string | null;
                     </div>
                 )}
             </div>
-            {images.length > 1 && (
+            {totalImages > 1 && (
                 <div className="hidden items-center justify-center gap-2 border-b border-brand-border/60 py-3 sm:flex">
                     {images.map((_, idx) => (
                         <button
                             key={idx}
                             type="button"
-                            onClick={() => setCurrentImageIndex(idx)}
+                            onClick={() => goTo(idx)}
                             aria-label={`Tampilkan foto ${idx + 1}`}
                             aria-current={idx === currentImageIndex}
                             className={`h-2.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 ${
