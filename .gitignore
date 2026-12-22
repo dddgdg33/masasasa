@@ -70,7 +70,6 @@ codemagic.yaml.enc
 agent/
 data/
 unused_files/
-src/features/team/
 
 # Database Backups
 backups/
