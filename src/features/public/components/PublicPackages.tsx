@@ -183,6 +183,7 @@ const PublicPackages: React.FC<PublicPackagesProps> = ({
                 suggestedDp={booking.suggestedDp}
                 userProfile={userProfile}
                 paymentProof={booking.paymentProof}
+                paymentProofPreviewUrl={booking.paymentProofPreviewUrl}
                 onClose={booking.handleCloseBookingModal}
                 onFormChange={booking.handleFormChange}
                 onFileChange={booking.handleFileChange}

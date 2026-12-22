@@ -38,6 +38,7 @@ interface PublicPackageBookingModalProps {
     suggestedDp: number;
     userProfile: Profile;
     paymentProof: File | null;
+    paymentProofPreviewUrl: string | null;
     onClose: () => void;
     onFormChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
     onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -65,6 +66,7 @@ export const PublicPackageBookingModal: React.FC<PublicPackageBookingModalProps>
     suggestedDp,
     userProfile,
     paymentProof,
+    paymentProofPreviewUrl,
     onClose,
     onFormChange,
     onFileChange,
@@ -477,11 +479,27 @@ export const PublicPackageBookingModal: React.FC<PublicPackageBookingModalProps>
                                 onDrop={onPaymentProofDrop}
                                 className="flex min-h-[92px] items-center gap-3 rounded-xl border border-dashed border-white/40 bg-brand-accent px-3 py-3 text-white transition-colors hover:bg-brand-accent/90 sm:px-4"
                             >
-                                <UploadIcon className="h-7 w-7 shrink-0 text-white" />
+                                {paymentProofPreviewUrl ? (
+                                    <img
+                                        src={paymentProofPreviewUrl}
+                                        alt={`Pratinjau bukti transfer ${paymentProof?.name ?? ''}`.trim()}
+                                        width={80}
+                                        height={80}
+                                        className="h-20 w-20 shrink-0 rounded-lg border border-white/50 bg-white object-contain"
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                ) : paymentProof ? (
+                                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-white/50 bg-white/10 text-xs font-bold" aria-hidden="true">
+                                        PDF
+                                    </div>
+                                ) : (
+                                    <UploadIcon className="h-7 w-7 shrink-0 text-white" />
+                                )}
                                 <div className="min-w-0 flex-1">
                                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                         <label htmlFor="dpPaymentProof" className="relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-white bg-white px-2 py-0.5 text-[10px] font-semibold leading-4 text-brand-accent hover:bg-white/90">
-                                            <span>Pilih file</span>
+                                            <span>{paymentProof ? 'Ganti file' : 'Pilih file'}</span>
                                             <input id="dpPaymentProof" name="dpPaymentProof" type="file" className="sr-only" onChange={onFileChange} accept="image/png, image/jpeg, image/jpg, application/pdf" />
                                         </label>
                                         <span className="min-w-0 truncate text-xs text-white" title={paymentProof?.name || 'No file chosen'}>

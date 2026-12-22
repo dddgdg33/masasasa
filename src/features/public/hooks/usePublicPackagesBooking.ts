@@ -175,9 +175,21 @@ export function usePublicPackagesBooking({
     const [optionalPackages, setOptionalPackages] = useState<OptionalPackageSelection[]>(packagesDraft?.optionalPackages ?? []);
     const [formData, setFormData] = useState<PublicPackagesFormData>(() => hydrateForm(initialForm, packagesDraft?.form));
     const [paymentProof, setPaymentProof] = useState<File | null>(null);
+    const [paymentProofPreviewUrl, setPaymentProofPreviewUrl] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSubmitted, setIsSubmitted] = useState(false);
     const [promoFeedback, setPromoFeedback] = useState({ type: '', message: '' });
+
+    // Pratinjau lokal (object URL) agar pengguna memastikan bukti transfer yang dipilih benar.
+    useEffect(() => {
+        if (!paymentProof || !paymentProof.type.startsWith('image/')) {
+            setPaymentProofPreviewUrl(null);
+            return;
+        }
+        const previewUrl = URL.createObjectURL(paymentProof);
+        setPaymentProofPreviewUrl(previewUrl);
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [paymentProof]);
 
     useEffect(() => {
         if (!draftPackageId) return;
@@ -561,6 +573,7 @@ export function usePublicPackagesBooking({
         formData,
         setFormData,
         paymentProof,
+        paymentProofPreviewUrl,
         isSubmitting,
         isSubmitted,
         promoFeedback,
