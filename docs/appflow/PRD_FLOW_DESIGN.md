@@ -1,9 +1,9 @@
-# PRD, FLOW & DESIGN — APLIKASI MOBILE "VENA PICTURES"
+# PRD, FLOW & DESIGN — APLIKASI MOBILE "MASSA.PHOTO"
 
-> **Dokumen tunggal** yang menggabungkan **PRD**, **Flow**, dan **Design** untuk aplikasi mobile Vena Pictures (ERP mini wedding vendor).
+> **Dokumen tunggal** yang menggabungkan **PRD**, **Flow**, dan **Design** untuk aplikasi mobile MASSA.PHOTO (ERP mini wedding vendor).
 >
-> - **Bentuk**: aplikasi mobile Android/iOS (Capacitor) + web. `appId = com.weddfin.app`, `appName = "Vena Pictures"`.
-> - **Sumber**: kode aktual (`src/`) + skema database produksi (kini ditulis ulang memakai Supabase CLI `db query --remote --read-only`), project `vena` (`nrzrbgxrmtyscgyhdbke`).
+> - **Bentuk**: aplikasi mobile Android/iOS (Capacitor) + web. `appId = com.weddfin.app`, `appName = "MASSA.PHOTO"`.
+> - **Sumber**: kode aktual (`src/`) + skema database produksi (kini ditulis ulang memakai Supabase CLI `db query --remote --read-only`), project `massa-photo` (`nrzrbgxrmtyscgyhdbke`).
 > - **Tanggal**: 2026-12-16 · **Versi**: 1.0 (gabungan).
 > - **Isi**: Bagian A = PRD · Bagian B = Design (struktur layar, navigasi, data) · Bagian C = Flow (alur teknis).
 

@@ -139,7 +139,7 @@ const buildClientExportPayload = (
     context: ExportContext = {},
 ): ClientExportPayload => {
     const generatedAt = new Date();
-    const companyName = context.companyName || 'Masa Poto';
+    const companyName = context.companyName || 'MASSA.PHOTO';
 
     const projectEntries = clients.flatMap((client) => client.projects.map((project) => ({ client, project })));
     const projectIds = new Set(projectEntries.map(({ project }) => project.id));

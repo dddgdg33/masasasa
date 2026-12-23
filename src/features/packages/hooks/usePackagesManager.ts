@@ -413,8 +413,8 @@ export function usePackagesManager({
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: `${pkg.name} - ${profile?.companyName || 'Masa Poto'}`,
-                    text: `Lihat paket ${pkg.name} dari ${profile?.companyName || 'Masa Poto'}`,
+                    title: `${pkg.name} - ${profile?.companyName || 'MASSA.PHOTO'}`,
+                    text: `Lihat paket ${pkg.name} dari ${profile?.companyName || 'MASSA.PHOTO'}`,
                     url: shareUrl,
                 });
                 showNotification(`Paket "${pkg.name}" berhasil dibagikan!`);

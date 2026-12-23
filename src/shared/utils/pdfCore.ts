@@ -136,7 +136,7 @@ export const createPdfDoc = (orientation: 'portrait' | 'landscape' = 'portrait')
  * meng-embed font ini (metrik identik dengan Helvetica/Arial) setiap viewer
  * merender teks dari outline asli sehingga tetap tajam dan konsisten.
  */
-const PDF_FONT_FAMILY = 'VenaSans';
+const PDF_FONT_FAMILY = 'MassaSans';
 
 type PdfFontStyle = 'normal' | 'bold' | 'italic' | 'bolditalic';
 

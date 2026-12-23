@@ -1,6 +1,6 @@
 # Dokumentasi Tahap 4 — Performance
 
-Dokumen ini mencatat seluruh perbaikan performa pada aplikasi **Masapoto** sesuai rencana di `ARCHITECTURE_AUDIT.md`, tanpa mengubah desain UI/UX, fitur, maupun *business logic*.
+Dokumen ini mencatat seluruh perbaikan performa pada aplikasi **MASSA.PHOTO** sesuai rencana di `ARCHITECTURE_AUDIT.md`, tanpa mengubah desain UI/UX, fitur, maupun *business logic*.
 
 ---
 

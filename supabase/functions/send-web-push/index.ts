@@ -134,7 +134,7 @@ serve(async (req: Request) => {
     }
 
     const pushPayload = JSON.stringify({
-      title: title || "Masa Poto",
+      title: title || "MASSA.PHOTO",
       body: message || "Ada pembaruan baru di aplikasi.",
       icon: icon || "/pwa-192x192.png",
       badge: "/pwa-192x192.png",

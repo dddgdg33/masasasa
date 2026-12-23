@@ -38,7 +38,7 @@ const NavigationCard: React.FC<{ title: string; description: string; link: strin
 
 const HERO_TITLE = 'Sistem Manajemen All-in-One';
 const HERO_HIGHLIGHT = 'Vendor Photography';
-const HERO_SUBTITLE = 'Dari manajemen pengantin dan Acara Pernikahan hingga keuangan dan penjadwalan tim, Masa Poto menyediakan semua yang Anda butuhkan untuk berkembang.';
+const HERO_SUBTITLE = 'Dari manajemen pengantin dan Acara Pernikahan hingga keuangan dan penjadwalan tim, MASSA.PHOTO menyediakan semua yang Anda butuhkan untuk berkembang.';
 const HERO_CTA = 'Masuk ke Dasbor Anda';
 const HERO_IMAGE = '/assets/images/landingpage/banner-img.webp';
 const HERO_IMAGE_FALLBACK = '/assets/images/landingpage/banner-img.png';
@@ -49,8 +49,8 @@ const Homepage: React.FC = () => {
             {/* Header */}
             <header className="py-4 px-6 md:px-12 flex justify-between items-center bg-brand-surface/80 backdrop-blur-sm sticky top-0 z-50 border-b border-brand-border">
                 <div className="flex items-center gap-2">
-                    <img src="/assets/images/logos/logoIcon.svg" alt="Masa Poto logo" className="w-8 h-8" width="32" height="32" decoding="async" />
-                    <span className="text-xl font-extrabold text-brand-text-light">Masa Poto</span>
+                    <img src="/assets/images/logos/logoIcon.svg" alt="MASSA.PHOTO logo" className="w-8 h-8" width="32" height="32" decoding="async" />
+                    <span className="text-xl font-extrabold text-brand-text-light">MASSA.PHOTO</span>
                 </div>
                 <div className="space-x-2">
                     <button type="button" onClick={() => window.location.hash = '#/login'} className="button-primary px-6 py-2 text-sm">Masuk</button>
@@ -177,13 +177,13 @@ const Homepage: React.FC = () => {
                 <div className="max-w-5xl mx-auto">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl font-bold text-brand-text-light">Tutorial Video</h2>
-                        <p className="text-brand-text-secondary mt-2">Pelajari cara menggunakan Masa Poto dengan mudah melalui video tutorial</p>
+                        <p className="text-brand-text-secondary mt-2">Pelajari cara menggunakan MASSA.PHOTO dengan mudah melalui video tutorial</p>
                     </div>
                     <div className="relative w-full aspect-video rounded-2xl overflow-hidden shadow-2xl border border-brand-border">
                         <iframe
                             className="absolute inset-0 w-full h-full"
                             src="https://www.youtube.com/embed/aAH3CWTKQq8"
-                            title="Masa Poto Tutorial Video"
+                            title="MASSA.PHOTO Tutorial Video"
                             frameBorder="0"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             referrerPolicy="strict-origin-when-cross-origin"
@@ -276,7 +276,7 @@ const Homepage: React.FC = () => {
 
             {/* Footer */}
             <footer className="py-12 px-6 text-center text-brand-text-secondary text-sm">
-                <p>&copy; {new Date().getFullYear()} Masa Poto. All rights reserved.</p>
+                <p>&copy; {new Date().getFullYear()} MASSA.PHOTO. All rights reserved.</p>
             </footer>
         </div>
     );

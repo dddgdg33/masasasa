@@ -44,7 +44,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
     const [isSubmitted, setIsSubmitted] = useState(false);
 
     useEffect(() => {
-        const title = userProfile.companyName || 'Masa Poto';
+        const title = userProfile.companyName || 'MASSA.PHOTO';
         document.title = `Inquiry | ${title}`;
     }, [userProfile.companyName]);
 
@@ -114,7 +114,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
 
     const targetPhone = cleanPhoneNumber(userProfile.phone) || '628123456789';
     const waDirectUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(
-        `Halo ${userProfile.companyName || 'Masa Poto'}, saya ingin konsultasi mengenai pricelist & dokumentasi acara.`
+        `Halo ${userProfile.companyName || 'MASSA.PHOTO'}, saya ingin konsultasi mengenai pricelist & dokumentasi acara.`
     )}`;
 
     // ── SUCCESS CONFIRMATION (LIGHT THEME) ──────────────────────────────────
@@ -134,7 +134,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                     <div className="space-y-2.5">
                         <a
                             href={`https://wa.me/${targetPhone}?text=${encodeURIComponent(
-                                `Halo ${userProfile.companyName || 'Masa Poto'}, saya ${formState.name}. Saya baru saja mengisi formulir konsultasi.`
+                                `Halo ${userProfile.companyName || 'MASSA.PHOTO'}, saya ${formState.name}. Saya baru saja mengisi formulir konsultasi.`
                             )}`}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -185,7 +185,7 @@ const PublicLeadForm: React.FC<PublicLeadFormProps> = ({ setLeads, userProfile, 
                             {'INQUIRY'}
                     </p>
                     <h1 className="text-2xl text-zinc-900 tracking-wider font-normal">
-                        {userProfile.companyName || 'Masa Poto'}
+                        {userProfile.companyName || 'MASSA.PHOTO'}
                     </h1>
                     <div className="w-10 h-px bg-stone-200 mx-auto mt-4" />
                 </div>

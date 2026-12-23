@@ -119,7 +119,7 @@ export const PortalGalleryTab: React.FC<{ projects: Project[] }> = ({ projects }
                 Semua file tersimpan aman di Google Drive dan dapat diakses langsung tanpa batas waktu.
               </span>
               <span className="text-zinc-400 text-[10px]">
-                Sinkronisasi Cloud Masa Poto
+                Sinkronisasi Cloud MASSA.PHOTO
               </span>
             </div>
           </div>

@@ -70,7 +70,7 @@ const eventLines = (event: IcsEvent, timestamp: string) => {
   const description = [event.description].filter(Boolean).join("\n");
   return [
     "BEGIN:VEVENT",
-    `UID:${escapeIcs(event.id)}@vena-pindah-calendar`,
+    `UID:${escapeIcs(event.id)}@massa-photo-calendar`,
     `DTSTAMP:${timestamp}`,
     timed ? `DTSTART:${startAt}` : `DTSTART;VALUE=DATE:${startAt}`,
     timed ? `DTEND:${endAt}` : `DTEND;VALUE=DATE:${nextDate(event.date)}`,
@@ -211,7 +211,7 @@ serve(async req => {
     const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
-      "PRODID:-//Vena Pindah//Google Calendar Feed//ID",
+      "PRODID:-//MASSA.PHOTO//Google Calendar Feed//ID",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
       ...events.flatMap(event => eventLines(event, timestamp)),
@@ -220,7 +220,7 @@ serve(async req => {
     return new Response(`${lines.join("\r\n")}\r\n`, {
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",
-        "Content-Disposition": "inline; filename=vena-pindah-calendar.ics",
+        "Content-Disposition": "inline; filename=massa-photo-calendar.ics",
         "Cache-Control": "no-store, no-cache, must-revalidate",
         "X-Content-Type-Options": "nosniff",
       },

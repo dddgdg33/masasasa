@@ -603,6 +603,7 @@ const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               project={selectedProject}
               showNotification={showNotification}
               setTransactions={setTransactions}
+              setProjects={setProjects}
               cards={cards}
               setCards={setCards}
               pockets={pockets}

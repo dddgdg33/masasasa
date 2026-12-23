@@ -1,4 +1,4 @@
-# Audit Arsitektur Komprehensif — Masapoto
+# Audit Arsitektur Komprehensif — MASSA.PHOTO
 
 > **Status Dokumen:** Audit & Dokumentasi Awal (Read-Only)  
 > **Cakupan:** Frontend Architecture, Database & Supabase, Data Flow & Business Logic, Performance, Security, Testing  
@@ -8,7 +8,7 @@
 
 ## Ringkasan Eksekutif
 
-Aplikasi **Masapoto** telah memiliki fondasi fungsional yang matang, hasil build produksi yang berhasil (`compile_applet`), bebas warning ESLint (`0 warnings`), serta 34 file unit/integration test Vitest yang seluruhnya lulus (`168/168`). Pass refactoring sebelumnya juga telah menghilangkan duplikasi formatter, helper file/clipboard, dan sebagian besar kode mati dari template lama.
+Aplikasi **MASSA.PHOTO** telah memiliki fondasi fungsional yang matang, hasil build produksi yang berhasil (`compile_applet`), bebas warning ESLint (`0 warnings`), serta 34 file unit/integration test Vitest yang seluruhnya lulus (`168/168`). Pass refactoring sebelumnya juga telah menghilangkan duplikasi formatter, helper file/clipboard, dan sebagian besar kode mati dari template lama.
 
 Namun, audit arsitektur menyeluruh menemukan beberapa **risiko arsitektural dan keamanan yang signifikan** yang perlu diprioritaskan sebelum penambahan fitur skala besar:
 

@@ -76,7 +76,7 @@ export const useClientDocumentActions = ({
         if (!documentToView || !clientForDetail) return;
 
         const phone = clientForDetail.whatsapp || clientForDetail.phone;
-        const companyName = userProfile?.companyName || 'Masa Poto';
+        const companyName = userProfile?.companyName || 'MASSA.PHOTO';
 
         if (documentToView.type === 'invoice') {
             const proj = documentToView.project;

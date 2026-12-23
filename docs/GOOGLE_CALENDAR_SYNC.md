@@ -1,6 +1,6 @@
 # Google Calendar Subscription
 
-The calendar feed is a one-way, read-only subscription from Vena Pindah to Google Calendar. It includes projects, internal calendar events, project deadlines, assigned team, event notes, and locations. Google Calendar controls how often it refreshes the feed, so changes may not appear immediately. Changes made in Google Calendar do not update Vena Pindah.
+The calendar feed is a one-way, read-only subscription from MASSA.PHOTO to Google Calendar. It includes projects, internal calendar events, project deadlines, assigned team, event notes, and locations. Google Calendar controls how often it refreshes the feed, so changes may not appear immediately. Changes made in Google Calendar do not update MASSA.PHOTO.
 
 ## Deploy
 

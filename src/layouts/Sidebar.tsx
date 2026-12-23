@@ -260,7 +260,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
               ) : (
                 <img
                   src="/assets/images/logos/logoIcon.svg"
-                  alt="Masa Poto Logo"
+                  alt="MASSA.PHOTO Logo"
                   width="32"
                   height="32"
                   decoding="async"
@@ -278,7 +278,7 @@ const Sidebar: React.FC<SidebarProps> = React.memo(({
                 truncate
                 block
               ">
-                {profile?.companyName || 'Masa Poto'}
+                {profile?.companyName || 'MASSA.PHOTO'}
               </span>
             </div>
           </div>

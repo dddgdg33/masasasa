@@ -78,7 +78,7 @@ export function generateProjectBriefing(project: Project, profile: Profile): Pro
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'BEGIN:VEVENT',
-            `UID:${project.id}@VenaPictures.com`,
+            `UID:${project.id}@massa.photo`,
             `DTSTAMP:${toGoogleCalendarFormat(new Date())}`,
             `DTSTART:${toGoogleCalendarFormat(startDate)}`,
             `DTEND:${toGoogleCalendarFormat(endDate)}`,

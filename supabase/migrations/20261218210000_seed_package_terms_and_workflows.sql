@@ -45,41 +45,41 @@ SET public_page_config = COALESCE(public_page_config, '{}'::jsonb)
            "items": [
              "Harga paket tidak termasuk biaya makeup artist (MUA), kostum, tiket masuk, izin lokasi, sewa properti, maupun biaya tambahan lain yang tidak tercantum dalam paket.",
              "Apabila sesi dilakukan di luar lokasi yang telah disepakati atau membutuhkan izin khusus, per izinan dan seluruh biaya tambahan (jika ada) menjadi tanggung jawab Pihak Kedua (CLIENT).",
-             "Jumlah konsep, outfit, dan lokasi yang tercantum dalam paket bersifat tetap. Penambahan konsep, outfit, atau lokasi hanya dapat dilakukan berdasarkan persetujuan Pihak Pertama (VENA) dan dapat dikenakan biaya tambahan."
+             "Jumlah konsep, outfit, dan lokasi yang tercantum dalam paket bersifat tetap. Penambahan konsep, outfit, atau lokasi hanya dapat dilakukan berdasarkan persetujuan Pihak Pertama (MASSA.PHOTO) dan dapat dikenakan biaya tambahan."
            ]
          },
          {
            "id": "pt-revision",
            "title": "REVISI",
            "items": [
-             "Pihak Pertama (VENA) hanya akan memberikan 1x revisi photo dan video kepada Pihak Kedua (CLIENT).",
-             "Waktu yang diberikan untuk revisi adalah 7 Hari setelah Pihak Pertama (VENA) mengirimkan file edit kepada Pihak Kedua (VENA), jika lewat dari waktu tersebut maka Pihak Pertama tidak akan memproses pengerjaan revisi yang diajukan oleh Pihak Kedua (VENA).",
-             "Pihak Pertama (VENA) hanya menerima revisi dari Pihak Kedua (CLEINT) berupa CROP PHOTO, DELETING SCENE, dan TRANSITION EFFECT. Pihak Pertama (VENA) hanya merevisi warna sesuai dengan tone yang ada di portofolio Pihak Pertama (VENA)."
+             "Pihak Pertama (MASSA.PHOTO) hanya akan memberikan 1x revisi photo dan video kepada Pihak Kedua (CLIENT).",
+             "Waktu yang diberikan untuk revisi adalah 7 Hari setelah Pihak Pertama (MASSA.PHOTO) mengirimkan file edit kepada Pihak Kedua (MASSA.PHOTO), jika lewat dari waktu tersebut maka Pihak Pertama tidak akan memproses pengerjaan revisi yang diajukan oleh Pihak Kedua (MASSA.PHOTO).",
+             "Pihak Pertama (MASSA.PHOTO) hanya menerima revisi dari Pihak Kedua (CLEINT) berupa CROP PHOTO, DELETING SCENE, dan TRANSITION EFFECT. Pihak Pertama (MASSA.PHOTO) hanya merevisi warna sesuai dengan tone yang ada di portofolio Pihak Pertama (MASSA.PHOTO)."
            ]
          },
          {
            "id": "pt-album-revision",
            "title": "REVISI ALBUM",
            "items": [
-             "Pihak Pertama (VENA) hanya memberikan 1x revisi.",
-             "Pihak Pertama (VENA) hanya memproses revisi album dengan foto yang sudah terdapat di dalam folder edited photo.",
-             "Revisi album hanya mencakup pergantian foto saja tidak bisa merubah design yang sudah di tetapkan pihak pertama (VENA)."
+             "Pihak Pertama (MASSA.PHOTO) hanya memberikan 1x revisi.",
+             "Pihak Pertama (MASSA.PHOTO) hanya memproses revisi album dengan foto yang sudah terdapat di dalam folder edited photo.",
+             "Revisi album hanya mencakup pergantian foto saja tidak bisa merubah design yang sudah di tetapkan pihak pertama (MASSA.PHOTO)."
            ]
          },
          {
            "id": "pt-data-management",
            "title": "DATA MANAGEMENT (PENGELOLAAN DATA)",
            "items": [
-             "Pihak Pertama (VENA) bertanggung jawab untuk menjaga keamanan dan keselamatan seluruh data foto dan video selama proses pengerjaan hingga file diserahkan kepada Pihak Kedua (CLIENT).",
-             "Setelah Pihak Pertama (VENA) menyerahkan tautan Google Drive dan memberikan akses kepada Pihak Kedua (CLIENT), maka tanggung jawab atas penyimpanan, pengunduhan, dan pencadangan file sepenuhnya menjadi tanggung jawab Pihak Kedua (CLIENT). Pihak Pertama (VENA) tidak bertanggung jawab atas kehilangan atau kerusakan file yang terjadi setelah penyerahan dan pemberian akses tersebut.",
-             "Pihak Pertama (VENA) menyarankan Pihak Kedua (CLIENT) untuk menyimpan salinan data pada media penyimpanan pribadi, seperti HDD, SSD, atau media penyimpanan lainnya, guna menghindari risiko kehilangan data."
+             "Pihak Pertama (MASSA.PHOTO) bertanggung jawab untuk menjaga keamanan dan keselamatan seluruh data foto dan video selama proses pengerjaan hingga file diserahkan kepada Pihak Kedua (CLIENT).",
+             "Setelah Pihak Pertama (MASSA.PHOTO) menyerahkan tautan Google Drive dan memberikan akses kepada Pihak Kedua (CLIENT), maka tanggung jawab atas penyimpanan, pengunduhan, dan pencadangan file sepenuhnya menjadi tanggung jawab Pihak Kedua (CLIENT). Pihak Pertama (MASSA.PHOTO) tidak bertanggung jawab atas kehilangan atau kerusakan file yang terjadi setelah penyerahan dan pemberian akses tersebut.",
+             "Pihak Pertama (MASSA.PHOTO) menyarankan Pihak Kedua (CLIENT) untuk menyimpan salinan data pada media penyimpanan pribadi, seperti HDD, SSD, atau media penyimpanan lainnya, guna menghindari risiko kehilangan data."
            ]
          },
          {
            "id": "pt-physical-output",
            "title": "PENGIRIMAN OUTPUT FISIK",
            "items": [
-             "Pihak Pertama (VENA) tidak bertanggung jawab untuk kondisi output setelah output diletakkan di ekspedisi. Segala bentuk kerusakan oleh pengiriman merupakan resiko dari pihak ekspedisi.",
+             "Pihak Pertama (MASSA.PHOTO) tidak bertanggung jawab untuk kondisi output setelah output diletakkan di ekspedisi. Segala bentuk kerusakan oleh pengiriman merupakan resiko dari pihak ekspedisi.",
              "Pihak Kedua (CLIENT) menanggung ongkos kirim pengiriman output yang ak"
            ]
          }

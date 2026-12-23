@@ -37,6 +37,7 @@ interface ProjectTeamSectionProps {
   project: Project;
   showNotification: (message: string) => void;
   setTransactions: React.Dispatch<React.SetStateAction<Transaction[]>>;
+  setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
   cards: Card[];
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
   pockets: FinancialPocket[];
@@ -52,6 +53,7 @@ export const ProjectTeamSection: React.FC<ProjectTeamSectionProps> = ({
   project,
   showNotification,
   setTransactions,
+  setProjects,
   cards,
   setCards,
   pockets,
@@ -150,18 +152,30 @@ export const ProjectTeamSection: React.FC<ProjectTeamSectionProps> = ({
       return;
     }
     const fee = Number(form.fee) || selectedMember.standardFee || 0;
+    const role = form.role.trim() || selectedMember.role;
+    const subJob = form.subJob.trim() || undefined;
     setIsAdding(true);
     try {
       await upsertProjectTeamAssignment(project.id, {
         memberId: selectedMember.id,
         name: selectedMember.name,
-        role: form.role.trim() || selectedMember.role,
+        role,
         fee,
-        subJob: form.subJob.trim() || undefined,
+        subJob,
       });
       await ensurePaymentRow(selectedMember, fee);
       setForm({ memberId: '', role: '', fee: '', subJob: '' });
       await load();
+      // Sinkronkan state proyek global agar tab Acara di halaman Tim langsung terisi.
+      setProjects(prev => prev.map(p => p.id === project.id
+        ? {
+            ...p,
+            team: [
+              ...(p.team || []).filter(member => member.memberId !== selectedMember.id),
+              { memberId: selectedMember.id, name: selectedMember.name, role, fee, subJob },
+            ],
+          }
+        : p));
       showNotification(`${selectedMember.name} ditambahkan ke tim acara.`);
     } catch (error) {
       console.error('[ProjectTeam] Failed to add member:', error);
@@ -184,6 +198,9 @@ export const ProjectTeamSection: React.FC<ProjectTeamSectionProps> = ({
       if (payment) await updateTeamPaymentFee(payment.id, fee, payment.status);
       setEditingMemberId(null);
       await load();
+      setProjects(prev => prev.map(p => p.id === project.id
+        ? { ...p, team: (p.team || []).map(member => member.memberId === assignment.memberId ? { ...member, fee } : member) }
+        : p));
       showNotification('Fee tim diperbarui.');
     } catch (error) {
       console.error('[ProjectTeam] Failed to update fee:', error);
@@ -322,6 +339,9 @@ export const ProjectTeamSection: React.FC<ProjectTeamSectionProps> = ({
       }
       await deleteProjectTeamAssignment(project.id, assignment.memberId);
       await load();
+      setProjects(prev => prev.map(p => p.id === project.id
+        ? { ...p, team: (p.team || []).filter(member => member.memberId !== assignment.memberId) }
+        : p));
       showNotification(`${assignment.name} dihapus dari tim acara.`);
     } catch (error) {
       console.error('[ProjectTeam] Failed to remove member:', error);

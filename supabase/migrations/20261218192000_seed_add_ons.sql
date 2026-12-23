@@ -1,4 +1,4 @@
--- Seed: Mock data add-on Masa Poto (region: banten)
+-- Seed: Mock data add-on MASSA.PHOTO (region: banten)
 -- Created: 2026-12-18
 -- Idempotent: re-running hanya meng-upsert baris dengan ID tetap ini.
 -- Dipakai halaman publik /katalog-paket untuk menampilkan daftar layanan tambahan.

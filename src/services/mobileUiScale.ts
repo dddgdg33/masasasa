@@ -5,7 +5,7 @@ import {
     saveMobileUiScale,
 } from '../utils/mobileUiScale';
 
-export const MOBILE_UI_SCALE_SYNC_EVENT = 'venapindah-mobile-ui-scale-sync';
+export const MOBILE_UI_SCALE_SYNC_EVENT = 'massa-photo-mobile-ui-scale-sync';
 
 /**
  * Single global mechanism for the mobile UI scale preference.

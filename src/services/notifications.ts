@@ -67,7 +67,7 @@ export async function createNotification(
           title: created.title,
           message: created.message,
           url: created.link?.view ? `/#/${created.link.view}` : '/',
-          tag: created.icon || 'vena-notification',
+          tag: created.icon || 'massa-photo-notification',
         });
       }
     } catch (pushErr) {

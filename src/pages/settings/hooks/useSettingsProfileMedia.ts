@@ -24,7 +24,7 @@ function withPublicPageConfig(
 ): PublicPageConfig {
     return {
         template: current?.template ?? 'classic',
-        title: current?.title ?? 'Masa Poto',
+        title: current?.title ?? 'MASSA.PHOTO',
         introduction: current?.introduction ?? '',
         galleryImages: current?.galleryImages ?? [],
         heroGalleryImages: current?.heroGalleryImages ?? [],

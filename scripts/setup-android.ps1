@@ -1,12 +1,12 @@
 # ========================================
-# Setup Android Project - Vena Pictures
+# Setup Android Project - MASSA.PHOTO
 # ========================================
 # Script ini membantu setup project Android
 # dan mempersiapkan build APK
 # ========================================
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "   Setup Android Project - Vena Pictures" -ForegroundColor Cyan
+Write-Host "   Setup Android Project - MASSA.PHOTO" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 

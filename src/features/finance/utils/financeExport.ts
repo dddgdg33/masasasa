@@ -280,7 +280,7 @@ const createSummaryWorksheet = (
 
 const buildWorkbook = (context: FinanceExportContext, subject: string) => {
     const workbook = new ExcelJS.Workbook();
-    const companyName = context.companyName || 'Masa Poto';
+    const companyName = context.companyName || 'MASSA.PHOTO';
     const now = new Date();
     workbook.creator = companyName;
     workbook.created = now;

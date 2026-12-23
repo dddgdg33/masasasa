@@ -26,7 +26,7 @@ import {
  * Dipakai untuk mengunduh laporan ringkas dari halaman KPI, Keuangan, dan Data
  * Pengantin. Struktur dokumen: header (judul + periode + logo), kartu ringkasan
  * angka, lalu satu atau beberapa tabel. Semua teks memakai font ter-embed
- * (VenaSans) sehingga tetap tajam di semua viewer.
+ * (MassaSans) sehingga tetap tajam di semua viewer.
  */
 
 type ReportAlign = 'left' | 'center' | 'right';

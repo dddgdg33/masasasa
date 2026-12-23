@@ -1,9 +1,9 @@
 {
-  "name": "vena-pictures-dashboard",
+  "name": "massa-photo-dashboard",
   "private": true,
   "version": "0.0.0",
   "author": "nopianhadi",
-  "description": "Masa Poto - dashboard for wedding business",
+  "description": "MASSA.PHOTO - dashboard for wedding business",
   "type": "module",
   "sideEffects": false,
   "scripts": {

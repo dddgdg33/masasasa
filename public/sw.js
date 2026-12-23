@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Masa Poto - Service Worker & Web Push Notification Handler
+   MASSA.PHOTO - Service Worker & Web Push Notification Handler
    Supports: iOS Safari 16.4+ (PWA Standalone), macOS Safari,
              Chrome Android, Chrome Desktop, Edge, and Firefox.
    ========================================================================== */
@@ -33,7 +33,7 @@ self.addEventListener('activate', (event) => {
 // Push event handler - receives push messages even when website is closed
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'Masa Poto',
+    title: 'MASSA.PHOTO',
     body: 'Notifikasi baru diterima.',
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',

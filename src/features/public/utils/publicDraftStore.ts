@@ -7,7 +7,7 @@
  * tertinggal untuk lead berikutnya.
  */
 
-const STORAGE_PREFIX = 'vena:public-draft';
+const STORAGE_PREFIX = 'massa-photo:public-draft';
 
 export interface PublicPackagesDraft {
     packageId: string;

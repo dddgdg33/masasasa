@@ -118,7 +118,7 @@ function fromRow(rawRow: ProfileRow): Profile {
     brandColor: row.brand_color || undefined,
     publicPageConfig: row.public_page_config ? {
       template: row.public_page_config.template || 'classic',
-      title: row.public_page_config.title || 'Masa Poto',
+      title: row.public_page_config.title || 'MASSA.PHOTO',
       introduction: row.public_page_config.introduction || '',
       galleryImages: row.public_page_config.galleryImages || [],
       heroGalleryImages: row.public_page_config.heroGalleryImages || [],
@@ -136,7 +136,7 @@ function fromRow(rawRow: ProfileRow): Profile {
       secondaryPhone: row.public_page_config.secondaryPhone || undefined,
     } : {
       template: (row.public_page_template || 'classic') as ProfilePublicPageConfig['template'],
-      title: row.public_page_title || 'Masa Poto',
+      title: row.public_page_title || 'MASSA.PHOTO',
       introduction: row.public_page_introduction || '',
       galleryImages: [],
       heroGalleryImages: [],

@@ -244,7 +244,7 @@ export function drawInvoiceSignatureAndProofs(
   setFont(6.5, 'bold');
   ink(COLORS.muted);
   doc.text(
-    'DICETAK OTOMATIS VENA PICTURES',
+    'DICETAK OTOMATIS MASSA.PHOTO',
     CONTENT_LEFT + (sigColW * 2 + sigGap) / 2,
     y + 6.5 * PT_TO_MM,
     { align: 'center' },

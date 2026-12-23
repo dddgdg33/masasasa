@@ -55,7 +55,7 @@ const ClientQrShareModals: React.FC<ClientQrShareModalsProps> = ({
                             </button>
                             <button
                                 onClick={() => {
-                                    const companyName = userProfile?.companyName || 'Masa Poto';
+                                    const companyName = userProfile?.companyName || 'MASSA.PHOTO';
                                     const template = generatePortalWhatsAppMessage(
                                         qrModalContent.clientName || '',
                                         companyName,
